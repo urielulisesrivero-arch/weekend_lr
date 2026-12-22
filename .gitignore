@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build output
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets
+.env*
+!.env.example
+
+# Supabase local state
+supabase/.temp/
+supabase/.branches/
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+
+# Local tooling
+.claude/settings.local.json
+.vercel/
+*.log
+.DS_Store
+
+# Local agent index
+.atl/

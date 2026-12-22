@@ -1,0 +1,85 @@
+# Weekend LR
+
+Barbershop booking web app (PWA) with bank transfer payments, a points system, and an admin panel.
+
+Stack: Next.js and Supabase. Working today: registration, sign-in, roles, profile, and user management. Booking and points rules exist in the database, without screens yet. Opening hours are not checked yet.
+
+## Run it
+
+Requires Node.js 22 or later, and Docker for the local database.
+
+```sh
+npm install
+npm run db:start
+npx supabase status
+npm run dev
+```
+
+Before `npm run dev`, create `.env.local` with the values that `supabase status` prints:
+
+```sh
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+```
+
+Every new account is a customer. To create the first admin, register and then run this in the Supabase SQL editor:
+
+```sql
+update public.profiles set role = 'admin' where email = 'you@example.com';
+```
+
+## Tests
+
+| Command | What it checks | Needs |
+|---|---|---|
+| `npm run test:unit` | Business rules, next to their code | Nothing |
+| `npm run test:integration` | Migrations, permissions, bookings, and points on an embedded Postgres | Nothing |
+| `npm run test:e2e` | Full flows and accessibility on desktop and phone sizes | Local Supabase, `npx playwright install chromium`, and the variables above plus `SUPABASE_SECRET_KEY` set in the shell |
+
+GitHub Actions runs all of them, plus lint, type checks, and a CodeQL security analysis, on every pull request and on `main`. Dependabot proposes dependency updates weekly.
+
+## Folder structure
+
+```text
+src/
+  app/                   Routes and pages only, no business rules
+    (public)/            Landing page
+    (auth)/              Login and registration
+    (customer)/          Customer bookings, points, and profile
+    (admin)/admin/       Admin panel
+  features/              One folder per business capability
+    auth/                Sign-up, sign-in, and roles
+    users/               Profiles, phone number, and account deactivation
+    barbers/             Barbers
+    services/            Haircuts, prices, and points per haircut
+    schedule/            Opening hours and availability
+    bookings/            Bookings and their statuses
+    payments/            Transfer alias and payment receipts
+    points/              Points history and redemption codes
+    birthday-discount/   Birthday discount
+    statistics/          Sales ranking and charts
+    settings/            WhatsApp number, alias, and other business settings
+  shared/                Code used by several features
+    components/          Generic UI components
+    lib/                 Supabase client and utilities
+    types/               Shared types
+supabase/migrations/     Database schema changes
+public/icons/            PWA icons
+tests/
+  integration/           Database and server tests
+  e2e/                   Full user flow tests
+```
+
+Each feature has the same three folders:
+
+- `components/`: the feature's UI.
+- `domain/`: business rules, with no dependency on Next.js or Supabase.
+- `server/`: database access and server actions.
+
+## Rules
+
+- `app` imports from `features` and `shared`.
+- `features` import from `shared`. When one feature needs another, it uses that feature's `domain`, `components`, or `server` files directly.
+- `shared` never imports from `features`, and `domain` never imports Next.js or Supabase.
+- Unit tests live next to the file they test.
+- Secrets go in `.env.local`, which is never committed.
