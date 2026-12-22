@@ -1,0 +1,40 @@
+import { setUserActive } from "../server/actions";
+import type { UserRow } from "../server/list-users";
+
+export function UsersTable({ users, currentUserId }: { users: UserRow[]; currentUserId: string }) {
+  return (
+    // Wide tables scroll on their own, so the page still fits on a phone.
+    <div role="region" aria-label="Usuarios" tabIndex={0} style={{ overflowX: "auto" }}>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Nombre</th>
+            <th scope="col">Teléfono</th>
+            <th scope="col">Correo</th>
+            <th scope="col">Rol</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {users.map((user) => (
+            <tr key={user.id}>
+              <td>{user.full_name}</td>
+              <td>{user.phone}</td>
+              <td>{user.email}</td>
+              <td>{user.role === "admin" ? "Admin" : "Usuario"}</td>
+              <td>{user.active ? "Activo" : "De baja"}</td>
+              <td>
+                {user.id !== currentUserId && (
+                  <form action={setUserActive.bind(null, user.id, !user.active)}>
+                    <button>{user.active ? "Dar de baja" : "Reactivar"}</button>
+                  </form>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
