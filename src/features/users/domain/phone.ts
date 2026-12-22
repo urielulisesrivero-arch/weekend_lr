@@ -12,6 +12,8 @@ export function parsePhone(input: string): Phone | null {
     // WhatsApp needs the mobile 9, which people usually leave out.
     phone = parsePhoneNumberFromString(`+549${phone.nationalNumber}`);
   }
+  // No area code starts with 15: it is the old mobile prefix without the area code.
+  if (phone?.country === "AR" && phone.nationalNumber.startsWith("915")) return null;
   if (!phone?.isValid()) return null;
   return { e164: phone.number, display: phone.formatInternational() };
 }

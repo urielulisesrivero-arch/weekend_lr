@@ -50,11 +50,15 @@ export async function login(_previous: FormState, formData: FormData): Promise<F
     return { message, values };
   }
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("role, active")
     .eq("id", data.user.id)
     .maybeSingle();
+  if (profileError) {
+    await supabase.auth.signOut({ scope: "local" });
+    return { message: "No pudimos iniciar sesión. Intenta de nuevo.", values };
+  }
   if (!profile?.active) {
     await supabase.auth.signOut();
     return { message: "Tu cuenta está dada de baja. Comunícate con la barbería.", values };

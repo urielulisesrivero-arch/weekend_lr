@@ -19,7 +19,7 @@ describe("parsePhone", () => {
     expect(parsePhone("1123456789")?.display).toBe("+54 9 11 2345 6789");
   });
 
-  it.each(["", "abc", "12345", "11 2345-678", "11 2345-67890", "+54"])(
+  it.each(["", "abc", "12345", "11 2345-678", "11 2345-67890", "+54", "15 2345-6789"])(
     "rejects %j",
     (input) => {
       expect(parsePhone(input)).toBeNull();

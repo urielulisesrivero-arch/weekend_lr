@@ -169,6 +169,7 @@ exception
 end;
 $$;
 
+-- Callers decide whether a used code can be refunded. Nothing is refunded twice.
 create function private.refund_redemption(p_redemption_id uuid) returns void
 language plpgsql security definer set search_path = ''
 as $$
@@ -176,7 +177,7 @@ declare
   v_redemption public.redemptions;
 begin
   update public.redemptions set status = 'refunded'
-  where id = p_redemption_id and status = 'active'
+  where id = p_redemption_id and status <> 'refunded'
   returning * into v_redemption;
   if not found then
     raise exception 'redemption_not_active';
@@ -223,8 +224,9 @@ begin
     insert into public.point_movements (customer_id, kind, points, booking_id)
     values (v_booking.customer_id, 'booking_reversed', -v_booking.points, p_booking_id);
   end if;
+  -- The appointment did not happen, so a code marked as used is returned too.
   perform private.refund_redemption(id) from public.redemptions
-  where booking_id = p_booking_id and status = 'active';
+  where booking_id = p_booking_id and status <> 'refunded';
 end;
 $$;
 
@@ -307,7 +309,8 @@ begin
   if not private.is_admin() then
     raise exception 'not_allowed' using errcode = '42501';
   end if;
-  select id into v_id from public.redemptions where code = upper(trim(p_code));
+  select id into v_id from public.redemptions
+  where code = upper(trim(p_code)) and status = 'active' for update;
   perform private.refund_redemption(v_id);
 end;
 $$;

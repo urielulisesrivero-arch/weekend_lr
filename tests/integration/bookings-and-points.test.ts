@@ -160,6 +160,17 @@ describe("reviewing a booking", () => {
     expect(await redemption(code)).toBe("refunded");
   });
 
+  it("returns points redeemed for it even if the code was already used", async () => {
+    await earnPoints();
+    const next = await book({ start: at(3) });
+    const code = await redeem(80, next);
+    await setStatus(next, "confirmed");
+    await db.as(admin, "select public.use_redemption($1)", [code]);
+    await setStatus(next, "no_show");
+    expect(await balance()).toBe(100);
+    expect(await redemption(code)).toBe("refunded");
+  });
+
   it("returns redeemed points when the transfer is rejected", async () => {
     await earnPoints();
     const next = await book({ start: at(3) });
