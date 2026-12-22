@@ -1,0 +1,54 @@
+import { expect, test } from "@playwright/test";
+import { createAccount, loginAsAdmin, loginAsCustomer, submitLogin } from "./accounts";
+
+for (const path of ["/profile", "/admin/users"]) {
+  test(`visitors are sent from ${path} to sign in`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/login$/);
+  });
+}
+
+test("a wrong password is refused", async ({ page }) => {
+  const person = await createAccount();
+  await submitLogin(page, { ...person, password: "not-the-password" });
+  await expect(page.getByText("El correo o la contraseña no son correctos.")).toBeVisible();
+});
+
+test("a customer cannot open the admin panel", async ({ page }) => {
+  await loginAsCustomer(page, await createAccount());
+  await page.goto("/admin/users");
+  await expect(page).toHaveURL(/\/profile$/);
+});
+
+test("a customer corrects their phone", async ({ page }) => {
+  await loginAsCustomer(page, await createAccount());
+  await page.getByLabel("Teléfono").fill("11 8765-4321");
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await page.getByRole("button", { name: "Sí, es correcto" }).click();
+  await expect(page.getByText("Guardamos tus datos.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Teléfono")).toHaveValue("+5491187654321");
+});
+
+test("an admin deactivates and reactivates a customer", async ({ page, browser }) => {
+  const customer = await createAccount();
+  const customerContext = await browser.newContext();
+  const customerPage = await customerContext.newPage();
+  await loginAsCustomer(customerPage, customer);
+
+  await loginAsAdmin(page, await createAccount("admin"));
+  const row = page.getByRole("row", { name: customer.email });
+  await row.getByRole("button", { name: "Dar de baja" }).click();
+  await expect(row).toContainText("De baja");
+
+  // The open session stops working, and so does a new sign-in.
+  await customerPage.goto("/profile");
+  await expect(customerPage.getByText("Tu cuenta está dada de baja.")).toBeVisible();
+  await submitLogin(customerPage, customer);
+  await expect(customerPage.getByText("Tu cuenta está dada de baja.")).toBeVisible();
+
+  await row.getByRole("button", { name: "Reactivar" }).click();
+  await expect(row).toContainText("Activo");
+  await loginAsCustomer(customerPage, customer);
+  await customerContext.close();
+});
