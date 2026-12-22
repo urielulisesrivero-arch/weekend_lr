@@ -1,0 +1,27 @@
+name: Tarea
+description: Una funcionalidad nueva o una mejora
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Qué se necesita
+      description: Qué debe poder hacer el cliente o el admin, y para qué.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Cuándo está terminada
+      description: Una condición por línea, que otra persona pueda comprobar.
+      value: |
+        - [ ]
+        - [ ] Tiene tests.
+    validations:
+      required: true
+  - type: input
+    id: depends
+    attributes:
+      label: Depende de
+      description: Números de los issues que deben terminarse antes.
+      placeholder: "#4"

@@ -1,0 +1,27 @@
+name: Error
+description: Algo no funciona como debería
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Este repositorio es público. No incluyas comprobantes, teléfonos, correos ni claves.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducirlo
+      placeholder: |
+        1. Entrar a...
+        2. Tocar...
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Qué pasó y qué debería pasar
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Dispositivo y navegador
+      placeholder: Android, Chrome
