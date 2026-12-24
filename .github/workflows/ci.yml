@@ -44,7 +44,8 @@ jobs:
       - name: Start Supabase and apply the migrations
         run: npx supabase start
       - name: Check the database functions
-        run: npx supabase db lint --level error --fail-on error
+        # Supabase ships its own functions in other schemas, and some do not pass.
+        run: npx supabase db lint --schema public,private --level error --fail-on error
       - name: Export the local Supabase settings
         # These keys belong to the temporary database of this run.
         run: |
