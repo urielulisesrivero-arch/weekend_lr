@@ -4,13 +4,12 @@ import { createDatabase, type TestDatabase } from "./database";
 let db: TestDatabase;
 let admin: string;
 let customer: string;
-let barber: string;
 let service: string;
 let receipts = 0;
 
-const HOUR = 3_600_000;
-const START = Date.now() + 48 * HOUR;
-const at = (hours: number) => new Date(START + hours * HOUR).toISOString();
+/** A date counted from today. Two days ahead avoids time zone differences. */
+const inDays = (days: number) =>
+  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
 beforeAll(async () => {
   db = await createDatabase();
@@ -18,19 +17,13 @@ beforeAll(async () => {
   service = (
     await db.as<{ id: string }>(
       admin,
-      `insert into public.services (name, price_cents, duration_minutes, points)
-       values ('Corte', 1000000, 60, 100) returning id`,
+      `insert into public.services (name, price_cents, points)
+       values ('Corte de prueba', 1000000, 100) returning id`,
     )
   )[0]!.id;
 });
 beforeEach(async () => {
   customer = await db.createUser();
-  barber = (
-    await db.as<{ id: string }>(
-      admin,
-      "insert into public.barbers (name) values ('Barbero') returning id",
-    )
-  )[0]!.id;
 });
 afterAll(() => db.close());
 
@@ -42,11 +35,11 @@ async function upload(userId: string, folder = userId) {
   return path;
 }
 
-async function book({ user = customer, start = at(0), receipt = "" } = {}) {
+async function book({ user = customer, date = inDays(2), receipt = "" } = {}) {
   const [row] = await db.as<{ id: string }>(
     user,
-    "select public.create_booking($1, $2, $3, $4) id",
-    [barber, service, start, receipt || (await upload(user))],
+    "select public.create_booking($1, $2, $3) id",
+    [service, date, receipt || (await upload(user))],
   );
   return row!.id;
 }
@@ -98,23 +91,19 @@ describe("creating a booking", () => {
   it("does not accept the same receipt twice", async () => {
     const receipt = await upload(customer);
     await book({ receipt });
-    await expect(book({ receipt, start: at(5) })).rejects.toThrow(/receipt_path/);
+    await expect(book({ receipt, date: inDays(5) })).rejects.toThrow(/receipt_path/);
   });
 
-  it("rejects overlapping times and accepts the next free one", async () => {
+  it("accepts several customers on the same day", async () => {
     await book();
-    await expect(book({ start: at(0.5) })).rejects.toThrow("slot_taken");
-    await expect(book({ start: at(1) })).resolves.toBeTruthy();
+    await expect(book({ user: await db.createUser() })).resolves.toBeTruthy();
   });
 
-  it("rejects past times", async () => {
-    await expect(book({ start: at(-72) })).rejects.toThrow("booking_in_the_past");
+  it("rejects past days", async () => {
+    await expect(book({ date: inDays(-2) })).rejects.toThrow("booking_in_the_past");
   });
 
-  it("rejects inactive barbers and services", async () => {
-    await db.as(admin, "update public.barbers set active = false where id = $1", [barber]);
-    await expect(book()).rejects.toThrow("barber_not_available");
-    await db.as(admin, "update public.barbers set active = true where id = $1", [barber]);
+  it("rejects inactive services", async () => {
     await db.as(admin, "update public.services set active = false where id = $1", [service]);
     await expect(book()).rejects.toThrow("service_not_available");
     await db.as(admin, "update public.services set active = true where id = $1", [service]);
@@ -135,15 +124,14 @@ describe("reviewing a booking", () => {
     expect(await balance()).toBe(100);
   });
 
-  it("gives no points when it is rejected, and frees the time", async () => {
+  it("gives no points when it is rejected", async () => {
     await setStatus(await book(), "rejected");
     expect(await balance()).toBe(0);
-    await expect(book()).resolves.toBeTruthy();
   });
 
   it.each(["no_show", "cancelled"])("takes back only its own points on %s", async (status) => {
     const id = await earnPoints();
-    await setStatus(await book({ start: at(3) }), "confirmed");
+    await setStatus(await book({ date: inDays(3) }), "confirmed");
     await setStatus(id, status);
     expect(await balance()).toBe(100);
     expect(await statusOf(id)).toBe(status);
@@ -151,7 +139,7 @@ describe("reviewing a booking", () => {
 
   it.each(["no_show", "cancelled"])("returns points redeemed for it on %s", async (status) => {
     await earnPoints();
-    const next = await book({ start: at(3) });
+    const next = await book({ date: inDays(3) });
     const code = await redeem(80, next);
     await setStatus(next, "confirmed");
     expect(await balance()).toBe(120);
@@ -162,7 +150,7 @@ describe("reviewing a booking", () => {
 
   it("returns points redeemed for it even if the code was already used", async () => {
     await earnPoints();
-    const next = await book({ start: at(3) });
+    const next = await book({ date: inDays(3) });
     const code = await redeem(80, next);
     await setStatus(next, "confirmed");
     await db.as(admin, "select public.use_redemption($1)", [code]);
@@ -173,7 +161,7 @@ describe("reviewing a booking", () => {
 
   it("returns redeemed points when the transfer is rejected", async () => {
     await earnPoints();
-    const next = await book({ start: at(3) });
+    const next = await book({ date: inDays(3) });
     await redeem(80, next);
     await setStatus(next, "rejected");
     expect(await balance()).toBe(100);
@@ -217,7 +205,7 @@ describe("redeeming points", () => {
   it("does not accept another customer's booking", async () => {
     await earnPoints();
     const other = await db.createUser();
-    const id = await book({ user: other, start: at(3) });
+    const id = await book({ user: other, date: inDays(3) });
     await expect(redeem(10, id)).rejects.toThrow("booking_not_found");
   });
 
@@ -292,6 +280,29 @@ describe("data access", () => {
         [customer, id],
       ),
     ).rejects.toThrow(/permission denied/);
+  });
+
+  it("starts with the services of the shop", async () => {
+    expect(
+      await db.as(
+        null,
+        "select name, price_cents, points from public.services where id <> $1 order by price_cents",
+        [service],
+      ),
+    ).toEqual([
+      { name: "Barba", price_cents: 1_000_000, points: 100 },
+      { name: "Corte", price_cents: 1_500_000, points: 100 },
+      { name: "Corte y barba", price_cents: 1_700_000, points: 100 },
+    ]);
+  });
+
+  it("does not let customers add services", async () => {
+    await expect(
+      db.as(
+        customer,
+        "insert into public.services (name, price_cents, points) values ('Gratis', 1, 9999)",
+      ),
+    ).rejects.toThrow(/row-level security/);
   });
 
   it("does not let customers change prices", async () => {

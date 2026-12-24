@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createAccount, loginAsAdmin, loginAsCustomer, submitLogin } from "./accounts";
 
-for (const path of ["/profile", "/admin/users"]) {
+for (const path of ["/profile", "/admin/users", "/admin/services"]) {
   test(`visitors are sent from ${path} to sign in`, async ({ page }) => {
     await page.goto(path);
     await expect(page).toHaveURL(/\/login$/);
@@ -16,8 +16,10 @@ test("a wrong password is refused", async ({ page }) => {
 
 test("a customer cannot open the admin panel", async ({ page }) => {
   await loginAsCustomer(page, await createAccount());
-  await page.goto("/admin/users");
-  await expect(page).toHaveURL(/\/profile$/);
+  for (const path of ["/admin/users", "/admin/services"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/profile$/);
+  }
 });
 
 test("a customer corrects their phone", async ({ page }) => {

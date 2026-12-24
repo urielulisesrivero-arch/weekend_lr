@@ -2,7 +2,7 @@
 
 Barbershop booking web app (PWA) with bank transfer payments, a points system, and an admin panel.
 
-Stack: Next.js and Supabase. Working today: registration, sign-in, roles, profile, and user management. Booking and points rules exist in the database, without screens yet. Opening hours are not checked yet.
+Stack: Next.js and Supabase. Working today: registration, sign-in, roles, profile, user management, and services with their prices and points. Booking and points rules exist in the database, without screens yet. Customers book a day, not a time or a barber. Opening days are not checked yet.
 
 ## Run it
 
@@ -50,7 +50,6 @@ src/
   features/              One folder per business capability
     auth/                Sign-up, sign-in, and roles
     users/               Profiles, phone number, and account deactivation
-    barbers/             Barbers
     services/            Haircuts, prices, and points per haircut
     schedule/            Opening hours and availability
     bookings/            Bookings and their statuses
