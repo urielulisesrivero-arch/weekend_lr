@@ -1,0 +1,17 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { LogoutButton } from "@/features/auth/components/logout-button";
+
+// Each page checks that the person is an admin, because layouts do not run on every navigation.
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <nav aria-label="Panel de admin">
+        <Link href="/admin/services">Servicios</Link> <Link href="/admin/users">Usuarios</Link>{" "}
+        <Link href="/profile">Mi perfil</Link>
+      </nav>
+      {children}
+      <LogoutButton />
+    </>
+  );
+}
