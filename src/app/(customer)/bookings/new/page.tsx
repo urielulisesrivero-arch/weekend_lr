@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireProfile } from "@/features/auth/server/session";
 import { BookingForm } from "@/features/bookings/components/booking-form";
+import { listRedemptions } from "@/features/points/server/points";
 import { listOpenDates } from "@/features/schedule/domain/open-dates";
 import { listClosedDates, listOpeningDays } from "@/features/schedule/server/schedule";
 import { listServices } from "@/features/services/server/list-services";
@@ -10,11 +11,12 @@ import { getSettings } from "@/features/settings/server/settings";
 
 export default async function NewBookingPage() {
   const profile = await requireProfile();
-  const [services, days, closed, settings] = await Promise.all([
+  const [services, days, closed, settings, redemptions] = await Promise.all([
     listServices(),
     listOpeningDays(),
     listClosedDates(),
     getSettings(),
+    listRedemptions(profile.id),
   ]);
   return (
     <>
@@ -22,6 +24,7 @@ export default async function NewBookingPage() {
       <BookingForm
         customerId={profile.id}
         services={services.filter((service) => service.active)}
+        codes={redemptions.filter((item) => item.status === "active")}
         dates={listOpenDates(
           days,
           closed.map((item) => item.closed_on),

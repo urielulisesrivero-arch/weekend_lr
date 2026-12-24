@@ -14,15 +14,19 @@ export function newPerson() {
 }
 export type Person = ReturnType<typeof newPerson>;
 
-/** Creates an account without the UI. Needs the secret key of a test project. */
-export async function createAccount(role: "customer" | "admin" = "customer") {
+/** Skips the UI and the permissions. Needs the secret key of a test project. */
+function adminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
     throw new Error("E2E tests create accounts, so they only run against a local Supabase");
   }
-  const supabase = createClient(url, process.env.SUPABASE_SECRET_KEY ?? "", {
+  return createClient(url, process.env.SUPABASE_SECRET_KEY ?? "", {
     auth: { persistSession: false },
   });
+}
+
+export async function createAccount(role: "customer" | "admin" = "customer") {
+  const supabase = adminClient();
   const person = newPerson();
   const { data, error } = await supabase.auth.admin.createUser({
     email: person.email,
@@ -40,6 +44,34 @@ export async function createAccount(role: "customer" | "admin" = "customer") {
     if (update.error) throw update.error;
   }
   return person;
+}
+
+/** Adds a confirmed booking from the past that gave these points. */
+export async function givePoints(person: Person, points: number) {
+  const supabase = adminClient();
+  const customer = await supabase.from("profiles").select("id").eq("email", person.email).single();
+  if (customer.error) throw customer.error;
+  const service = await supabase.from("services").select("id").eq("name", "Corte").single();
+  if (service.error) throw service.error;
+  const customer_id = customer.data.id;
+  const booking = await supabase
+    .from("bookings")
+    .insert({
+      customer_id,
+      service_id: service.data.id,
+      booking_date: "2026-01-06",
+      status: "confirmed",
+      price_cents: 1500000,
+      points,
+      receipt_path: `${customer_id}/${randomUUID()}.pdf`,
+    })
+    .select("id")
+    .single();
+  if (booking.error) throw booking.error;
+  const { error } = await supabase
+    .from("point_movements")
+    .insert({ customer_id, kind: "booking_earned", points, booking_id: booking.data.id });
+  if (error) throw error;
 }
 
 export async function submitLogin(page: Page, person: Person) {

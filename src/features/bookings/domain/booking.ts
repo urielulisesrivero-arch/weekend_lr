@@ -19,6 +19,7 @@ export const bookingSchema = z.object({
     .string()
     .regex(/^\d{1,10}$/, "Elige un servicio.")
     .transform(Number),
+  redemption_code: z.string().transform((code) => code || null),
 });
 
 const DAY_NOT_AVAILABLE =
@@ -30,6 +31,8 @@ const MESSAGES: Record<string, string> = {
   service_not_available: "Ese servicio ya no está disponible. Elige otro.",
   price_changed:
     "El precio de este servicio cambió. Si ya transferiste, escríbenos antes de reservar o volver a transferir.",
+  code_not_available:
+    "Ese código de descuento ya no se puede usar. Si ya transferiste, escríbenos antes de reservar o volver a transferir.",
   receipt_required: "No encontramos el comprobante. Vuelve a subirlo.",
 };
 

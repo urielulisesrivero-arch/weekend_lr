@@ -1,0 +1,57 @@
+import { createClient } from "@/shared/lib/supabase/server";
+import type { MovementKind, RedemptionStatus } from "../domain/points";
+
+export type Reward = { id: string; points: number; discount_percent: number };
+export type Redemption = { code: string; discount_percent: number; status: RedemptionStatus };
+export type Movement = { id: string; kind: MovementKind; points: number; created_at: string };
+
+export async function listRewards() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("rewards")
+    .select("id, points, discount_percent")
+    .order("points")
+    .overrideTypes<Reward[], { merge: false }>();
+  if (error) throw new Error("Could not load the rewards", { cause: error });
+  return data;
+}
+
+// Admins can read the points of everyone, so the next queries filter by customer.
+
+export async function getBalance(customerId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("points_balances")
+    .select("points")
+    .eq("customer_id", customerId)
+    .overrideTypes<{ points: number }[], { merge: false }>();
+  if (error) throw new Error("Could not load the points", { cause: error });
+  // Customers without movements have no row.
+  return data[0]?.points ?? 0;
+}
+
+/** Latest first. */
+export async function listRedemptions(customerId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("redemptions")
+    .select("code, discount_percent, status")
+    .eq("customer_id", customerId)
+    .order("created_at", { ascending: false })
+    .overrideTypes<Redemption[], { merge: false }>();
+  if (error) throw new Error("Could not load the codes", { cause: error });
+  return data;
+}
+
+/** Latest first. */
+export async function listMovements(customerId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("point_movements")
+    .select("id, kind, points, created_at")
+    .eq("customer_id", customerId)
+    .order("created_at", { ascending: false })
+    .overrideTypes<Movement[], { merge: false }>();
+  if (error) throw new Error("Could not load the points history", { cause: error });
+  return data;
+}
