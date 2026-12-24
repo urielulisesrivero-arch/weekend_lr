@@ -11,7 +11,7 @@ for (const path of ["/", "/login", "/register"]) {
 
 test("signed-in pages have no detectable accessibility problems", async ({ page }) => {
   await loginAsAdmin(page, await createAccount("admin"));
-  for (const path of ["/profile", "/admin/users", "/admin/services"]) {
+  for (const path of ["/profile", "/admin/users", "/admin/services", "/admin/schedule"]) {
     await page.goto(path);
     expect((await new AxeBuilder({ page }).analyze()).violations, path).toEqual([]);
   }

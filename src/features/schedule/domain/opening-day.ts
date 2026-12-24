@@ -1,0 +1,71 @@
+import { z } from "zod";
+
+export type OpeningDay = {
+  weekday: number;
+  open: boolean;
+  first_opens: string | null;
+  first_closes: string | null;
+  second_opens: string | null;
+  second_closes: string | null;
+};
+
+const NAMES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+
+export function weekdayName(weekday: number) {
+  return NAMES[weekday] ?? "";
+}
+
+/** Orders the week from Monday to Sunday. */
+export function fromMonday(days: OpeningDay[]) {
+  const position = (day: OpeningDay) => (day.weekday + 6) % 7;
+  return [...days].sort((a, b) => position(a) - position(b));
+}
+
+/** The database returns 10:30:00, and people read 10:30. */
+export function shortTime(time: string | null) {
+  return time?.slice(0, 5) ?? "";
+}
+
+export function describeHours(day: OpeningDay) {
+  if (!day.open) return "Cerrado";
+  const first = `${shortTime(day.first_opens)} a ${shortTime(day.first_closes)}`;
+  if (!day.second_opens) return first;
+  return `${first} y ${shortTime(day.second_opens)} a ${shortTime(day.second_closes)}`;
+}
+
+const time = z
+  .string()
+  .regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/, "Escribe una hora válida.")
+  .transform((value) => value || null);
+
+export const openingDaySchema = z
+  .object({
+    open: z.string().transform((value) => value === "on"),
+    first_opens: time,
+    first_closes: time,
+    second_opens: time,
+    second_closes: time,
+  })
+  .superRefine((day, context) => {
+    const fail = (path: keyof typeof day, message: string) =>
+      context.addIssue({ code: "custom", path: [path], message });
+    const { first_opens, first_closes, second_opens, second_closes } = day;
+
+    if (day.open && !first_opens) fail("first_opens", "Escribe a qué hora abre.");
+    if (first_opens && !first_closes) fail("first_closes", "Escribe a qué hora cierra.");
+    if (!first_opens && first_closes) fail("first_opens", "Escribe a qué hora abre.");
+    if (first_opens && first_closes && first_closes <= first_opens) {
+      fail("first_closes", "Debe cerrar después de abrir.");
+    }
+    if (second_opens && !second_closes) fail("second_closes", "Escribe a qué hora cierra.");
+    if (!second_opens && second_closes) fail("second_opens", "Escribe a qué hora abre.");
+    if (second_opens && !first_opens) {
+      fail("second_opens", "Completa primero el primer horario.");
+    }
+    if (second_opens && first_closes && second_opens <= first_closes) {
+      fail("second_opens", "Debe empezar después de que termine el primer horario.");
+    }
+    if (second_opens && second_closes && second_closes <= second_opens) {
+      fail("second_closes", "Debe cerrar después de abrir.");
+    }
+  });

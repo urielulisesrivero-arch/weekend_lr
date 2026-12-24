@@ -14,6 +14,11 @@ const inDays = (days: number) =>
 beforeAll(async () => {
   db = await createDatabase();
   admin = await db.createAdmin();
+  // These tests book on any date. The opening days have their own tests.
+  await db.query(
+    `update public.opening_days set open = true, first_opens = '00:00', first_closes = '24:00',
+     second_opens = null, second_closes = null`,
+  );
   service = (
     await db.as<{ id: string }>(
       admin,
