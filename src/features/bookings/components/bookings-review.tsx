@@ -1,0 +1,78 @@
+"use client";
+
+import { useActionState } from "react";
+import { formatDay } from "@/features/schedule/domain/opening-day";
+import { formatPesos } from "@/features/services/domain/price";
+import { REVIEW_STATUS_LABELS, reviewOptions } from "../domain/review";
+import { reviewBooking } from "../server/actions";
+import type { BookingToReview } from "../server/list-bookings-to-review";
+import { ReviewButton } from "./review-button";
+
+export function BookingsReview({
+  bookings,
+  today,
+}: {
+  bookings: BookingToReview[];
+  today: string;
+}) {
+  // Kept for the whole list, because a booking leaves it when its status changes.
+  const [state, action, pending] = useActionState(reviewBooking, {});
+  return (
+    <>
+      {state.message && (
+        // Stays in view, because the booking may be far down the list.
+        <p
+          role={state.success ? "status" : "alert"}
+          style={{ position: "sticky", top: 0, background: "Canvas" }}
+        >
+          {state.message}
+        </p>
+      )}
+      {bookings.length === 0 && <p>No hay turnos en esta lista.</p>}
+      <ul>
+        {bookings.map((booking) => {
+          const { customer } = booking;
+          const day = formatDay(booking.booking_date);
+          const title = `el turno de ${customer.full_name} del ${day.toLowerCase()}`;
+          return (
+            <li key={booking.id}>
+              <h2>
+                {day}: {customer.full_name}
+              </h2>
+              <p>
+                {booking.services.name}, ${formatPesos(booking.price_cents)}. Puntos:{" "}
+                {booking.points}. Teléfono: {customer.phone}
+              </p>
+              <p>
+                {REVIEW_STATUS_LABELS[booking.status]}.
+                {booking.status === "cancelled" &&
+                  booking.was_confirmed &&
+                  " El pago quedó a favor del cliente."}
+              </p>
+              <p>
+                <a
+                  href={`/admin/bookings/${booking.id}/receipt`}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Ver comprobante de ${customer.full_name} del ${day}`}
+                >
+                  Ver comprobante
+                </a>
+              </p>
+              {reviewOptions(booking, today).map((status) => (
+                <ReviewButton
+                  key={status}
+                  bookingId={booking.id}
+                  status={status}
+                  title={title}
+                  action={action}
+                  disabled={pending}
+                />
+              ))}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}

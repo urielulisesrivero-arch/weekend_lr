@@ -1,0 +1,200 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+import {
+  createAccount,
+  loginAsAdmin,
+  loginAsCustomer,
+  serviceClient,
+  type Person,
+} from "./accounts";
+
+const DAY_IN_MS = 86_400_000;
+const RECEIPT = "%PDF-1.4 test";
+
+/** Books without the UI, because the shop may be closed on the day that the test needs. */
+async function createBooking(person: Person, daysFromToday = 0) {
+  const supabase = serviceClient();
+  const customer = await supabase.from("profiles").select("id").eq("email", person.email).single();
+  const service = await supabase.from("services").select("id").eq("name", "Corte").single();
+  if (customer.error ?? service.error) throw customer.error ?? service.error;
+  const receipt_path = `${customer.data.id}/${randomUUID()}.pdf`;
+  const upload = await supabase.storage
+    .from("receipts")
+    .upload(receipt_path, Buffer.from(RECEIPT), { contentType: "application/pdf" });
+  if (upload.error) throw upload.error;
+  const booking = await supabase
+    .from("bookings")
+    .insert({
+      customer_id: customer.data.id,
+      service_id: service.data.id,
+      booking_date: new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Argentina/Buenos_Aires",
+      }).format(Date.now() + daysFromToday * DAY_IN_MS),
+      price_cents: 1500000,
+      points: 100,
+      receipt_path,
+    })
+    .select("id, customer_id")
+    .single();
+  if (booking.error) throw booking.error;
+  return booking.data;
+}
+
+async function points(customerId: string) {
+  const { data, error } = await serviceClient()
+    .from("points_balances")
+    .select("points")
+    .eq("customer_id", customerId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.points ?? 0;
+}
+
+const item = (page: Page, person: Person) =>
+  page.getByRole("listitem").filter({ hasText: person.fullName });
+
+async function openList(page: Page, name: string) {
+  const link = page.getByRole("navigation", { name: "Qué turnos ver" }).getByRole("link", { name });
+  await link.click();
+  await expect(link).toHaveAttribute("aria-current", "page");
+}
+
+/** Presses the button of a change that asks first, and accepts the warning. */
+async function changeWithWarning(page: Page, person: Person, label: string, warning: string) {
+  await item(page, person)
+    .getByRole("button", { name: `${label}: ` })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText(person.fullName);
+  await expect(dialog).toContainText(warning);
+  await dialog.getByRole("button", { name: "Sí, continuar" }).click();
+}
+
+test("an admin opens the receipt and confirms, and the customer gets the points", async ({
+  page,
+  browser,
+}) => {
+  const customer = await createAccount();
+  const booking = await createBooking(customer);
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.getByRole("link", { name: "Turnos" }).click();
+  await expect(item(page, customer)).toContainText("Corte, $15.000");
+
+  const link = item(page, customer).getByRole("link", { name: "Ver comprobante" });
+  const receipt = await page.request.get((await link.getAttribute("href"))!);
+  expect(receipt.headers()["content-type"]).toContain("application/pdf");
+  expect(await receipt.text()).toBe(RECEIPT);
+
+  expect(await points(booking.customer_id)).toBe(0);
+  await item(page, customer).getByRole("button", { name: "Confirmar: " }).click();
+  await expect(page.getByText("Confirmamos el turno")).toBeVisible();
+  await expect(item(page, customer)).toHaveCount(0);
+  expect(await points(booking.customer_id)).toBe(100);
+  await openList(page, "Confirmados");
+  await expect(item(page, customer)).toContainText("Confirmado");
+
+  const context = await browser.newContext();
+  const customerPage = await context.newPage();
+  await loginAsCustomer(customerPage, customer);
+  await customerPage.goto("/bookings");
+  await expect(customerPage.getByRole("listitem")).toContainText("Confirmado");
+  // Only the admin panel opens receipts.
+  await customerPage.goto(`/admin/bookings/${booking.id}/receipt`);
+  await expect(customerPage).toHaveURL(/\/profile$/);
+  await context.close();
+});
+
+test("an admin rejects a booking after reading the warning", async ({ page }) => {
+  const customer = await createAccount();
+  const booking = await createBooking(customer);
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/bookings");
+
+  await item(page, customer).getByRole("button", { name: "Rechazar: " }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Volver" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(item(page, customer)).toContainText("Pendiente");
+
+  await changeWithWarning(page, customer, "Rechazar", "no suma puntos");
+  await expect(page.getByText("Rechazamos el turno.")).toBeVisible();
+  await openList(page, "Historial");
+  await expect(item(page, customer)).toContainText("Rechazado");
+  await expect(item(page, customer).getByRole("button")).toHaveCount(0);
+  expect(await points(booking.customer_id)).toBe(0);
+});
+
+for (const { label, status, warning, done } of [
+  {
+    label: "Cancelar",
+    status: "Cancelado. El pago quedó a favor del cliente.",
+    warning: "queda a favor del cliente",
+    done: "Cancelamos el turno.",
+  },
+  {
+    label: "No vino",
+    status: "El cliente no vino",
+    warning: "no queda a favor",
+    done: "Marcamos que el cliente no vino.",
+  },
+]) {
+  test(`an admin changes a confirmed booking to "${label}", and its points are removed`, async ({
+    page,
+  }) => {
+    const customer = await createAccount();
+    const booking = await createBooking(customer);
+    await loginAsAdmin(page, await createAccount("admin"));
+    await page.goto("/admin/bookings");
+    await item(page, customer).getByRole("button", { name: "Confirmar: " }).click();
+    await expect(item(page, customer)).toHaveCount(0);
+    expect(await points(booking.customer_id)).toBe(100);
+
+    await openList(page, "Confirmados");
+    await changeWithWarning(page, customer, label, warning);
+    await expect(page.getByText(done)).toBeVisible();
+    expect(await points(booking.customer_id)).toBe(0);
+    await openList(page, "Historial");
+    await expect(item(page, customer)).toContainText(status);
+  });
+}
+
+test("a pending booking can be cancelled, without a payment in favor", async ({ page }) => {
+  const customer = await createAccount();
+  await createBooking(customer);
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/bookings");
+  await changeWithWarning(page, customer, "Cancelar", "Si el pago ya estaba confirmado");
+  await expect(page.getByText("Cancelamos el turno.")).toBeVisible();
+  await openList(page, "Historial");
+  await expect(item(page, customer)).toContainText("Cancelado");
+  await expect(item(page, customer)).not.toContainText("a favor");
+});
+
+test("an admin is told when another admin changed the booking first", async ({ page }) => {
+  const customer = await createAccount();
+  const { id } = await createBooking(customer);
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/bookings");
+  await expect(item(page, customer)).toBeVisible();
+  const { error } = await serviceClient()
+    .from("bookings")
+    .update({ status: "rejected" })
+    .eq("id", id);
+  expect(error).toBeNull();
+  await item(page, customer).getByRole("button", { name: "Confirmar: " }).click();
+  await expect(page.getByText("Este turno ya había cambiado")).toBeVisible();
+  await expect(item(page, customer)).toHaveCount(0);
+});
+
+test("a customer who did not come can only be marked from the day of the booking", async ({
+  page,
+}) => {
+  const customer = await createAccount();
+  await createBooking(customer, 1);
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/bookings");
+  await item(page, customer).getByRole("button", { name: "Confirmar: " }).click();
+  await expect(item(page, customer)).toHaveCount(0);
+  await openList(page, "Confirmados");
+  await expect(item(page, customer).getByRole("button", { name: "Cancelar: " })).toBeVisible();
+  await expect(item(page, customer).getByRole("button", { name: "No vino: " })).toHaveCount(0);
+});
