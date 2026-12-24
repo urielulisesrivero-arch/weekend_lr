@@ -6,6 +6,6 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "weekend-lr-prueba" }],
-  "routes": [{ "pattern": "prueba.weekendclub.com.ar", "custom_domain": true }],
+  "routes": [{ "pattern": "prueba.weekendclub.com.ar", "zone_name": "weekendclub.com.ar", "custom_domain": true }],
   "observability": { "enabled": true }
 }
