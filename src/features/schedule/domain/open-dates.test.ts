@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { listOpenDates } from "./open-dates";
 import type { OpeningDay } from "./opening-day";
 
@@ -20,10 +20,10 @@ const days: OpeningDay[] = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
 // 24/12/2026 is a Thursday. The shop is three hours behind UTC.
 const at = (time: string) => new Date(`2026-12-24T${time}:00-03:00`);
 const dates = (now: Date, closed: string[] = []) =>
-  listOpenDates(days, closed, now).map(({ date }) => date);
+  listOpenDates(days, closed, [], now).map(({ date }) => date);
 
 it("lists only the open days of the next 30 days, with their hours", () => {
-  expect(listOpenDates(days, [], at("09:00")).slice(0, 2)).toEqual([
+  expect(listOpenDates(days, [], [], at("09:00")).slice(0, 2)).toEqual([
     { date: "2026-12-24", label: "Jueves 24/12/2026", hours: "10:30 a 13:30 y 17:00 a 22:00" },
     { date: "2026-12-25", label: "Viernes 25/12/2026", hours: "10:30 a 13:30" },
   ]);
@@ -42,4 +42,29 @@ it("offers today until the shop closes for the day", () => {
 
 it("uses the date of the shop, not the date in UTC", () => {
   expect(dates(new Date("2026-12-25T00:30:00Z"))[0]).toBe("2026-12-24");
+});
+
+describe("special dates", () => {
+  // 27/12/2026 is a Sunday, when the shop is closed.
+  const hours = { ...closedDay, first_opens: "10:00:00", first_closes: "13:00:00" };
+  const sunday = { ...hours, special_on: "2026-12-27" };
+
+  it("opens only that date, with its own hours", () => {
+    const list = listOpenDates(days, [], [sunday], at("09:00"));
+    expect(list.filter(({ label }) => label.startsWith("Domingo"))).toEqual([
+      { date: "2026-12-27", label: "Domingo 27/12/2026", hours: "10:00 a 13:00" },
+    ]);
+  });
+
+  it("replaces the usual hours, also to know when today ends", () => {
+    const today = { ...hours, special_on: "2026-12-24" };
+    const first = (time: string) => listOpenDates(days, [], [today], at(time))[0];
+    expect(first("12:59")).toMatchObject({ date: "2026-12-24", hours: "10:00 a 13:00" });
+    expect(first("13:00")).toMatchObject({ date: "2026-12-25" });
+  });
+
+  it("stays closed when that date is also closed", () => {
+    const list = listOpenDates(days, ["2026-12-27"], [sunday], at("09:00"));
+    expect(list.map(({ date }) => date)).not.toContain("2026-12-27");
+  });
 });

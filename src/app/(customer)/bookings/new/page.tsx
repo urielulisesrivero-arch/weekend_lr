@@ -4,7 +4,11 @@ import { listUsedBirthdayYears } from "@/features/birthday-discount/server/used-
 import { BookingForm } from "@/features/bookings/components/booking-form";
 import { listRedemptions } from "@/features/points/server/points";
 import { listOpenDates } from "@/features/schedule/domain/open-dates";
-import { listClosedDates, listOpeningDays } from "@/features/schedule/server/schedule";
+import {
+  listClosedDates,
+  listOpeningDays,
+  listSpecialDates,
+} from "@/features/schedule/server/schedule";
 import { listServices } from "@/features/services/server/list-services";
 import { PaymentDetails } from "@/features/settings/components/payment-details";
 import { WhatsappLink } from "@/features/settings/components/whatsapp-link";
@@ -12,14 +16,16 @@ import { getSettings } from "@/features/settings/server/settings";
 
 export default async function NewBookingPage() {
   const profile = await requireProfile();
-  const [services, days, closed, settings, redemptions, usedBirthdayYears] = await Promise.all([
-    listServices(),
-    listOpeningDays(),
-    listClosedDates(),
-    getSettings(),
-    listRedemptions(profile.id),
-    listUsedBirthdayYears(profile.id),
-  ]);
+  const [services, days, closed, special, settings, redemptions, usedBirthdayYears] =
+    await Promise.all([
+      listServices(),
+      listOpeningDays(),
+      listClosedDates(),
+      listSpecialDates(),
+      getSettings(),
+      listRedemptions(profile.id),
+      listUsedBirthdayYears(profile.id),
+    ]);
   return (
     <>
       <h1>Reservar un turno</h1>
@@ -32,6 +38,7 @@ export default async function NewBookingPage() {
         dates={listOpenDates(
           days,
           closed.map((item) => item.closed_on),
+          special,
         )}
       >
         <PaymentDetails settings={settings} />
