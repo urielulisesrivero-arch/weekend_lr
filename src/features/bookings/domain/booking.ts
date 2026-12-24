@@ -10,6 +10,14 @@ export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
   no_show: "No asististe",
 };
 
+/** Whether the customer is still expected at the shop. */
+export function isActive(status: BookingStatus) {
+  return status === "pending" || status === "confirmed";
+}
+
+/** Chosen in place of a code. It cannot be one, because codes have five characters. */
+export const BIRTHDAY = "birthday";
+
 export const bookingSchema = z.object({
   service_id: z.guid("Elige un servicio."),
   date: z.iso.date("Elige un día."),
@@ -19,7 +27,11 @@ export const bookingSchema = z.object({
     .string()
     .regex(/^\d{1,10}$/, "Elige un servicio.")
     .transform(Number),
-  redemption_code: z.string().transform((code) => code || null),
+  /** A code, the birthday, or nothing. Only one fits, so discounts do not add up. */
+  discount: z.string().transform((value) => ({
+    code: value && value !== BIRTHDAY ? value : null,
+    birthday: value === BIRTHDAY,
+  })),
 });
 
 const DAY_NOT_AVAILABLE =
@@ -33,6 +45,8 @@ const MESSAGES: Record<string, string> = {
     "El precio de este servicio cambió. Si ya transferiste, escríbenos antes de reservar o volver a transferir.",
   code_not_available:
     "Ese código de descuento ya no se puede usar. Si ya transferiste, escríbenos antes de reservar o volver a transferir.",
+  birthday_not_available:
+    "El descuento de cumpleaños no está disponible para ese día, o ya lo usaste. Si ya transferiste, escríbenos antes de reservar o volver a transferir.",
   receipt_required: "No encontramos el comprobante. Vuelve a subirlo.",
 };
 
@@ -40,7 +54,7 @@ const UNIQUE_VIOLATION = "23505";
 
 /** Explains why the database refused a booking. */
 export function bookingErrorMessage(error: { message: string; code?: string }) {
-  // The receipt is the only unique value in a booking.
+  // The database explains the other unique value, the birthday, with its own message.
   if (error.code === UNIQUE_VIOLATION) return "Ese comprobante ya se usó en otro turno. Sube otro.";
   return MESSAGES[error.message] ?? "No pudimos reservar el turno. Intenta de nuevo.";
 }

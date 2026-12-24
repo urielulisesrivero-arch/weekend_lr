@@ -77,6 +77,31 @@ describe("contact details", () => {
   });
 });
 
+describe("birth date", () => {
+  const setBirthDate = "select public.set_birth_date($1, $2)";
+
+  it("can be corrected by an admin", async () => {
+    const id = await db.createUser();
+    await db.as(admin, setBirthDate, [id, "1999-02-28"]);
+    expect(
+      await db.query("select birth_date::text from public.profiles where id = $1", [id]),
+    ).toEqual([{ birth_date: "1999-02-28" }]);
+  });
+
+  it("cannot be changed by the customer", async () => {
+    const id = await db.createUser();
+    await expect(db.as(id, setBirthDate, [id, "1999-02-28"])).rejects.toThrow("not_allowed");
+    await expect(
+      db.as(id, "update public.profiles set birth_date = '1999-02-28' where id = $1", [id]),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it.each(["2999-01-01", "1899-12-31", null])("cannot be %s", async (date) => {
+    const id = await db.createUser();
+    await expect(db.as(admin, setBirthDate, [id, date])).rejects.toThrow(/birth_date/);
+  });
+});
+
 describe("deactivation", () => {
   const setActive = "select public.set_user_active($1, $2)";
 

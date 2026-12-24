@@ -7,6 +7,7 @@ export type Profile = {
   full_name: string;
   phone: string;
   email: string;
+  birth_date: string;
   role: "customer" | "admin";
   active: boolean;
 };
@@ -18,7 +19,7 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
   if (!auth) return null;
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, full_name, phone, email, role, active")
+    .select("id, full_name, phone, email, birth_date, role, active")
     .eq("id", auth.claims.sub)
     .maybeSingle<Profile>();
   if (error) throw new Error("Could not load the profile", { cause: error });

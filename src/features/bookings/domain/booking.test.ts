@@ -6,11 +6,15 @@ const valid = {
   date: "2026-12-24",
   receipt_path: "user/receipt.pdf",
   price_cents: "1500000",
-  redemption_code: "AB12C",
+  discount: "AB12C",
 };
 
 it("accepts a service, a day, a receipt, and the price", () => {
-  expect(bookingSchema.parse(valid)).toEqual({ ...valid, price_cents: 1500000 });
+  expect(bookingSchema.parse(valid)).toEqual({
+    ...valid,
+    price_cents: 1500000,
+    discount: { code: "AB12C", birthday: false },
+  });
 });
 
 it.each(["service_id", "date", "receipt_path", "price_cents"])("requires %s", (field) => {
@@ -18,8 +22,11 @@ it.each(["service_id", "date", "receipt_path", "price_cents"])("requires %s", (f
   expect(result.error?.issues.map((issue) => issue.path[0])).toEqual([field]);
 });
 
-it("lets the discount code be empty", () => {
-  expect(bookingSchema.parse({ ...valid, redemption_code: "" }).redemption_code).toBeNull();
+it.each([
+  ["", { code: null, birthday: false }],
+  ["birthday", { code: null, birthday: true }],
+])("reads the discount %j", (value, discount) => {
+  expect(bookingSchema.parse({ ...valid, discount: value }).discount).toEqual(discount);
 });
 
 it.each([
@@ -28,6 +35,7 @@ it.each([
   [{ message: "service_not_available" }, "Ese servicio ya no está disponible"],
   [{ message: "price_changed" }, "El precio de este servicio cambió"],
   [{ message: "code_not_available" }, "Ese código de descuento ya no se puede usar"],
+  [{ message: "birthday_not_available" }, "El descuento de cumpleaños no está disponible"],
   [{ message: "receipt_required" }, "No encontramos el comprobante"],
   [{ message: "duplicate key value", code: "23505" }, "Ese comprobante ya se usó"],
   [{ message: "anything else" }, "No pudimos reservar"],

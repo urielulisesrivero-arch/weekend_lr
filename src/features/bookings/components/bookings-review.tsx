@@ -1,8 +1,10 @@
 "use client";
 
 import { useActionState } from "react";
+import { formatDate } from "@/features/schedule/domain/closed-date";
 import { formatDay } from "@/features/schedule/domain/opening-day";
 import { formatPesos } from "@/features/services/domain/price";
+import { isActive } from "../domain/booking";
 import { REVIEW_STATUS_LABELS, reviewOptions } from "../domain/review";
 import { reviewBooking } from "../server/actions";
 import type { BookingToReview } from "../server/list-bookings-to-review";
@@ -49,6 +51,18 @@ export function BookingsReview({
                   booking.was_confirmed &&
                   " El pago quedó a favor del cliente."}
               </p>
+              {booking.birthday_year !== null && (
+                <p>
+                  Descuento de cumpleaños.
+                  {isActive(booking.status) && (
+                    <strong>
+                      {" "}
+                      Pide el DNI físico en el local: debe decir que nació el{" "}
+                      {formatDate(customer.birth_date)}.
+                    </strong>
+                  )}
+                </p>
+              )}
               <p>
                 <a
                   href={`/admin/bookings/${booking.id}/receipt`}
