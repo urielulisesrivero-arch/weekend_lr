@@ -5,6 +5,7 @@ for (const path of [
   "/profile",
   "/bookings",
   "/bookings/new",
+  "/admin/bookings",
   "/admin/users",
   "/admin/services",
   "/admin/schedule",
@@ -24,7 +25,13 @@ test("a wrong password is refused", async ({ page }) => {
 
 test("a customer cannot open the admin panel", async ({ page }) => {
   await loginAsCustomer(page, await createAccount());
-  for (const path of ["/admin/users", "/admin/services", "/admin/schedule", "/admin/settings"]) {
+  for (const path of [
+    "/admin/bookings",
+    "/admin/users",
+    "/admin/services",
+    "/admin/schedule",
+    "/admin/settings",
+  ]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/profile$/);
   }
