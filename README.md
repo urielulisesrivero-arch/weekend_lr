@@ -101,9 +101,18 @@ Issues, pull requests, and reviews are written in Spanish.
 Each issue has a code: `U` for customers, `A` for admins, and `G` for general work. It ends with a `Depende de` section that lists the code and number of each issue that must be finished first, or `Nada`.
 
 1. Pick an issue whose dependencies are closed. Assign it to yourself and move it to "En progreso" before you start.
-2. Create a branch from an updated `main`.
-3. Open a pull request with `Closes #` and the issue number, and request a review from your teammate.
-4. Merge when it is approved, its conversations are resolved, and the checks pass.
+2. Create a branch from an updated `main`. Name it with the type of change, the issue number, and a short name, such as `feat/7-puntos`. If a tool names the branch for you, `Closes #` in the pull request still links it to the issue.
+3. Open a pull request with `Closes #` and the issue number, and request a review from your teammate. Move the issue to "En revisión".
+4. Merge when it is approved, its conversations are resolved, and the checks pass. Then delete the branch.
+
+The status in the [project board](https://github.com/users/urielulisesrivero-arch/projects/1) always matches the branch:
+
+| Status | When |
+|---|---|
+| Pendiente | Nobody has started it. |
+| En progreso | It has an assignee and a branch. |
+| En revisión | Its pull request is open. |
+| Terminado | Its pull request is merged. Closing the issue moves it here. |
 
 ### Reviews
 
