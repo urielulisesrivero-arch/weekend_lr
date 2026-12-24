@@ -41,6 +41,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - name: Keep the Supabase ports free
+        # Linux can give these ports to outgoing connections, and then Supabase cannot start.
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - name: Start Supabase and apply the migrations
         run: npx supabase start
       - name: Check the database functions
