@@ -7,7 +7,14 @@ import { createClient } from "@/shared/lib/supabase/server";
 import { registrationSchema } from "../domain/registration";
 
 export async function register(_previous: FormState, formData: FormData): Promise<FormState> {
-  const fields = readFields(formData, ["fullName", "phone", "email", "birthDate", "password"]);
+  const fields = readFields(formData, [
+    "fullName",
+    "phone",
+    "email",
+    "birthDate",
+    "password",
+    "acceptsNews",
+  ]);
   // The password is never sent back to the page.
   const values = { ...fields, password: "" };
   const parsed = registrationSchema.safeParse(fields);
@@ -20,7 +27,14 @@ export async function register(_previous: FormState, formData: FormData): Promis
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { full_name: fullName, phone, birth_date: birthDate } },
+    options: {
+      data: {
+        full_name: fullName,
+        phone,
+        birth_date: birthDate,
+        accepts_news: fields.acceptsNews === "on",
+      },
+    },
   });
   if (error) {
     return {

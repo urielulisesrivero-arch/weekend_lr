@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LogoutButton } from "@/features/auth/components/logout-button";
 import { requireProfile } from "@/features/auth/server/session";
+import { NewsForm } from "@/features/news/components/news-form";
 import { formatDate } from "@/features/schedule/domain/closed-date";
 import { WhatsappLink } from "@/features/settings/components/whatsapp-link";
 import { getWhatsapp } from "@/features/settings/server/settings";
@@ -22,6 +23,7 @@ export default async function ProfilePage() {
         corregirla.
       </p>
       <ContactForm fullName={profile.full_name} phone={profile.phone} />
+      <NewsForm acceptedAt={profile.news_accepted_at} />
       <WhatsappLink number={await getWhatsapp()} />
       <LogoutButton />
     </>

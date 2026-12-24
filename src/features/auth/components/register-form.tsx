@@ -53,6 +53,15 @@ export function RegisterForm() {
             required
             errors={errors?.password}
           />
+          <p>
+            <input
+              id="acceptsNews"
+              name="acceptsNews"
+              type="checkbox"
+              defaultChecked={values?.acceptsNews === "on"}
+            />{" "}
+            <label htmlFor="acceptsNews">Quiero recibir novedades y promociones</label>
+          </p>
         </>
       }
     />
