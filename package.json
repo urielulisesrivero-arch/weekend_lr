@@ -16,9 +16,6 @@
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",
-    "cf:build": "opennextjs-cloudflare build",
-    "cf:preview": "wrangler dev --port 3100 --local-upstream 127.0.0.1:3100",
-    "cf:deploy": "opennextjs-cloudflare deploy",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "db:stop": "supabase stop"
@@ -35,7 +32,6 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "^0.6.4",
-    "@opennextjs/cloudflare": "^1.21.2",
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
@@ -44,7 +40,6 @@
     "eslint-config-next": "^16.5.3",
     "supabase": "^3.7.0",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.2",
-    "wrangler": "^4.177.0"
+    "vitest": "^5.1.2"
   }
 }

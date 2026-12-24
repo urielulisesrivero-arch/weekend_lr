@@ -40,20 +40,14 @@ GitHub Actions runs all of them, plus lint, type checks, and a CodeQL security a
 
 ## Test site
 
-The test site runs on Cloudflare Workers through OpenNext, at `prueba.weekendclub.com.ar`. Its settings are in `wrangler.jsonc`.
+The test site runs on Vercel, at `prueba.weekendclub.com.ar`. Cloudflare only manages the domain. The site uses the `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` of the test project, which are set in Vercel. `vercel.json` runs it in Oregon, next to that database.
 
-1. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for the test project. They become part of the build.
-2. Run `npm run cf:build`.
-3. Run `npm run cf:preview` to try that build locally.
-4. Apply the new migrations to the test project: `npx supabase db push --remote --dry-run` lists them, and the same command without `--dry-run` applies them. Without this step, new features fail on the test site.
-5. Run `npm run cf:deploy` to publish, right after the migrations.
+Vercel publishes `main` after every merge, and creates a preview for each pull request. Previews use the test project too.
 
-OpenNext support for `src/proxy.ts` is experimental. After updating Next.js or OpenNext, run the e2e tests against the Cloudflare build:
+If a pull request has migrations, apply them to the test project right before you merge it. Otherwise the new features fail on the test site:
 
-1. Set the variables for your local Supabase, never the test project: the tests register accounts in the project the build points to.
-2. Run `npm run cf:build`, then `npm run cf:preview`.
-3. In another terminal, run `npm run test:e2e` with `E2E_REUSE_SERVER=true`.
-4. Before the next `npm run cf:deploy`, set the test project variables again and repeat `npm run cf:build`.
+1. From the branch of the pull request, run `npx supabase db push --remote --dry-run` and check the list.
+2. Run the same command without `--dry-run`.
 
 ## Folder structure
 
