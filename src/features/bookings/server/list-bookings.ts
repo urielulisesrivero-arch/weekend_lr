@@ -1,16 +1,13 @@
 import { createClient } from "@/shared/lib/supabase/server";
-import type { BookingStatus } from "../domain/booking";
+import type { BookingPayment } from "../domain/booking";
 
-export type CustomerBooking = {
+export type CustomerBooking = BookingPayment & {
   id: string;
   booking_date: string;
   price_cents: number;
-  status: BookingStatus;
   /** The year of the birthday, or null without the birthday discount. */
   birthday_year: number | null;
   services: { name: string };
-  /** Whether the payment was confirmed at some point, even if the booking changed later. */
-  was_confirmed: boolean;
 };
 
 /** A booking as the database returns it, with `point_movements(kind)`. */
@@ -33,7 +30,7 @@ export async function listCustomerBookings(customerId: string): Promise<Customer
   const { data, error } = await supabase
     .from("bookings")
     .select(
-      "id, booking_date, price_cents, status, birthday_year, services(name), point_movements(kind)",
+      "id, booking_date, price_cents, status, birthday_year, paid_with_balance, services(name), point_movements(kind)",
     )
     .eq("customer_id", customerId)
     .order("booking_date", { ascending: false })

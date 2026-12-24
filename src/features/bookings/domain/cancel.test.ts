@@ -15,9 +15,12 @@ it.each([
   expect(canCancel({ status, booking_date }, TODAY)).toBe(expected);
 });
 
-it("promises the payment only when an admin confirmed it", () => {
-  expect(cancelWarning("confirmed")).toContain("el pago queda a tu favor");
-  expect(cancelWarning("pending")).toContain("ni queda a tu favor");
+it("promises the payment only when the shop already has it", () => {
+  const warning = (status: "pending" | "confirmed", paid_with_balance = false) =>
+    cancelWarning({ status, paid_with_balance });
+  expect(warning("confirmed")).toContain("el pago queda a tu favor");
+  expect(warning("pending", true)).toContain("el pago queda a tu favor");
+  expect(warning("pending")).toContain("ni queda a tu favor");
 });
 
 it.each([

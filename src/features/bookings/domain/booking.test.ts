@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { bookingErrorMessage, bookingSchema } from "./booking";
+import { bookingErrorMessage, bookingSchema, isPaymentInFavor } from "./booking";
 
 const valid = {
   service_id: "c632867b-1e5e-4149-a346-fc8ff75c07be",
@@ -7,6 +7,7 @@ const valid = {
   receipt_path: "user/receipt.pdf",
   price_cents: "1500000",
   discount: "AB12C",
+  use_balance: "",
 };
 
 it("accepts a service, a day, a receipt, and the price", () => {
@@ -14,6 +15,7 @@ it("accepts a service, a day, a receipt, and the price", () => {
     ...valid,
     price_cents: 1500000,
     discount: { code: "AB12C", birthday: false },
+    use_balance: false,
   });
 });
 
@@ -21,6 +23,26 @@ it.each(["service_id", "date", "receipt_path", "price_cents"])("requires %s", (f
   const result = bookingSchema.safeParse({ ...valid, [field]: "" });
   expect(result.error?.issues.map((issue) => issue.path[0])).toEqual([field]);
 });
+
+it("needs no receipt when it is paid with the balance", () => {
+  const booking = bookingSchema.parse({ ...valid, receipt_path: "", use_balance: "true" });
+  expect(booking.use_balance).toBe(true);
+});
+
+it.each([
+  ["cancelled", true, false, true],
+  ["cancelled", false, false, false],
+  ["cancelled", false, true, true],
+  ["rejected", false, true, true],
+  ["rejected", false, false, false],
+  ["no_show", true, true, false],
+  ["confirmed", true, true, false],
+] as const)(
+  "for a %s booking, confirmed %s and paid with the balance %s, the payment is in favor: %s",
+  (status, was_confirmed, paid_with_balance, expected) => {
+    expect(isPaymentInFavor({ status, was_confirmed, paid_with_balance })).toBe(expected);
+  },
+);
 
 it.each([
   ["", { code: null, birthday: false }],
@@ -36,6 +58,7 @@ it.each([
   [{ message: "price_changed" }, "El precio de este servicio cambió"],
   [{ message: "code_not_available" }, "Ese código de descuento ya no se puede usar"],
   [{ message: "birthday_not_available" }, "El descuento de cumpleaños no está disponible"],
+  [{ message: "balance_not_available" }, "Ya no tienes plata a favor"],
   [{ message: "receipt_required" }, "No encontramos el comprobante"],
   [{ message: "duplicate key value", code: "23505" }, "Ese comprobante ya se usó"],
   [{ message: "anything else" }, "No pudimos reservar"],

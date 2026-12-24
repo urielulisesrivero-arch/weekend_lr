@@ -1,10 +1,13 @@
 import { createClient } from "@/shared/lib/supabase/server";
+import { listBalances } from "@/features/payments/server/balance";
 import type { ReviewView } from "../domain/review";
 import { withPayment, type BookingRow, type CustomerBooking } from "./list-bookings";
 
 export type BookingToReview = CustomerBooking & {
   points: number;
-  customer: { full_name: string; phone: string; birth_date: string };
+  customer: { id: string; full_name: string; phone: string; birth_date: string };
+  /** The balance of the customer today, in cents. Below zero, they owe money. */
+  balance: number;
 };
 
 const PAGE_SIZE = 50;
@@ -16,8 +19,8 @@ const PAGE_SIZE = 50;
 export async function listBookingsToReview(view: ReviewView, page: number, today: string) {
   const supabase = await createClient();
   const table = supabase.from("bookings").select(
-    `id, booking_date, price_cents, points, status, birthday_year, services(name), point_movements(kind),
-       customer:profiles!bookings_customer_id_fkey(full_name, phone, birth_date)`,
+    `id, booking_date, price_cents, points, status, birthday_year, paid_with_balance, services(name), point_movements(kind),
+       customer:profiles!bookings_customer_id_fkey(id, full_name, phone, birth_date)`,
   );
   const filtered = {
     pending: () => table.eq("status", "pending"),
@@ -35,10 +38,15 @@ export async function listBookingsToReview(view: ReviewView, page: number, today
     .order("id")
     // One more than the page, to know whether there is another one.
     .range(first, first + PAGE_SIZE)
-    .overrideTypes<BookingRow<BookingToReview>[], { merge: false }>();
+    .overrideTypes<Omit<BookingRow<BookingToReview>, "balance">[], { merge: false }>();
   if (error) throw new Error("Could not load the bookings", { cause: error });
+  const rows = data.slice(0, PAGE_SIZE);
+  const balances = await listBalances([...new Set(rows.map((row) => row.customer.id))]);
   return {
     hasMore: data.length > PAGE_SIZE,
-    bookings: data.slice(0, PAGE_SIZE).map((row): BookingToReview => withPayment(row)),
+    bookings: rows.map((row): BookingToReview => ({
+      ...withPayment(row),
+      balance: balances.get(row.customer.id) ?? 0,
+    })),
   };
 }

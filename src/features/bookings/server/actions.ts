@@ -8,25 +8,33 @@ import { bookingErrorMessage, bookingSchema } from "../domain/booking";
 import { cancelErrorMessage } from "../domain/cancel";
 import { REVIEW_ACTIONS, reviewErrorMessage, type ReviewStatus } from "../domain/review";
 
-/** The database checks the person, the day, the service, the price, the discount, and the receipt. */
+/** The database checks the person, the day, the service, the price, the discount, and the payment. */
 export async function createBooking(_previous: FormState, formData: FormData): Promise<FormState> {
   const parsed = bookingSchema.safeParse(
-    readFields(formData, ["service_id", "date", "receipt_path", "price_cents", "discount"]),
+    readFields(formData, [
+      "service_id",
+      "date",
+      "receipt_path",
+      "price_cents",
+      "discount",
+      "use_balance",
+    ]),
   );
   if (!parsed.success) return { message: parsed.error.issues[0]?.message };
 
-  const { service_id, date, receipt_path, price_cents, discount } = parsed.data;
+  const { service_id, date, receipt_path, price_cents, discount, use_balance } = parsed.data;
   const supabase = await createClient();
   const { error } = await supabase.rpc("create_booking", {
     p_service_id: service_id,
     p_date: date,
-    p_receipt_path: receipt_path,
+    p_receipt_path: use_balance ? null : receipt_path,
     p_price_cents: price_cents,
     p_redemption_code: discount.code,
     p_birthday: discount.birthday,
+    p_use_balance: use_balance,
   });
   if (error) {
-    // Reloads the services, days, and discounts, because one of them may have just changed.
+    // Reloads the services, days, discounts, and balance, because one of them may have just changed.
     revalidatePath("/bookings/new");
     return { message: bookingErrorMessage(error) };
   }
