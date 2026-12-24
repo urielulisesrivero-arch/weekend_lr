@@ -2,7 +2,7 @@
 
 Barbershop booking web app (PWA) with bank transfer payments, a points system, and an admin panel.
 
-Stack: Next.js and Supabase. Working today: registration, sign-in, roles, profile, user management, services with their prices and points, opening days and hours, the payment and WhatsApp details of the shop, and bookings with a payment receipt. Admins cannot review bookings from the panel yet, and the points rules exist in the database without screens. Customers book a day, not a time or a barber.
+Stack: Next.js and Supabase. Working today: registration, sign-in, roles, profile, user management, services with their prices and points, opening days and hours, the payment and WhatsApp details of the shop, bookings with a payment receipt, and points that customers redeem for discounts. Admins review bookings and their receipts from the panel. Customers book a day, not a time or a barber.
 
 ## Run it
 
@@ -44,7 +44,9 @@ The test site runs on Cloudflare Workers through OpenNext, at `prueba.weekendclu
 
 1. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for the test project. They become part of the build.
 2. Run `npm run cf:build`.
-3. Run `npm run cf:preview` to try that build locally, or `npm run cf:deploy` to publish it.
+3. Run `npm run cf:preview` to try that build locally.
+4. Apply the new migrations to the test project: `npx supabase db push --remote --dry-run` lists them, and the same command without `--dry-run` applies them. Without this step, new features fail on the test site.
+5. Run `npm run cf:deploy` to publish, right after the migrations.
 
 OpenNext support for `src/proxy.ts` is experimental. After updating Next.js or OpenNext, run the e2e tests against the Cloudflare build:
 

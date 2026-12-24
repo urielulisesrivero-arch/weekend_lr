@@ -5,11 +5,13 @@ for (const path of [
   "/profile",
   "/bookings",
   "/bookings/new",
+  "/points",
   "/admin/bookings",
   "/admin/users",
   "/admin/services",
   "/admin/schedule",
   "/admin/settings",
+  "/admin/points",
 ]) {
   test(`visitors are sent from ${path} to sign in`, async ({ page }) => {
     await page.goto(path);
@@ -31,6 +33,7 @@ test("a customer cannot open the admin panel", async ({ page }) => {
     "/admin/services",
     "/admin/schedule",
     "/admin/settings",
+    "/admin/points",
   ]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/profile$/);

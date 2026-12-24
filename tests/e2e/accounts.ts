@@ -47,6 +47,34 @@ export async function createAccount(role: "customer" | "admin" = "customer") {
   return person;
 }
 
+/** Adds a confirmed booking from the past that gave these points. */
+export async function givePoints(person: Person, points: number) {
+  const supabase = serviceClient();
+  const customer = await supabase.from("profiles").select("id").eq("email", person.email).single();
+  if (customer.error) throw customer.error;
+  const service = await supabase.from("services").select("id").eq("name", "Corte").single();
+  if (service.error) throw service.error;
+  const customer_id = customer.data.id;
+  const booking = await supabase
+    .from("bookings")
+    .insert({
+      customer_id,
+      service_id: service.data.id,
+      booking_date: "2026-01-06",
+      status: "confirmed",
+      price_cents: 1500000,
+      points,
+      receipt_path: `${customer_id}/${randomUUID()}.pdf`,
+    })
+    .select("id")
+    .single();
+  if (booking.error) throw booking.error;
+  const { error } = await supabase
+    .from("point_movements")
+    .insert({ customer_id, kind: "booking_earned", points, booking_id: booking.data.id });
+  if (error) throw error;
+}
+
 export async function submitLogin(page: Page, person: Person) {
   await page.goto("/login");
   await page.getByLabel("Correo electrónico").fill(person.email);
