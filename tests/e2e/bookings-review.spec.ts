@@ -115,7 +115,7 @@ test("an admin rejects a booking after reading the warning", async ({ page }) =>
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(item(page, customer)).toContainText("Pendiente");
 
-  await changeWithWarning(page, customer, "Rechazar", "no suma puntos");
+  await changeWithWarning(page, customer, "Rechazar", "Se devuelven los canjeados");
   await expect(page.getByText("Rechazamos el turno.")).toBeVisible();
   await openList(page, "Historial");
   await expect(item(page, customer)).toContainText("Rechazado");
