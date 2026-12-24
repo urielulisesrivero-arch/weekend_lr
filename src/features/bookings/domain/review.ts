@@ -33,7 +33,8 @@ export const REVIEW_ACTIONS: Record<ReviewStatus, Action> = {
   confirmed: { label: "Confirmar", done: "Confirmamos el turno y sumamos los puntos." },
   rejected: {
     label: "Rechazar",
-    warning: "El cliente va a ver el turno como rechazado y no suma puntos.",
+    warning:
+      "El cliente va a ver el turno como rechazado y no suma puntos. Se devuelven los canjeados para él.",
     done: "Rechazamos el turno.",
   },
   cancelled: {
