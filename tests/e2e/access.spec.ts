@@ -6,6 +6,7 @@ for (const path of [
   "/bookings",
   "/bookings/new",
   "/points",
+  "/admin/bookings",
   "/admin/users",
   "/admin/services",
   "/admin/schedule",
@@ -27,6 +28,7 @@ test("a wrong password is refused", async ({ page }) => {
 test("a customer cannot open the admin panel", async ({ page }) => {
   await loginAsCustomer(page, await createAccount());
   for (const path of [
+    "/admin/bookings",
     "/admin/users",
     "/admin/services",
     "/admin/schedule",

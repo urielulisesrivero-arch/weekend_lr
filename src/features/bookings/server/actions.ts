@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { readFields, type FormState } from "@/shared/lib/form-state";
 import { createClient } from "@/shared/lib/supabase/server";
 import { bookingErrorMessage, bookingSchema } from "../domain/booking";
+import { REVIEW_ACTIONS, reviewErrorMessage, type ReviewStatus } from "../domain/review";
 
 /** The database checks the person, the day, the service, the price, the code, and the receipt. */
 export async function createBooking(_previous: FormState, formData: FormData): Promise<FormState> {
@@ -35,4 +36,18 @@ export async function createBooking(_previous: FormState, formData: FormData): P
   }
   revalidatePath("/bookings");
   redirect("/bookings?reserved=true");
+}
+
+/** The database checks that the person is an admin, and adjusts the points. */
+export async function reviewBooking(_previous: FormState, formData: FormData): Promise<FormState> {
+  const { id, status } = readFields(formData, ["id", "status"]);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_booking_status", {
+    p_booking_id: id,
+    p_status: status,
+  });
+  // Also after an error, because another admin may have changed the booking.
+  revalidatePath("/admin/bookings");
+  if (error) return { message: reviewErrorMessage(error) };
+  return { success: true, message: REVIEW_ACTIONS[status as ReviewStatus].done };
 }

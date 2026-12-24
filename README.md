@@ -2,7 +2,7 @@
 
 Barbershop booking web app (PWA) with bank transfer payments, a points system, and an admin panel.
 
-Stack: Next.js and Supabase. Working today: registration, sign-in, roles, profile, user management, services with their prices and points, opening days and hours, the payment and WhatsApp details of the shop, bookings with a payment receipt, and points that customers redeem for discounts. Admins cannot review bookings from the panel yet. Customers book a day, not a time or a barber.
+Stack: Next.js and Supabase. Working today: registration, sign-in, roles, profile, user management, services with their prices and points, opening days and hours, the payment and WhatsApp details of the shop, bookings with a payment receipt, and points that customers redeem for discounts. Admins review bookings and their receipts from the panel. Customers book a day, not a time or a barber.
 
 ## Run it
 

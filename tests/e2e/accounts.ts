@@ -14,8 +14,8 @@ export function newPerson() {
 }
 export type Person = ReturnType<typeof newPerson>;
 
-/** Skips the UI and the permissions. Needs the secret key of a test project. */
-function adminClient() {
+/** Skips row-level security. Needs the secret key of a test project. */
+export function serviceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
     throw new Error("E2E tests create accounts, so they only run against a local Supabase");
@@ -25,8 +25,9 @@ function adminClient() {
   });
 }
 
+/** Creates an account without the UI. */
 export async function createAccount(role: "customer" | "admin" = "customer") {
-  const supabase = adminClient();
+  const supabase = serviceClient();
   const person = newPerson();
   const { data, error } = await supabase.auth.admin.createUser({
     email: person.email,
@@ -48,7 +49,7 @@ export async function createAccount(role: "customer" | "admin" = "customer") {
 
 /** Adds a confirmed booking from the past that gave these points. */
 export async function givePoints(person: Person, points: number) {
-  const supabase = adminClient();
+  const supabase = serviceClient();
   const customer = await supabase.from("profiles").select("id").eq("email", person.email).single();
   if (customer.error) throw customer.error;
   const service = await supabase.from("services").select("id").eq("name", "Corte").single();

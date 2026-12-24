@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { formatDate } from "./closed-date";
 
 export type OpeningDay = {
   weekday: number;
@@ -13,6 +14,11 @@ const NAMES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", 
 
 export function weekdayName(weekday: number) {
   return NAMES[weekday] ?? "";
+}
+
+/** Shows YYYY-MM-DD with its weekday, for example Jueves 24/12/2026. */
+export function formatDay(date: string) {
+  return `${weekdayName(new Date(date).getUTCDay())} ${formatDate(date)}`;
 }
 
 /** Orders the week from Monday to Sunday. */
