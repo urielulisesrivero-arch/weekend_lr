@@ -13,8 +13,8 @@ let receipts = 0;
 
 const addDays = (date: string, days: number) =>
   new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
-/** Far enough from today to also book the day before. */
-const BIRTHDAY = addDays(new Date().toISOString().slice(0, 10), 10);
+/** Next year, so it is never in the past, and far from January 1, where the birthday changes year. */
+const BIRTHDAY = `${new Date().getUTCFullYear() + 1}-06-10`;
 
 beforeAll(async () => {
   db = await createDatabase();
