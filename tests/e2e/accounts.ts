@@ -14,15 +14,20 @@ export function newPerson() {
 }
 export type Person = ReturnType<typeof newPerson>;
 
-/** Creates an account without the UI. Needs the secret key of a test project. */
-export async function createAccount(role: "customer" | "admin" = "customer") {
+/** Skips row-level security. Needs the secret key of a test project. */
+export function serviceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
     throw new Error("E2E tests create accounts, so they only run against a local Supabase");
   }
-  const supabase = createClient(url, process.env.SUPABASE_SECRET_KEY ?? "", {
+  return createClient(url, process.env.SUPABASE_SECRET_KEY ?? "", {
     auth: { persistSession: false },
   });
+}
+
+/** Creates an account without the UI. */
+export async function createAccount(role: "customer" | "admin" = "customer") {
+  const supabase = serviceClient();
   const person = newPerson();
   const { data, error } = await supabase.auth.admin.createUser({
     email: person.email,

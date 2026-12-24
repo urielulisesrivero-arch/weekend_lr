@@ -7,8 +7,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <nav aria-label="Panel de admin">
-        <Link href="/admin/services">Servicios</Link>{" "}
-        <Link href="/admin/schedule">Días y horarios</Link> <Link href="/admin/users">Usuarios</Link>{" "}
+        <Link href="/admin/bookings">Turnos</Link> <Link href="/admin/services">Servicios</Link>{" "}
+        <Link href="/admin/schedule">Días y horarios</Link>{" "}
+        <Link href="/admin/users">Usuarios</Link>{" "}
         <Link href="/admin/settings">Pagos y contacto</Link> <Link href="/profile">Mi perfil</Link>
       </nav>
       {children}
