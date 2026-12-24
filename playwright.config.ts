@@ -16,7 +16,7 @@ export default defineConfig({
     command: "npm run build && npm run start -- --hostname 127.0.0.1 --port 3100",
     url: baseURL,
     timeout: 180_000,
-    // Lets the tests run against a server that is already up, such as the Cloudflare build.
-    reuseExistingServer: !process.env.CI,
+    // Opt-in, because the tests register accounts in whatever Supabase project that server was built with.
+    reuseExistingServer: process.env.E2E_REUSE_SERVER === "true",
   },
 });
