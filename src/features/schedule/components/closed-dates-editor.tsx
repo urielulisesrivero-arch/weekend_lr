@@ -1,0 +1,51 @@
+"use client";
+
+import { useActionState } from "react";
+import { Field } from "@/shared/components/field";
+import { formatDate } from "../domain/closed-date";
+import { addClosedDate, removeClosedDate } from "../server/actions";
+import type { ClosedDate } from "../server/schedule";
+
+export function ClosedDatesEditor({ dates }: { dates: ClosedDate[] }) {
+  const [state, action, pending] = useActionState(addClosedDate, {});
+  return (
+    <section aria-labelledby="closed-dates-title">
+      <h2 id="closed-dates-title">Fechas cerradas</h2>
+      <p>Para feriados o días especiales. Los turnos ya reservados no se cancelan solos.</p>
+      {dates.length > 0 && (
+        <ul>
+          {dates.map(({ closed_on, reason }) => (
+            <li key={closed_on}>
+              {formatDate(closed_on)}
+              {reason && `: ${reason}`}{" "}
+              <form action={removeClosedDate.bind(null, closed_on)}>
+                <button aria-label={`Volver a abrir el ${formatDate(closed_on)}`}>
+                  Volver a abrir
+                </button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form action={action} aria-label="Cerrar una fecha">
+        <Field
+          label="Fecha"
+          name="closed_on"
+          type="date"
+          required
+          defaultValue={state.values?.closed_on}
+          errors={state.errors?.closed_on}
+        />
+        <Field
+          label="Motivo (opcional)"
+          name="reason"
+          maxLength={80}
+          defaultValue={state.values?.reason}
+          errors={state.errors?.reason}
+        />
+        <button disabled={pending}>Cerrar esta fecha</button>
+        {state.message && <p role={state.success ? "status" : "alert"}>{state.message}</p>}
+      </form>
+    </section>
+  );
+}
