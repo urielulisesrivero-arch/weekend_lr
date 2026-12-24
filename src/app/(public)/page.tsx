@@ -2,12 +2,15 @@ import Link from "next/link";
 import { getProfile } from "@/features/auth/server/session";
 import { OpeningHours } from "@/features/schedule/components/opening-hours";
 import { listClosedDates, listOpeningDays } from "@/features/schedule/server/schedule";
+import { WhatsappLink } from "@/features/settings/components/whatsapp-link";
+import { getWhatsapp } from "@/features/settings/server/settings";
 
 export default async function HomePage() {
-  const [profile, days, closed] = await Promise.all([
+  const [profile, days, closed, whatsapp] = await Promise.all([
     getProfile(),
     listOpeningDays(),
     listClosedDates(),
+    getWhatsapp(),
   ]);
   return (
     <>
@@ -20,6 +23,7 @@ export default async function HomePage() {
         </>
       )}
       <OpeningHours days={days} closed={closed} />
+      <WhatsappLink number={whatsapp} />
     </>
   );
 }
