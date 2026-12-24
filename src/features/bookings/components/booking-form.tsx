@@ -1,10 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from "react";
-import {
-  BIRTHDAY_DISCOUNT_PERCENT,
-  birthdayYear,
-} from "@/features/birthday-discount/domain/birthday";
+import { BIRTHDAY_DISCOUNT_PERCENT } from "@/features/birthday-discount/domain/birthday";
 import { ReceiptUpload } from "@/features/payments/components/receipt-upload";
 import { discountedPrice } from "@/features/points/domain/reward";
 import type { Redemption } from "@/features/points/server/points";
@@ -16,9 +13,8 @@ import { createBooking } from "../server/actions";
 
 type Props = {
   customerId: string;
-  birthDate: string;
-  /** The birthdays whose discount the customer has already used. */
-  usedBirthdayYears: number[];
+  /** The days when the customer can use the birthday discount. */
+  birthdayDates: string[];
   services: Service[];
   dates: OpenDate[];
   /** Discount codes that the customer has not used yet. */
@@ -28,7 +24,7 @@ type Props = {
 };
 
 export function BookingForm(props: Props) {
-  const { customerId, birthDate, usedBirthdayYears, services, dates, codes, children } = props;
+  const { customerId, birthdayDates, services, dates, codes, children } = props;
   const [state, action, pending] = useActionState(createBooking, {});
   const [serviceId, setServiceId] = useState("");
   const [date, setDate] = useState("");
@@ -37,9 +33,8 @@ export function BookingForm(props: Props) {
   // Looked up on every render, because a choice can stop being available.
   const service = services.find((item) => item.id === serviceId);
   const day = dates.find((item) => item.date === date);
-  const birthday = day && birthdayYear(birthDate, day.date);
   const discounts = [
-    ...(birthday && !usedBirthdayYears.includes(birthday)
+    ...(day && birthdayDates.includes(day.date)
       ? [{ value: BIRTHDAY, percent: BIRTHDAY_DISCOUNT_PERCENT, label: "por tu cumpleaños" }]
       : []),
     ...codes.map((item) => ({
