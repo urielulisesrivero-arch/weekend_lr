@@ -90,6 +90,59 @@ Each feature has the same three folders:
 - `domain/`: business rules, with no dependency on Next.js or Supabase.
 - `server/`: database access and server actions.
 
+## Teamwork
+
+Issues, pull requests, and reviews are written in Spanish.
+
+### Tasks
+
+Each issue has a code: `U` for customers, `A` for admins, and `G` for general work. It ends with a `Depende de` section that lists the code and number of each issue that must be finished first, or `Nada`.
+
+1. Pick an issue whose dependencies are closed. Assign it to yourself and move it to "En progreso" before you start.
+2. Create a branch from an updated `main`.
+3. Open a pull request with `Closes #` and the issue number, and request a review from your teammate.
+4. Merge when it is approved, its conversations are resolved, and the checks pass.
+
+### Reviews
+
+Read the changes yourself before you approve, even if an AI helped you review. Check that:
+
+- It meets every condition in the issue.
+- The database and the server enforce permissions, not only the page.
+- New behavior has tests, and the checks pass.
+- It has no keys, receipts, or personal data. This repository is public.
+
+Write the review in this order, and leave out the sections that do not apply:
+
+```md
+Revisé <commit> contra las condiciones de U1 (#5). <Se cumplen todas y lo apruebo. | Pido un cambio.>
+
+## Qué hay que cambiar
+
+1. **El problema en una oración.** Cómo se reproduce, qué efecto tiene y cómo se puede corregir.
+
+## Sugerencias (no bloquean)
+
+1. **La mejora en una oración.** Por qué conviene.
+
+## Qué revisé
+
+- **Permisos:** qué comprobaste y qué resultado dio.
+
+## Qué probé
+
+- Tests: cuántos pasaron y dónde los corriste.
+- Lo que no pudiste probar.
+```
+
+| Choose | When |
+|---|---|
+| Approve | Nothing has to change. It can include suggestions. |
+| Request changes | Something under "Qué hay que cambiar" must be fixed before merging. |
+| Comment | You only have questions. It does not count as an approval. |
+
+If a problem is in a specific line, comment on that line. The author fixes each suggestion in the same pull request, creates an issue for it, or replies with the reason for not doing it. New commits remove the approval, so ask for another review after pushing them.
+
 ## Rules
 
 - `app` imports from `features` and `shared`.

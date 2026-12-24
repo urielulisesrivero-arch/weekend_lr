@@ -23,5 +23,7 @@ body:
     id: depends
     attributes:
       label: Depende de
-      description: Números de los issues que deben terminarse antes.
-      placeholder: "#4"
+      description: Código y número de los issues que deben terminarse antes. Si no hay ninguno, escribe "Nada".
+      placeholder: "A1 (#2), A3 (#4)"
+    validations:
+      required: true
