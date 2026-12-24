@@ -6,19 +6,20 @@ import { readFields, type FormState } from "@/shared/lib/form-state";
 import { createClient } from "@/shared/lib/supabase/server";
 import { bookingErrorMessage, bookingSchema } from "../domain/booking";
 
-/** The database checks the person, the day, the service, and the receipt. */
+/** The database checks the person, the day, the service, the price, and the receipt. */
 export async function createBooking(_previous: FormState, formData: FormData): Promise<FormState> {
   const parsed = bookingSchema.safeParse(
-    readFields(formData, ["service_id", "date", "receipt_path"]),
+    readFields(formData, ["service_id", "date", "receipt_path", "price_cents"]),
   );
   if (!parsed.success) return { message: parsed.error.issues[0]?.message };
 
-  const { service_id, date, receipt_path } = parsed.data;
+  const { service_id, date, receipt_path, price_cents } = parsed.data;
   const supabase = await createClient();
   const { error } = await supabase.rpc("create_booking", {
     p_service_id: service_id,
     p_date: date,
     p_receipt_path: receipt_path,
+    p_price_cents: price_cents,
   });
   if (error) {
     // Reloads the services and days, because one of them may have just changed.

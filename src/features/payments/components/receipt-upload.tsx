@@ -16,7 +16,8 @@ export function ReceiptUpload({ customerId, onChange }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const input = event.target;
+    const file = input.files?.[0];
     onChange("");
     setStatus("empty");
     const problem = file ? checkReceipt(file) : null;
@@ -29,6 +30,8 @@ export function ReceiptUpload({ customerId, onChange }: Props) {
       .storage.from("receipts")
       .upload(path, file, { contentType: file.type });
     if (failure) {
+      // Browsers ignore choosing the same file again unless the field is empty.
+      input.value = "";
       setStatus("empty");
       setError("No pudimos subir el comprobante. Intenta de nuevo.");
       return;

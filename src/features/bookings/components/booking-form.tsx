@@ -76,6 +76,7 @@ export function BookingForm({ customerId, services, dates, children }: Props) {
       {children}
       <ReceiptUpload customerId={customerId} onChange={setReceiptPath} />
       <input type="hidden" name="receipt_path" value={receiptPath} />
+      <input type="hidden" name="price_cents" value={service?.price_cents ?? ""} />
       <button disabled={pending || !service || !day || !receiptPath}>Reservar</button>
       {state.message && <p role="alert">{state.message}</p>}
     </form>

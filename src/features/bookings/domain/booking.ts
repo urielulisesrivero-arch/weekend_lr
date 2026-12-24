@@ -14,6 +14,11 @@ export const bookingSchema = z.object({
   service_id: z.guid("Elige un servicio."),
   date: z.iso.date("Elige un día."),
   receipt_path: z.string().min(1, "Sube el comprobante."),
+  /** The price the customer saw. The database refuses the booking if it is not the current one. */
+  price_cents: z
+    .string()
+    .regex(/^\d{1,10}$/, "Elige un servicio.")
+    .transform(Number),
 });
 
 const DAY_NOT_AVAILABLE =
@@ -23,6 +28,8 @@ const MESSAGES: Record<string, string> = {
   day_closed: DAY_NOT_AVAILABLE,
   booking_in_the_past: DAY_NOT_AVAILABLE,
   service_not_available: "Ese servicio ya no está disponible. Elige otro.",
+  price_changed:
+    "El precio de este servicio cambió. Si ya transferiste, escríbenos antes de reservar o volver a transferir.",
   receipt_required: "No encontramos el comprobante. Vuelve a subirlo.",
 };
 
