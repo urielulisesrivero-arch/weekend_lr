@@ -17,21 +17,21 @@ export async function createBooking(_previous: FormState, formData: FormData): P
       "receipt_path",
       "price_cents",
       "discount",
-      "use_balance",
+      "balance_cents",
     ]),
   );
   if (!parsed.success) return { message: parsed.error.issues[0]?.message };
 
-  const { service_id, date, receipt_path, price_cents, discount, use_balance } = parsed.data;
+  const { service_id, date, receipt_path, price_cents, discount, balance_cents } = parsed.data;
   const supabase = await createClient();
   const { error } = await supabase.rpc("create_booking", {
     p_service_id: service_id,
     p_date: date,
-    p_receipt_path: use_balance ? null : receipt_path,
+    p_receipt_path: balance_cents === null ? receipt_path : null,
     p_price_cents: price_cents,
     p_redemption_code: discount.code,
     p_birthday: discount.birthday,
-    p_use_balance: use_balance,
+    p_balance_cents: balance_cents,
   });
   if (error) {
     // Reloads the services, days, discounts, and balance, because one of them may have just changed.

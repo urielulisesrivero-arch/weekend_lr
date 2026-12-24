@@ -121,7 +121,8 @@ drop function public.create_booking(uuid, date, text, integer, text, boolean);
 create function public.create_booking(
   p_service_id uuid, p_date date, p_receipt_path text, p_price_cents integer,
   p_redemption_code text default null, p_birthday boolean default false,
-  p_use_balance boolean default false
+  -- Pays with the balance. It is the amount the customer saw, or null to pay with a transfer.
+  p_balance_cents bigint default null
 ) returns uuid
 language plpgsql security definer set search_path = ''
 as $$
@@ -129,6 +130,8 @@ declare
   v_service public.services;
   v_redemption public.redemptions;
   v_birthday_year integer;
+  v_use_balance boolean := p_balance_cents is not null;
+  v_balance bigint;
   v_price integer;
   v_constraint text;
   v_id uuid;
@@ -142,11 +145,16 @@ begin
   if not private.is_open_on(p_date) then
     raise exception 'day_closed';
   end if;
-  if p_use_balance then
+  if v_use_balance then
     -- The lock stops two bookings from using the same money.
     perform 1 from public.profiles where id = auth.uid() for no key update;
-    if public.get_my_balance() <= 0 then
+    v_balance := public.get_my_balance();
+    if v_balance <= 0 then
       raise exception 'balance_not_available';
+    end if;
+    -- Another booking or a note may have changed what the customer still has to pay.
+    if v_balance <> p_balance_cents then
+      raise exception 'balance_changed';
     end if;
   elsif not exists (
     select 1 from storage.objects
@@ -197,7 +205,7 @@ begin
         when extract(isodow from p_date) = 4 then v_service.points * 2
         else v_service.points
       end,
-      case when not p_use_balance then p_receipt_path end, v_birthday_year, p_use_balance
+      case when not v_use_balance then p_receipt_path end, v_birthday_year, v_use_balance
     ) returning id into v_id;
   exception when unique_violation then
     get stacked diagnostics v_constraint = constraint_name;
@@ -206,7 +214,7 @@ begin
     end if;
     raise;
   end;
-  if p_use_balance then
+  if v_use_balance then
     -- The price can be higher than the balance. The customer pays the rest at the shop.
     insert into public.balance_movements (customer_id, kind, amount_cents, booking_id)
     values (auth.uid(), 'booking_paid', -v_price, v_id);
@@ -215,7 +223,7 @@ begin
   return v_id;
 end;
 $$;
-revoke execute on function public.create_booking(uuid, date, text, integer, text, boolean, boolean)
+revoke execute on function public.create_booking(uuid, date, text, integer, text, boolean, bigint)
   from public, anon;
-grant execute on function public.create_booking(uuid, date, text, integer, text, boolean, boolean)
+grant execute on function public.create_booking(uuid, date, text, integer, text, boolean, bigint)
   to authenticated;

@@ -150,7 +150,7 @@ export function BookingForm(props: Props) {
         {props.children}
         <ReceiptUpload customerId={customerId} onChange={setReceiptPath} />
       </div>
-      <input type="hidden" name="use_balance" value={String(usesBalance)} />
+      <input type="hidden" name="balance_cents" value={usesBalance ? balance : ""} />
       <input type="hidden" name="receipt_path" value={receiptPath} />
       <input type="hidden" name="price_cents" value={price ?? ""} />
       <button disabled={pending || !service || !day || !(usesBalance || receiptPath)}>

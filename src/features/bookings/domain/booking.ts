@@ -35,8 +35,14 @@ export const BIRTHDAY = "birthday";
 
 export const bookingSchema = z
   .object({
-    /** Pays with the money in favor, in place of a receipt. */
-    use_balance: z.string().transform((value) => value === "true"),
+    /**
+     * The money in favor that the customer saw, to pay with it. Empty when they pay with a transfer.
+     * The database refuses the booking if it is not the current one.
+     */
+    balance_cents: z
+      .string()
+      .regex(/^\d{0,12}$/)
+      .transform((value) => (value ? Number(value) : null)),
     service_id: z.guid("Elige un servicio."),
     date: z.iso.date("Elige un día."),
     receipt_path: z.string(),
@@ -51,7 +57,7 @@ export const bookingSchema = z
       birthday: value === BIRTHDAY,
     })),
   })
-  .refine((booking) => booking.use_balance || booking.receipt_path, {
+  .refine((booking) => booking.balance_cents !== null || booking.receipt_path, {
     path: ["receipt_path"],
     message: "Sube el comprobante.",
   });
@@ -70,6 +76,7 @@ const MESSAGES: Record<string, string> = {
   birthday_not_available:
     "El descuento de cumpleaños no está disponible para ese día, o ya lo usaste. Si ya transferiste, escríbenos antes de reservar o volver a transferir.",
   balance_not_available: "Ya no tienes plata a favor. Transfiere el total y sube el comprobante.",
+  balance_changed: "Tu plata a favor cambió. Revisa cuánto te queda y vuelve a reservar.",
   receipt_required: "No encontramos el comprobante. Vuelve a subirlo.",
 };
 

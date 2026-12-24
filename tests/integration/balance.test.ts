@@ -46,12 +46,13 @@ async function bookWithTransfer() {
   return row!.id;
 }
 
-async function bookWithBalance(name = "Corte", price = CUT) {
+/** `seen` is the balance that the page showed to the customer. */
+async function bookWithBalance(name = "Corte", price = CUT, seen?: number) {
   const [row] = await db.as<{ id: string }>(
     customer,
     `select public.create_booking(p_service_id => $1, p_date => $2, p_receipt_path => null,
-       p_price_cents => $3, p_use_balance => true) id`,
-    [await serviceId(name), DATE, price],
+       p_price_cents => $3, p_balance_cents => $4) id`,
+    [await serviceId(name), DATE, price, seen ?? (await balance())],
   );
   return row!.id;
 }
@@ -126,6 +127,18 @@ describe("booking with the balance", () => {
     await bookWithBalance();
     await expect(bookWithBalance()).rejects.toThrow("balance_not_available");
     expect(await balance()).toBe(0);
+  });
+
+  it("is refused when the balance is not the one the customer saw", async () => {
+    await payAndCancel();
+    await bookWithBalance("Barba", BEARD, CUT);
+    // Another tab still shows the money of before.
+    await expect(bookWithBalance("Corte", CUT, CUT)).rejects.toThrow("balance_changed");
+    expect(await balance()).toBe(500_000);
+    await addNote(100_000);
+    await expect(bookWithBalance("Barba", BEARD, 500_000)).rejects.toThrow("balance_changed");
+    await bookWithBalance("Barba", BEARD, 600_000);
+    expect(await balance()).toBe(-400_000);
   });
 
   it("is refused to customers who owe money", async () => {

@@ -99,6 +99,29 @@ test("a customer who cancels gets the money in favor back", async ({ page }) => 
   await expect(page.getByText("Tienes $15.000 a favor.")).toBeVisible();
 });
 
+test("a page that shows an old balance does not book with it", async ({ page }) => {
+  await loginAsCustomer(page, await createCustomerWithBalance());
+  const old = await page.context().newPage();
+  for (const [tab, service] of [
+    [old, "Corte: $15.000"],
+    [page, "Barba: $10.000"],
+  ] as const) {
+    await tab.goto("/bookings/new");
+    await tab.getByRole("radio", { name: service, exact: true }).check();
+    await tab.getByLabel("Día").selectOption({ index: 2 });
+  }
+  await expect(old.getByText("No tienes que transferir nada.")).toBeVisible();
+  await page.getByRole("button", { name: "Reservar" }).click();
+  await expect(page.getByText("Tienes $5.000 a favor.")).toBeVisible();
+
+  await old.getByRole("button", { name: "Reservar" }).click();
+  await expect(old.getByText("Tu plata a favor cambió.")).toBeVisible();
+  // The page now shows the current balance, and the customer can accept it.
+  await expect(old.getByText("Pagas los $10.000 que faltan en la barbería.")).toBeVisible();
+  await old.getByRole("button", { name: "Reservar" }).click();
+  await expect(old.getByText("Debes $10.000.")).toBeVisible();
+});
+
 test("a customer cannot open the notes of an account", async ({ page }) => {
   const customer = await createCustomerWithBalance();
   await loginAsCustomer(page, customer);
