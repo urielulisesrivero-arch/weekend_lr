@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LogoutButton } from "@/features/auth/components/logout-button";
 import { requireProfile } from "@/features/auth/server/session";
+import { formatDate } from "@/features/schedule/domain/closed-date";
 import { WhatsappLink } from "@/features/settings/components/whatsapp-link";
 import { getWhatsapp } from "@/features/settings/server/settings";
 import { ContactForm } from "@/features/users/components/contact-form";
@@ -16,6 +17,10 @@ export default async function ProfilePage() {
         <Link href="/points">Mis puntos</Link>
       </p>
       <p>{profile.email}</p>
+      <p>
+        Fecha de nacimiento: {formatDate(profile.birth_date)}. Si está mal, escríbenos para
+        corregirla.
+      </p>
       <ContactForm fullName={profile.full_name} phone={profile.phone} />
       <WhatsappLink number={await getWhatsapp()} />
       <LogoutButton />

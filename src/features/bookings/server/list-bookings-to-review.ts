@@ -4,7 +4,7 @@ import type { CustomerBooking } from "./list-bookings";
 
 export type BookingToReview = CustomerBooking & {
   points: number;
-  customer: { full_name: string; phone: string };
+  customer: { full_name: string; phone: string; birth_date: string };
   /** Whether the payment was confirmed at some point, even if the booking changed later. */
   was_confirmed: boolean;
 };
@@ -20,8 +20,8 @@ const PAGE_SIZE = 50;
 export async function listBookingsToReview(view: ReviewView, page: number, today: string) {
   const supabase = await createClient();
   const table = supabase.from("bookings").select(
-    `id, booking_date, price_cents, points, status, services(name), point_movements(kind),
-       customer:profiles!bookings_customer_id_fkey(full_name, phone)`,
+    `id, booking_date, price_cents, points, status, birthday_year, services(name), point_movements(kind),
+       customer:profiles!bookings_customer_id_fkey(full_name, phone, birth_date)`,
   );
   const filtered = {
     pending: () => table.eq("status", "pending"),

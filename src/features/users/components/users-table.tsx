@@ -1,3 +1,4 @@
+import { BirthDateForm } from "./birth-date-form";
 import { setUserActive } from "../server/actions";
 import type { UserRow } from "../server/list-users";
 
@@ -11,6 +12,7 @@ export function UsersTable({ users, currentUserId }: { users: UserRow[]; current
             <th scope="col">Nombre</th>
             <th scope="col">Teléfono</th>
             <th scope="col">Correo</th>
+            <th scope="col">Nacimiento</th>
             <th scope="col">Rol</th>
             <th scope="col">Estado</th>
             <th scope="col">Acciones</th>
@@ -22,6 +24,9 @@ export function UsersTable({ users, currentUserId }: { users: UserRow[]; current
               <td>{user.full_name}</td>
               <td>{user.phone}</td>
               <td>{user.email}</td>
+              <td>
+                <BirthDateForm userId={user.id} email={user.email} birthDate={user.birth_date} />
+              </td>
               <td>{user.role === "admin" ? "Admin" : "Usuario"}</td>
               <td>{user.active ? "Activo" : "De baja"}</td>
               <td>

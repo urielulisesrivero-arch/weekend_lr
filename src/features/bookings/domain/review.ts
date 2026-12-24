@@ -30,7 +30,10 @@ type Action = {
 };
 
 export const REVIEW_ACTIONS: Record<ReviewStatus, Action> = {
-  confirmed: { label: "Confirmar", done: "Confirmamos el turno y sumamos los puntos." },
+  confirmed: {
+    label: "Confirmar",
+    done: "Confirmamos el turno. Los puntos que suma ya están en la cuenta del cliente.",
+  },
   rejected: {
     label: "Rechazar",
     warning:

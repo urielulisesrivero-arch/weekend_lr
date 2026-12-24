@@ -23,7 +23,10 @@ export default async function PointsPage() {
       <p>
         <strong>Tienes {balance} puntos.</strong>
       </p>
-      <p>Sumas puntos con cada turno confirmado. Si el turno es un jueves, sumas el doble.</p>
+      <p>
+        Sumas puntos con cada turno confirmado. Si el turno es un jueves, sumas el doble. Los turnos
+        con el descuento de cumpleaños no suman.
+      </p>
       <h2>Beneficios</h2>
       <p>Puedes usar un solo descuento por turno. No se suma a otras promociones.</p>
       <RewardList rewards={rewards} balance={balance} />

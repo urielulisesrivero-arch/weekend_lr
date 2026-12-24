@@ -1,16 +1,24 @@
 "use client";
 
 import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from "react";
+import {
+  BIRTHDAY_DISCOUNT_PERCENT,
+  birthdayYear,
+} from "@/features/birthday-discount/domain/birthday";
 import { ReceiptUpload } from "@/features/payments/components/receipt-upload";
 import { discountedPrice } from "@/features/points/domain/reward";
 import type { Redemption } from "@/features/points/server/points";
 import type { OpenDate } from "@/features/schedule/domain/open-dates";
 import { formatPesos } from "@/features/services/domain/price";
 import type { Service } from "@/features/services/server/list-services";
+import { BIRTHDAY } from "../domain/booking";
 import { createBooking } from "../server/actions";
 
 type Props = {
   customerId: string;
+  birthDate: string;
+  /** The birthdays whose discount the customer has already used. */
+  usedBirthdayYears: number[];
   services: Service[];
   dates: OpenDate[];
   /** Discount codes that the customer has not used yet. */
@@ -19,21 +27,31 @@ type Props = {
   children: ReactNode;
 };
 
-export function BookingForm({ customerId, services, dates, codes, children }: Props) {
+export function BookingForm(props: Props) {
+  const { customerId, birthDate, usedBirthdayYears, services, dates, codes, children } = props;
   const [state, action, pending] = useActionState(createBooking, {});
   const [serviceId, setServiceId] = useState("");
   const [date, setDate] = useState("");
-  const [code, setCode] = useState("");
+  const [discount, setDiscount] = useState("");
   const [receiptPath, setReceiptPath] = useState("");
   // Looked up on every render, because a choice can stop being available.
   const service = services.find((item) => item.id === serviceId);
   const day = dates.find((item) => item.date === date);
-  const redemption = codes.find((item) => item.code === code);
+  const birthday = day && birthdayYear(birthDate, day.date);
+  const discounts = [
+    ...(birthday && !usedBirthdayYears.includes(birthday)
+      ? [{ value: BIRTHDAY, percent: BIRTHDAY_DISCOUNT_PERCENT, label: "por tu cumpleaños" }]
+      : []),
+    ...codes.map((item) => ({
+      value: item.code,
+      percent: item.discount_percent,
+      label: `con el código ${item.code}`,
+    })),
+  ];
+  const chosen = discounts.find((item) => item.value === discount);
   const price =
     service &&
-    (redemption
-      ? discountedPrice(service.price_cents, redemption.discount_percent)
-      : service.price_cents);
+    (chosen ? discountedPrice(service.price_cents, chosen.percent) : service.price_cents);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     // Without this, React clears the form when the booking is refused.
@@ -79,24 +97,27 @@ export function BookingForm({ customerId, services, dates, codes, children }: Pr
         </select>
       </p>
       {day && <p>Ese día atendemos de {day.hours}. Puedes venir en cualquier momento.</p>}
-      {codes.length > 0 && (
+      {discounts.length > 0 && (
         <p>
-          <label htmlFor="redemption_code">Descuento</label>
+          <label htmlFor="discount">Descuento</label>
           <br />
           <select
-            id="redemption_code"
-            name="redemption_code"
-            value={redemption?.code ?? ""}
-            onChange={(event) => setCode(event.target.value)}
+            id="discount"
+            name="discount"
+            value={chosen?.value ?? ""}
+            onChange={(event) => setDiscount(event.target.value)}
           >
             <option value="">Sin descuento</option>
-            {codes.map((item) => (
-              <option key={item.code} value={item.code}>
-                {item.discount_percent}% con el código {item.code}
+            {discounts.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.percent}% {item.label}
               </option>
             ))}
           </select>
         </p>
+      )}
+      {chosen?.value === BIRTHDAY && (
+        <p>Muestra tu DNI físico en la barbería. Este turno no suma puntos.</p>
       )}
       {price !== undefined && (
         <p>
