@@ -1,15 +1,11 @@
 import { createClient } from "@/shared/lib/supabase/server";
 import type { ReviewView } from "../domain/review";
-import type { CustomerBooking } from "./list-bookings";
+import { withPayment, type BookingRow, type CustomerBooking } from "./list-bookings";
 
 export type BookingToReview = CustomerBooking & {
   points: number;
   customer: { full_name: string; phone: string; birth_date: string };
-  /** Whether the payment was confirmed at some point, even if the booking changed later. */
-  was_confirmed: boolean;
 };
-
-type Row = Omit<BookingToReview, "was_confirmed"> & { point_movements: { kind: string }[] };
 
 const PAGE_SIZE = 50;
 
@@ -39,15 +35,10 @@ export async function listBookingsToReview(view: ReviewView, page: number, today
     .order("id")
     // One more than the page, to know whether there is another one.
     .range(first, first + PAGE_SIZE)
-    .overrideTypes<Row[], { merge: false }>();
+    .overrideTypes<BookingRow<BookingToReview>[], { merge: false }>();
   if (error) throw new Error("Could not load the bookings", { cause: error });
   return {
     hasMore: data.length > PAGE_SIZE,
-    bookings: data.slice(0, PAGE_SIZE).map(
-      ({ point_movements, ...booking }): BookingToReview => ({
-        ...booking,
-        was_confirmed: point_movements.some(({ kind }) => kind === "booking_earned"),
-      }),
-    ),
+    bookings: data.slice(0, PAGE_SIZE).map((row): BookingToReview => withPayment(row)),
   };
 }

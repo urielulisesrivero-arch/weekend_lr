@@ -198,3 +198,40 @@ test("a customer who did not come can only be marked from the day of the booking
   await expect(item(page, customer).getByRole("button", { name: "Cancelar: " })).toBeVisible();
   await expect(item(page, customer).getByRole("button", { name: "No vino: " })).toHaveCount(0);
 });
+
+for (const { confirmed, status, warning } of [
+  {
+    confirmed: true,
+    status: "El pago quedó a tu favor.",
+    warning: "el pago queda a tu favor",
+  },
+  { confirmed: false, status: "Cancelado.", warning: "ni queda a tu favor" },
+]) {
+  test(`a customer cancels a ${confirmed ? "confirmed" : "pending"} booking`, async ({ page }) => {
+    const customer = await createAccount();
+    const booking = await createBooking(customer);
+    if (confirmed) {
+      await loginAsAdmin(page, await createAccount("admin"));
+      await page.goto("/admin/bookings");
+      await item(page, customer).getByRole("button", { name: "Confirmar: " }).click();
+      await expect(item(page, customer)).toHaveCount(0);
+      await page.context().clearCookies();
+    }
+    await loginAsCustomer(page, customer);
+    await page.goto("/bookings");
+    const row = page.getByRole("listitem");
+    await row.getByRole("button", { name: "Cancelar: Corte" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText(warning);
+    await dialog.getByRole("button", { name: "Volver" }).click();
+    await expect(row).not.toContainText("Cancelado");
+
+    await row.getByRole("button", { name: "Cancelar: Corte" }).click();
+    await dialog.getByRole("button", { name: "Sí, continuar" }).click();
+    await expect(page.getByRole("status")).toContainText("Cancelamos tu turno.");
+    await expect(row).toContainText(status);
+    if (!confirmed) await expect(row).not.toContainText("a tu favor");
+    await expect(row.getByRole("button")).toHaveCount(0);
+    expect(await points(booking.customer_id)).toBe(0);
+  });
+}

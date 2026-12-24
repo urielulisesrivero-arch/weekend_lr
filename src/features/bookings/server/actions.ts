@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { readFields, type FormState } from "@/shared/lib/form-state";
 import { createClient } from "@/shared/lib/supabase/server";
 import { bookingErrorMessage, bookingSchema } from "../domain/booking";
+import { cancelErrorMessage } from "../domain/cancel";
 import { REVIEW_ACTIONS, reviewErrorMessage, type ReviewStatus } from "../domain/review";
 
 /** The database checks the person, the day, the service, the price, the discount, and the receipt. */
@@ -44,5 +45,18 @@ export async function reviewBooking(_previous: FormState, formData: FormData): P
   // Also after an error, because another admin may have changed the booking.
   revalidatePath("/admin/bookings");
   if (error) return { message: reviewErrorMessage(error) };
-  return { success: true, message: REVIEW_ACTIONS[status as ReviewStatus].done };
+  return {
+    success: true,
+    message: REVIEW_ACTIONS[status as ReviewStatus].done,
+  };
+}
+
+export async function cancelBooking(_previous: FormState, formData: FormData): Promise<FormState> {
+  const { id } = readFields(formData, ["id"]);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cancel_booking", { p_booking_id: id });
+  // Also after an error, because an admin may have changed the booking.
+  revalidatePath("/bookings");
+  if (error) return { message: cancelErrorMessage(error) };
+  return { success: true, message: "Cancelamos tu turno." };
 }
