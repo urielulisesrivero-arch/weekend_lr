@@ -53,8 +53,7 @@ async function balance() {
 }
 
 describe("a customer who cancels", () => {
-  // Today is still valid, because customers book a day and not a time.
-  it.each([0, 2])("can do it %i days before a pending booking", async (days) => {
+  it.each([1, 2])("can do it %i days before a pending booking", async (days) => {
     const id = await book(days);
     await cancel(id);
     expect(await statusOf(id)).toBe("cancelled");
@@ -89,10 +88,11 @@ describe("a customer who cancels", () => {
     expect(await balance()).toBe(0);
   });
 
-  it("cannot do it after the day of the booking", async () => {
-    const id = await book(-1);
+  // Without a time, nobody could tell a cancelled booking from one that already happened.
+  it.each([0, -1])("cannot do it %i days from the booking", async (days) => {
+    const id = await book(days);
     await setStatus(id, "confirmed");
-    await expect(cancel(id)).rejects.toThrow("booking_in_the_past");
+    await expect(cancel(id)).rejects.toThrow("too_late_to_cancel");
     expect(await statusOf(id)).toBe("confirmed");
   });
 

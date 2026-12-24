@@ -38,7 +38,7 @@ test("a customer books with the money in favor, and an admin settles the differe
 
   await page.getByRole("radio", { name: "Corte y barba: $17.000" }).check();
   await expect(page.getByText("Pagas los $2.000 que faltan en la barbería.")).toBeVisible();
-  await page.getByLabel("Día").selectOption({ index: 1 });
+  await page.getByLabel("Día").selectOption({ index: 2 });
   await page.getByRole("button", { name: "Reservar" }).click();
   await expect(page.getByRole("listitem")).toContainText("Pendiente: falta que lo confirmemos.");
   await expect(page.getByText("Debes $2.000.")).toBeVisible();
@@ -70,7 +70,7 @@ test("a customer books with the money in favor, and an admin settles the differe
   await save.click();
   await expect(form.getByText("Borra el monto")).toBeVisible();
   await expect(form.getByLabel("Nota", { exact: true })).toHaveValue("Pagó la diferencia");
-  await form.getByLabel("Tiene plata a favor").check();
+  await form.getByLabel("Tiene plata a favor, o pagó lo que debía").check();
   await save.click();
   await expect(form.getByRole("status")).toContainText("Guardamos la nota.");
   await expect(admin.getByText("Sin saldo.")).toBeVisible();
@@ -87,7 +87,7 @@ test("a customer who cancels gets the money in favor back", async ({ page }) => 
   await loginAsCustomer(page, await createCustomerWithBalance());
   await page.goto("/bookings/new");
   await page.getByRole("radio", { name: "Corte: $15.000", exact: true }).check();
-  await page.getByLabel("Día").selectOption({ index: 1 });
+  await page.getByLabel("Día").selectOption({ index: 2 });
   await page.getByRole("button", { name: "Reservar" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByText("Tienes $15.000 a favor.")).toHaveCount(0);

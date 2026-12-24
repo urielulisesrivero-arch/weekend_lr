@@ -4,13 +4,13 @@ import { canCancel, cancelErrorMessage, cancelWarning } from "./cancel";
 const TODAY = "2026-12-24";
 
 it.each([
-  ["pending", TODAY, true],
-  ["confirmed", TODAY, true],
+  ["pending", "2026-12-25", true],
+  ["confirmed", TODAY, false],
   ["confirmed", "2026-12-26", true],
   ["confirmed", "2026-12-23", false],
-  ["rejected", TODAY, false],
-  ["cancelled", TODAY, false],
-  ["no_show", TODAY, false],
+  ["rejected", "2026-12-26", false],
+  ["cancelled", "2026-12-26", false],
+  ["no_show", "2026-12-26", false],
 ] as const)("for a %s booking on %s, cancelling is %s", (status, booking_date, expected) => {
   expect(canCancel({ status, booking_date }, TODAY)).toBe(expected);
 });
@@ -25,7 +25,7 @@ it("promises the payment only when the shop already has it", () => {
 
 it.each([
   ["invalid_status_change", "Este turno ya había cambiado"],
-  ["booking_in_the_past", "ya pasó"],
+  ["too_late_to_cancel", "hasta el día anterior"],
   ["booking_not_found", "ya no existe"],
   ["anything else", "No pudimos cancelar"],
 ])("explains %s", (message, text) => {

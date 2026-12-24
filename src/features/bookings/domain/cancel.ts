@@ -1,8 +1,8 @@
 import { isActive, type BookingPayment, type BookingStatus } from "./booking";
 
-/** Whether the customer can still cancel. The database checks it again. */
+/** Whether the customer can still cancel, until the day before. The database checks it again. */
 export function canCancel(booking: { status: BookingStatus; booking_date: string }, today: string) {
-  return isActive(booking.status) && booking.booking_date >= today;
+  return isActive(booking.status) && booking.booking_date > today;
 }
 
 /** What the customer accepts. Money that the shop already has stays in their favor. */
@@ -17,7 +17,8 @@ export function cancelWarning({
 
 const MESSAGES: Record<string, string> = {
   invalid_status_change: "Este turno ya había cambiado. Actualizamos la lista: revisa su estado.",
-  booking_in_the_past: "El día de este turno ya pasó, así que no se puede cancelar.",
+  too_late_to_cancel:
+    "Puedes cancelar hasta el día anterior al turno. Para cancelarlo hoy, escríbenos.",
   booking_not_found: "Ese turno ya no existe.",
 };
 

@@ -70,9 +70,9 @@ begin
   if not found then
     raise exception 'booking_not_found';
   end if;
-  -- After that day, the customer either came or missed it, and an admin decides which one.
-  if v_date < private.shop_now()::date then
-    raise exception 'booking_in_the_past';
+  -- Bookings have no time, so on that day the customer may have already come. An admin decides.
+  if v_date <= private.shop_now()::date then
+    raise exception 'too_late_to_cancel';
   end if;
   perform private.change_booking_status(p_booking_id, 'cancelled');
 end;

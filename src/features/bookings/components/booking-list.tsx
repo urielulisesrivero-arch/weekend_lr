@@ -28,6 +28,9 @@ export function BookingList({ bookings, today }: { bookings: CustomerBooking[]; 
               {booking.birthday_year !== null &&
                 isActive(booking.status) &&
                 " Tiene el descuento de cumpleaños: muestra tu DNI físico en la barbería."}{" "}
+              {isActive(booking.status) &&
+                booking.booking_date === today &&
+                "Es hoy: para cancelarlo, escríbenos."}
               {canCancel(booking, today) && (
                 <ConfirmButton
                   label="Cancelar"

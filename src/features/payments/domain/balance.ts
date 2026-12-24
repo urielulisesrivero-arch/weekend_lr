@@ -5,8 +5,8 @@ const MAX_AMOUNT_CENTS = 1_000_000_000;
 
 /** What the note does to the balance of the customer. */
 export const NOTE_KINDS = [
-  { value: "in_favor", label: "Tiene plata a favor", sign: 1 },
-  { value: "debt", label: "Debe plata", sign: -1 },
+  { value: "in_favor", label: "Tiene plata a favor, o pagó lo que debía", sign: 1 },
+  { value: "debt", label: "Debe plata, o usó su plata a favor", sign: -1 },
   { value: "text", label: "Solo una nota, sin plata", sign: 0 },
 ] as const;
 

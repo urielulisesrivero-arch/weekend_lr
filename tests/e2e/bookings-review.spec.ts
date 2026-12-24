@@ -209,7 +209,7 @@ for (const { confirmed, status, warning } of [
 ]) {
   test(`a customer cancels a ${confirmed ? "confirmed" : "pending"} booking`, async ({ page }) => {
     const customer = await createAccount();
-    const booking = await createBooking(customer);
+    const booking = await createBooking(customer, 2);
     if (confirmed) {
       await loginAsAdmin(page, await createAccount("admin"));
       await page.goto("/admin/bookings");
@@ -235,3 +235,12 @@ for (const { confirmed, status, warning } of [
     expect(await points(booking.customer_id)).toBe(0);
   });
 }
+
+test("a customer is asked to write to cancel on the same day", async ({ page }) => {
+  const customer = await createAccount();
+  await createBooking(customer);
+  await loginAsCustomer(page, customer);
+  await page.goto("/bookings");
+  await expect(page.getByRole("listitem")).toContainText("Es hoy: para cancelarlo, escríbenos.");
+  await expect(page.getByRole("button", { name: "Cancelar: Corte" })).toHaveCount(0);
+});
