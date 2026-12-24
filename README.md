@@ -38,6 +38,16 @@ update public.profiles set role = 'admin' where email = 'you@example.com';
 
 GitHub Actions runs all of them, plus lint, type checks, and a CodeQL security analysis, on every pull request and on `main`. Dependabot proposes dependency updates weekly.
 
+## Test site
+
+The test site runs on Cloudflare Workers through OpenNext, at `prueba.weekendclub.com.ar`. Its settings are in `wrangler.jsonc`.
+
+1. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for the test project. They become part of the build.
+2. Run `npm run cf:build`.
+3. Run `npm run cf:preview` to try that build locally, or `npm run cf:deploy` to publish it.
+
+OpenNext support for `src/proxy.ts` is experimental. Run the e2e tests against `cf:preview` after updating Next.js or OpenNext.
+
 ## Folder structure
 
 ```text
