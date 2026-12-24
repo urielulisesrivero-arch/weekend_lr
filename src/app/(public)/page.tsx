@@ -16,7 +16,9 @@ export default async function HomePage() {
     <>
       <h1>Weekend LR</h1>
       {profile ? (
-        <Link href="/profile">Mi perfil</Link>
+        <>
+          <Link href="/bookings/new">Reservar un turno</Link> <Link href="/profile">Mi perfil</Link>
+        </>
       ) : (
         <>
           <Link href="/login">Iniciar sesión</Link> <Link href="/register">Crear cuenta</Link>

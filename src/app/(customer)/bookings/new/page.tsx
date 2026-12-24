@@ -1,0 +1,36 @@
+import Link from "next/link";
+import { requireProfile } from "@/features/auth/server/session";
+import { BookingForm } from "@/features/bookings/components/booking-form";
+import { listOpenDates } from "@/features/schedule/domain/open-dates";
+import { listClosedDates, listOpeningDays } from "@/features/schedule/server/schedule";
+import { listServices } from "@/features/services/server/list-services";
+import { PaymentDetails } from "@/features/settings/components/payment-details";
+import { WhatsappLink } from "@/features/settings/components/whatsapp-link";
+import { getSettings } from "@/features/settings/server/settings";
+
+export default async function NewBookingPage() {
+  const profile = await requireProfile();
+  const [services, days, closed, settings] = await Promise.all([
+    listServices(),
+    listOpeningDays(),
+    listClosedDates(),
+    getSettings(),
+  ]);
+  return (
+    <>
+      <h1>Reservar un turno</h1>
+      <BookingForm
+        customerId={profile.id}
+        services={services.filter((service) => service.active)}
+        dates={listOpenDates(
+          days,
+          closed.map((item) => item.closed_on),
+        )}
+      >
+        <PaymentDetails settings={settings} />
+      </BookingForm>
+      <WhatsappLink number={settings.whatsapp} />
+      <Link href="/bookings">Mis turnos</Link>
+    </>
+  );
+}
