@@ -75,7 +75,18 @@ test("an admin opens a single date, and customers can book it", async ({ page },
   await page.getByLabel("Día").selectOption(date);
   await expect(page.getByText("10:05 a 12:55")).toBeVisible();
 
+  // A closed date wins, and the list of special dates says so.
   await page.goto("/admin/schedule");
+  const special = page.getByRole("listitem").filter({ has: remove });
+  await expect(special).not.toContainText("(cerrada)");
+  const close = page.getByRole("form", { name: "Cerrar una fecha" });
+  await close.getByLabel("Fecha").fill(date);
+  await close.getByLabel("Motivo").fill("Feriado");
+  await close.getByRole("button").click();
+  await expect(special).toContainText("(cerrada)");
+  await page.getByRole("button", { name: `Volver a abrir el ${shown}` }).click();
+  await expect(special).not.toContainText("(cerrada)");
+
   await remove.click();
   await expect(remove).toBeHidden();
   await page.goto("/");

@@ -7,7 +7,13 @@ import type { SpecialDate } from "../domain/special-date";
 import { addSpecialDate, removeSpecialDate } from "../server/actions";
 import { HoursFields } from "./hours-fields";
 
-export function SpecialDatesEditor({ dates }: { dates: SpecialDate[] }) {
+type Props = {
+  dates: SpecialDate[];
+  /** As YYYY-MM-DD. A closed date wins over its special hours. */
+  closedDates: string[];
+};
+
+export function SpecialDatesEditor({ dates, closedDates }: Props) {
   const [state, action, pending] = useActionState(addSpecialDate, {});
   return (
     <section aria-labelledby="special-dates-title">
@@ -20,7 +26,8 @@ export function SpecialDatesEditor({ dates }: { dates: SpecialDate[] }) {
         <ul>
           {dates.map((date) => (
             <li key={date.special_on}>
-              {formatDay(date.special_on)}: {describeShifts(date)}{" "}
+              {formatDay(date.special_on)}: {describeShifts(date)}
+              {closedDates.includes(date.special_on) && " (cerrada)"}{" "}
               <form action={removeSpecialDate.bind(null, date.special_on)}>
                 <button aria-label={`Quitar el horario especial del ${formatDay(date.special_on)}`}>
                   Quitar
