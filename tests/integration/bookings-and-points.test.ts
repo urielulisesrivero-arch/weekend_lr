@@ -40,11 +40,16 @@ async function upload(userId: string, folder = userId) {
   return path;
 }
 
-async function book({ user = customer, date = inDays(2), receipt = "" } = {}) {
+async function book({
+  user = customer,
+  date = inDays(2),
+  receipt = "",
+  price = 1000000 as number | null,
+} = {}) {
   const [row] = await db.as<{ id: string }>(
     user,
-    "select public.create_booking($1, $2, $3) id",
-    [service, date, receipt || (await upload(user))],
+    "select public.create_booking($1, $2, $3, $4) id",
+    [service, date, receipt || (await upload(user)), price],
   );
   return row!.id;
 }
@@ -91,6 +96,13 @@ describe("creating a booking", () => {
     const other = await db.createUser();
     await expect(book({ receipt: `${customer}/missing.pdf` })).rejects.toThrow("receipt_required");
     await expect(book({ receipt: await upload(other) })).rejects.toThrow("receipt_required");
+  });
+
+  it("rejects a price that is not the current one, and the receipt can still be used", async () => {
+    const receipt = await upload(customer);
+    await expect(book({ receipt, price: 900000 })).rejects.toThrow("price_changed");
+    await expect(book({ receipt, price: null })).rejects.toThrow("price_changed");
+    await book({ receipt });
   });
 
   it("does not accept the same receipt twice", async () => {

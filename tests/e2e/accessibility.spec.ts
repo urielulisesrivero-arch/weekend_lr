@@ -13,6 +13,8 @@ test("signed-in pages have no detectable accessibility problems", async ({ page 
   await loginAsAdmin(page, await createAccount("admin"));
   for (const path of [
     "/profile",
+    "/bookings",
+    "/bookings/new",
     "/admin/users",
     "/admin/services",
     "/admin/schedule",

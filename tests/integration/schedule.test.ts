@@ -30,7 +30,7 @@ async function book(date: string) {
   return db.as(
     customer,
     `select public.create_booking(
-      (select id from public.services where name = 'Corte'), $1, $2)`,
+      (select id from public.services where name = 'Corte'), $1, $2, 1500000)`,
     [date, path],
   );
 }

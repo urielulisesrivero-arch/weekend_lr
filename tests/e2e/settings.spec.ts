@@ -25,15 +25,20 @@ test("an admin changes the payment and contact details, and customers see them",
   await expect(form.getByRole("status")).toBeVisible();
   await expect(form.getByLabel("WhatsApp")).toHaveValue("+54 9 11 2345 6789");
 
-  const context = await browser.newContext();
+  const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
   const visitor = await context.newPage();
   const whatsapp = visitor.getByRole("link", { name: "Escríbenos por WhatsApp" });
   await visitor.goto("/");
   await expect(whatsapp).toHaveAttribute("href", "https://wa.me/5491123456789");
 
   await loginAsCustomer(visitor, await createAccount());
+  await visitor.goto("/bookings/new");
   await expect(whatsapp).toBeVisible();
   await expect(visitor.getByText("Alias: alias.de.prueba")).toBeVisible();
+  await visitor.getByRole("button", { name: "Copiar alias" }).click();
+  await expect(visitor.getByText("Copiado.")).toBeVisible();
+  expect(await visitor.evaluate(() => navigator.clipboard.readText())).toBe("alias.de.prueba");
+  await expect(visitor.getByText("Este link solo funciona con Mercado Pago.")).toBeVisible();
   await expect(visitor.getByText("CVU: 0000003100012345678907")).toBeVisible();
   await expect(visitor.getByText("Titular: Ana Prueba")).toBeVisible();
   await expect(visitor.getByRole("link", { name: "Pagar con Mercado Pago" })).toHaveAttribute(

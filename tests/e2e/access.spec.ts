@@ -3,6 +3,8 @@ import { createAccount, loginAsAdmin, loginAsCustomer, submitLogin } from "./acc
 
 for (const path of [
   "/profile",
+  "/bookings",
+  "/bookings/new",
   "/admin/users",
   "/admin/services",
   "/admin/schedule",

@@ -1,0 +1,119 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { createAccount, loginAsAdmin, loginAsCustomer } from "./accounts";
+
+const receipt = {
+  name: "comprobante.pdf",
+  mimeType: "application/pdf",
+  buffer: Buffer.from("%PDF-1.4 test"),
+};
+
+test("a customer books a day after uploading the receipt, and sees it pending", async ({
+  page,
+}) => {
+  await loginAsCustomer(page, await createAccount());
+  await page.getByRole("link", { name: "Mis turnos" }).click();
+  await expect(page.getByText("Todavía no tienes turnos.")).toBeVisible();
+  await page.getByRole("link", { name: "Reservar un turno" }).click();
+
+  const reserve = page.getByRole("button", { name: "Reservar" });
+  await expect(reserve).toBeDisabled();
+  await page.getByRole("radio", { name: "Corte y barba: $17.000" }).check();
+  await expect(page.getByText("Total a transferir: $17.000")).toBeVisible();
+
+  // Every Sunday is closed in the starting schedule, and Saturdays only open in the afternoon.
+  const day = page.getByLabel("Día");
+  const options = await day.getByRole("option").allInnerTexts();
+  expect(options.filter((option) => option.startsWith("Miércoles")).length).toBeGreaterThan(3);
+  const saturday = options.filter((option) => option.startsWith("Sábado")).at(-1)!;
+  await day.selectOption({ label: saturday });
+  await expect(page.getByText("Ese día atendemos de 16:00 a 22:00")).toBeVisible();
+  await expect(reserve).toBeDisabled();
+
+  const file = page.getByLabel("Comprobante");
+  await file.setInputFiles({ ...receipt, name: "nota.txt", mimeType: "text/plain" });
+  await expect(page.getByText("Sube una imagen o un PDF.")).toBeVisible();
+  await expect(reserve).toBeDisabled();
+
+  await file.setInputFiles(receipt);
+  await expect(page.getByText("Comprobante subido")).toBeVisible();
+  await reserve.click();
+
+  await expect(page.getByRole("heading", { name: "Mis turnos" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Reservamos tu turno");
+  const booking = page.getByRole("listitem").filter({ hasText: saturday });
+  await expect(booking).toContainText("Corte y barba");
+  await expect(booking).toContainText("$17.000");
+  await expect(booking).toContainText("Pendiente");
+});
+
+test("a customer does not see the bookings of another customer", async ({ page, browser }) => {
+  await loginAsCustomer(page, await createAccount());
+  await page.goto("/bookings/new");
+  await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
+  await page.getByLabel("Día").selectOption({ index: 1 });
+  await page.getByLabel("Comprobante").setInputFiles(receipt);
+  await page.getByRole("button", { name: "Reservar" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  await loginAsCustomer(other, await createAccount());
+  await other.goto("/bookings");
+  await expect(other.getByText("Todavía no tienes turnos.")).toBeVisible();
+  await context.close();
+});
+
+test("a customer is warned when the price changes before booking", async ({ page, browser }) => {
+  const name = `Corte ${randomUUID().slice(0, 8)}`;
+  const context = await browser.newContext();
+  const admin = await context.newPage();
+  await loginAsAdmin(admin, await createAccount("admin"));
+  await admin.getByRole("link", { name: "Servicios" }).click();
+  const add = admin.getByRole("form", { name: "Agregar servicio" });
+  await add.getByLabel("Nombre").fill(name);
+  await add.getByLabel("Precio").fill("15.000");
+  await add.getByLabel("Puntos").fill("100");
+  await add.getByRole("button").click();
+  await expect(add.getByRole("status")).toContainText(name);
+
+  await loginAsCustomer(page, await createAccount());
+  await page.goto("/bookings/new");
+  await page.getByRole("radio", { name: `${name}: $15.000` }).check();
+  await page.getByLabel("Día").selectOption({ index: 1 });
+  await page.getByLabel("Comprobante").setInputFiles(receipt);
+  await expect(page.getByText("Comprobante subido")).toBeVisible();
+
+  const edit = admin.getByRole("form", { name: `Editar ${name}` });
+  await edit.getByLabel("Precio").fill("20.000");
+  await edit.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(edit.getByRole("status")).toBeVisible();
+
+  await page.getByRole("button", { name: "Reservar" }).click();
+  await expect(page.getByText("El precio de este servicio cambió")).toBeVisible();
+  await expect(page.getByText("Total a transferir: $20.000")).toBeVisible();
+  await page.goto("/bookings");
+  await expect(page.getByText("Todavía no tienes turnos.")).toBeVisible();
+
+  // Other tests book from the same list of services.
+  await admin.getByRole("button", { name: `Desactivar ${name}` }).click();
+  await expect(
+    admin.getByRole("button", { name: `Activar ${name}`, exact: true }),
+  ).toBeVisible();
+  await context.close();
+});
+
+test("a customer can choose the same receipt again when the upload fails", async ({ page }) => {
+  await loginAsCustomer(page, await createAccount());
+  await page.goto("/bookings/new");
+  const file = page.getByLabel("Comprobante");
+  await page.route("**/storage/v1/object/**", (route) => route.abort());
+  await file.setInputFiles(receipt);
+  await expect(page.getByText("No pudimos subir el comprobante")).toBeVisible();
+  // Browsers only report a change when the field does not already hold that file.
+  await expect(file).toHaveValue("");
+
+  await page.unroute("**/storage/v1/object/**");
+  await file.setInputFiles(receipt);
+  await expect(page.getByText("Comprobante subido")).toBeVisible();
+});
