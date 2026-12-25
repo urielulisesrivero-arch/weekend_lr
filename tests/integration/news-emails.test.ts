@@ -82,6 +82,32 @@ describe("who gets a message", () => {
   });
 });
 
+describe("a message that was not finished", () => {
+  const age = (id: string, time: string) =>
+    db.query("update public.news_messages set created_at = now() - $2::interval where id = $1", [
+      id,
+      time,
+    ]);
+
+  it("can continue for a week, and later a reactivated account does not get it", async () => {
+    const person = await db.createUser(ACCEPTED);
+    await db.query(
+      "update public.profiles set news_accepted_at = now() - interval '1 month' where id = $1",
+      [person],
+    );
+    const id = await write();
+    await db.query("update public.profiles set active = false where id = $1", [person]);
+    expect(await claim(id)).toEqual([]);
+    await db.query("update public.profiles set active = true where id = $1", [person]);
+    await age(id, "8 days");
+    expect(await list()).toEqual([{ id, sent: 0, unconfirmed: 0, pending: 0 }]);
+    expect(await claim(id)).toEqual([]);
+    await age(id, "6 days");
+    expect((await list())[0]!.pending).toBe(1);
+    expect(await claim(id)).toHaveLength(1);
+  });
+});
+
 describe("sending once", () => {
   it("takes everyone in batches of 50, without repeating anybody", async () => {
     for (let i = 0; i < 53; i++) await db.createUser(ACCEPTED);

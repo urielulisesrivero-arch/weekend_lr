@@ -69,7 +69,9 @@ News and birthday emails go through [Resend](https://resend.com). Until it is se
 
 `vercel.json` starts the birthday emails once a day, between 10:00 and 11:00 in Argentina.
 
-If Resend refuses a message, for example because the daily limit is over, the panel says how many people are missing and lets the admin continue later. Nobody gets the same message twice.
+If Resend refuses a message, for example because the daily limit is over, the panel says how many people are missing and lets the admin continue during the next 7 days. Nobody gets the same message twice.
+
+News and birthday emails share the limits of the Resend plan. If news use up the daily limit before the birthday emails start, the greetings of that day are lost, because they are not sent later. Send long lists after 11:00, or choose a plan with a higher limit.
 
 ## Folder structure
 
