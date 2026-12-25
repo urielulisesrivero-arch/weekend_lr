@@ -4,7 +4,7 @@ Barbershop booking web app (PWA) with bank transfer payments, a points system, a
 
 Stack: Next.js and Supabase. Working today: registration, sign-in, roles, profile, user management, services with their prices and points, opening days and hours with special and closed dates, the payment and WhatsApp details of the shop, bookings with a payment receipt, points that customers redeem for discounts, and a birthday discount. A cancelled booking leaves its confirmed payment in favor of the customer, who books again with it, and admins write notes on that balance. Admins review bookings and their receipts, and see sales statistics, from the panel. Customers book a day, not a time or a barber, and can cancel until the day before.
 
-Customers choose whether to receive news by email, when they register or from their profile. The app does not send those emails yet.
+Customers choose whether to receive news by email, when they register or from their profile. Admins write those emails from the panel, and a birthday email goes out on its own. Every email has a link to unsubscribe.
 
 ## Run it
 
@@ -51,6 +51,26 @@ If a pull request has migrations, apply them to the test project right before yo
 1. From the branch of the pull request, run `npx supabase db push --remote --dry-run` and check the list.
 2. Run the same command without `--dry-run`.
 
+## Emails
+
+News and birthday emails go through [Resend](https://resend.com). Until it is set up, admins can write a message and see its preview, but not send it.
+
+1. In Resend, add the domain and create the DNS records that it shows. They go in Cloudflare.
+2. In Resend, create an API key that can only send emails.
+3. In Vercel, add these variables to the Production environment only, so previews never write to customers. Then publish again.
+
+| Variable | Value |
+|---|---|
+| `RESEND_API_KEY` | The key from Resend |
+| `EMAIL_FROM` | The sender, such as `Weekend LR <novedades@weekendclub.com.ar>` |
+| `SITE_URL` | The address of the site, such as `https://prueba.weekendclub.com.ar` |
+| `CRON_SECRET` | A long random text. Vercel sends it when it starts the birthday emails |
+| `SUPABASE_SECRET_KEY` | The secret key of the Supabase project. Only the birthday emails use it |
+
+`vercel.json` starts the birthday emails once a day, between 10:00 and 11:00 in Argentina.
+
+If Resend refuses a message, for example because the daily limit is over, the panel says how many people are missing and lets the admin continue later. Nobody gets the same message twice.
+
 ## Folder structure
 
 ```text
@@ -69,7 +89,7 @@ src/
     payments/            Payment receipts
     points/              Points history and redemption codes
     birthday-discount/   Birthday discount
-    news/                Consent to receive news and promotions by email
+    news/                News and birthday emails, and the consent to receive them
     statistics/          Sales ranking and charts
     settings/            Transfer details, WhatsApp number, and other business settings
   shared/                Code used by several features

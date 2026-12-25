@@ -12,11 +12,21 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "phone", use: { ...devices["Pixel 7"] } },
   ],
-  webServer: {
-    command: "npm run build && npm run start -- --hostname 127.0.0.1 --port 3100",
-    url: baseURL,
-    timeout: 180_000,
-    // The tests register accounts in whatever Supabase project the running server was built with.
-    reuseExistingServer: false,
-  },
+  webServer: [
+    {
+      command: "npm run build && npm run start -- --hostname 127.0.0.1 --port 3100",
+      url: baseURL,
+      timeout: 180_000,
+      // The tests register accounts in whatever Supabase project the running server was built with.
+      reuseExistingServer: false,
+      env: {
+        RESEND_API_KEY: "test",
+        EMAIL_FROM: "Weekend LR <novedades@example.com>",
+        EMAIL_API_URL: "http://127.0.0.1:3199",
+        SITE_URL: baseURL,
+        CRON_SECRET: "test",
+      },
+    },
+    { command: "node tests/e2e/email-server.mjs", port: 3199, reuseExistingServer: false },
+  ],
 });
