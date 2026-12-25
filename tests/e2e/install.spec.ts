@@ -1,0 +1,93 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { createAccount, loginAsCustomer } from "./accounts";
+
+const NOTICE = "No tienes conexión. Lo que envíes ahora no se va a guardar.";
+
+/** Waits until the page that opens without a connection is on the device. */
+const offlinePageReady = (page: Page) =>
+  page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (navigator.serviceWorker.controller) return;
+    await new Promise((resolve) =>
+      navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true }),
+    );
+  });
+
+test("the site can be installed, with the name and icons of the shop", async ({ page }) => {
+  await page.goto("/");
+  const client = await page.context().newCDPSession(page);
+  const { installabilityErrors } = await client.send("Page.getInstallabilityErrors");
+  // The tests run in a private window, which cannot install anything.
+  expect(installabilityErrors.filter(({ errorId }) => errorId !== "in-incognito")).toEqual([]);
+
+  const link = await page.locator('link[rel="manifest"]').getAttribute("href");
+  const manifest = await (await page.request.get(link!)).json();
+  expect(manifest).toMatchObject({ name: "Weekend Clothing and Barber", short_name: "Weekend" });
+  const apple = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
+  const icons = [...manifest.icons, { src: apple, sizes: "180x180" }];
+  for (const { src, sizes } of icons) {
+    const size = await page.evaluate(async (address) => {
+      const image = new Image();
+      image.src = address;
+      await image.decode();
+      return `${image.naturalWidth}x${image.naturalHeight}`;
+    }, src);
+    expect(size, src).toBe(sizes);
+  }
+});
+
+test("without a connection, a page explains it and comes back on its own", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await offlinePageReady(page);
+  await context.setOffline(true);
+  await expect(page.getByText(NOTICE)).toBeVisible();
+
+  await page.getByRole("link", { name: "Iniciar sesión" }).click();
+  await expect(page.getByRole("heading", { name: "No tienes conexión" })).toBeVisible();
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  }
+
+  await context.setOffline(false);
+  await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible();
+  await expect(page.getByText(NOTICE)).toBeHidden();
+});
+
+test("sending a form without a connection explains the problem", async ({ page, context }) => {
+  await loginAsCustomer(page, await createAccount());
+  await page.goto("/profile");
+  await offlinePageReady(page);
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Quiero recibir novedades y promociones" }).click();
+  await expect(page.getByRole("heading", { name: "Algo salió mal" })).toBeVisible();
+  await expect(page.getByText(NOTICE)).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await context.setOffline(false);
+  await page.getByRole("button", { name: "Volver a cargar" }).click();
+  await expect(page.getByText("No las recibes.")).toBeVisible();
+});
+
+test("the device keeps no pages or data of the person", async ({ page }) => {
+  await loginAsCustomer(page, await createAccount());
+  await offlinePageReady(page);
+  for (const path of ["/profile", "/bookings", "/points", "/bookings/new"]) {
+    const response = await page.goto(path);
+    expect(response!.headers()["cache-control"], path).toContain("no-store");
+  }
+  const saved = await page.evaluate(async () => {
+    const addresses: string[] = [];
+    for (const name of await caches.keys()) {
+      for (const { url } of await (await caches.open(name)).keys()) {
+        addresses.push(new URL(url).pathname);
+      }
+    }
+    return { addresses, local: localStorage.length, session: sessionStorage.length };
+  });
+  expect(saved).toEqual({ addresses: ["/offline.html"], local: 0, session: 0 });
+});

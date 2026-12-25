@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- The service worker shows this page without a connection, so it cannot use any other file. -->
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sin conexión - Weekend Clothing and Barber</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ink: #141414;
+        --ground: #f5f4f2;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #f3f1ec;
+          --ground: #141414;
+        }
+      }
+      body {
+        max-width: 28rem;
+        margin: 0 auto;
+        padding: 20vh 1.5rem 2rem;
+        background: var(--ground);
+        color: var(--ink);
+        font:
+          1rem/1.55 system-ui,
+          sans-serif;
+      }
+      h1 {
+        margin: 0 0 0.75rem;
+        font-size: 1.875rem;
+        line-height: 1.1;
+      }
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+        padding: 0.25rem 1.25rem;
+        border-radius: 0.5rem;
+        background: var(--ink);
+        color: var(--ground);
+        font-weight: 700;
+        text-decoration: none;
+      }
+      a:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>No tienes conexión</h1>
+      <p>
+        Para ver tus turnos y reservar necesitas internet. Revisa tu conexión e intenta de nuevo.
+      </p>
+      <!-- An empty address opens the page that the person wanted. -->
+      <a href="">Intentar de nuevo</a>
+    </main>
+    <script>
+      addEventListener("online", () => location.reload());
+    </script>
+  </body>
+</html>
