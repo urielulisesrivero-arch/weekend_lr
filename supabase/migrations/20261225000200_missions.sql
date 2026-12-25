@@ -182,10 +182,13 @@ declare
   v_booking record;
 begin
   for v_booking in
-    select distinct customer_id, booking_date from public.bookings
+    -- One date of each period is enough, because the whole period is counted.
+    select distinct on (customer_id, private.mission_period_start(new.period, booking_date))
+      customer_id, booking_date
+    from public.bookings
     where status = 'confirmed' and created_at >= new.counts_from
       and booking_date >= private.mission_period_start(new.period, private.shop_now()::date)
-    order by customer_id, booking_date
+    order by customer_id, private.mission_period_start(new.period, booking_date)
   loop
     perform 1 from public.profiles where id = v_booking.customer_id for no key update;
     perform private.earn_missions(v_booking.customer_id, v_booking.booking_date);
@@ -340,6 +343,9 @@ begin
   ) then
     raise exception 'invalid_status_change';
   end if;
+  -- The lock stops an admin from changing a mission before this booking counts. It goes before the
+  -- lock of the profile, the same order as in `award_changed_mission`.
+  perform 1 from public.missions order by id for share;
   -- The lock stops the customer from redeeming points while they are taken back.
   perform 1 from public.profiles where id = v_booking.customer_id for no key update;
 

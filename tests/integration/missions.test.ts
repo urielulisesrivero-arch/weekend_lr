@@ -208,6 +208,15 @@ describe("missions", () => {
     expect(await balance()).toBe(100);
   });
 
+  it("give the points of every period from now on that an easier goal meets", async () => {
+    const mission = await addMission(3, 60, "month");
+    for (const date of ["2030-01-15", "2030-01-16", "2030-02-15", "2030-02-16", "2030-03-15"]) {
+      await confirm(date);
+    }
+    await db.as(admin, "update public.missions set goal = 2 where id = $1", [mission]);
+    expect(await balance()).toBe(120);
+  });
+
   it("start again when they are renewed in another way", async () => {
     const mission = await addMission(1, 50, "once");
     await confirm("2030-01-15");
