@@ -1,21 +1,51 @@
+"use client";
+
+import { useActionState } from "react";
 import { formatPesos } from "@/features/services/domain/price";
 import { formatDay } from "@/features/schedule/domain/opening-day";
-import { BOOKING_STATUS_LABELS, isActive } from "../domain/booking";
+import { BOOKING_STATUS_LABELS, isActive, isPaymentInFavor } from "../domain/booking";
+import { canCancel, cancelWarning } from "../domain/cancel";
+import { cancelBooking } from "../server/actions";
 import type { CustomerBooking } from "../server/list-bookings";
+import { ConfirmButton } from "./confirm-button";
 
-export function BookingList({ bookings }: { bookings: CustomerBooking[] }) {
+export function BookingList({ bookings, today }: { bookings: CustomerBooking[]; today: string }) {
+  const [state, action, pending] = useActionState(cancelBooking, {});
   if (bookings.length === 0) return <p>Todavía no tienes turnos.</p>;
   return (
-    <ul>
-      {bookings.map((booking) => (
-        <li key={booking.id}>
-          {formatDay(booking.booking_date)}: {booking.services.name}, $
-          {formatPesos(booking.price_cents)}. {BOOKING_STATUS_LABELS[booking.status]}.
-          {booking.birthday_year !== null &&
-            isActive(booking.status) &&
-            " Tiene el descuento de cumpleaños: muestra tu DNI físico en la barbería."}
-        </li>
-      ))}
-    </ul>
+    <>
+      {state.message && <p role={state.success ? "status" : "alert"}>{state.message}</p>}
+      <ul>
+        {bookings.map((booking) => {
+          const day = formatDay(booking.booking_date);
+          return (
+            <li key={booking.id}>
+              {day}: {booking.services.name}, ${formatPesos(booking.price_cents)}.{" "}
+              {booking.status === "pending" && booking.paid_with_balance
+                ? "Pendiente: falta que lo confirmemos"
+                : BOOKING_STATUS_LABELS[booking.status]}
+              .{isPaymentInFavor(booking) && " El pago quedó a tu favor."}
+              {booking.birthday_year !== null &&
+                isActive(booking.status) &&
+                " Tiene el descuento de cumpleaños: muestra tu DNI físico en la barbería."}{" "}
+              {isActive(booking.status) &&
+                booking.booking_date === today &&
+                "Es hoy: para cancelarlo, escríbenos."}
+              {canCancel(booking, today) && (
+                <ConfirmButton
+                  label="Cancelar"
+                  name={`Cancelar: ${booking.services.name} del ${day.toLowerCase()}`}
+                  warning={cancelWarning(booking)}
+                  action={action}
+                  disabled={pending}
+                >
+                  <input type="hidden" name="id" value={booking.id} />
+                </ConfirmButton>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }

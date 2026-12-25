@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useRef } from "react";
 import { REVIEW_ACTIONS, type ReviewStatus } from "../domain/review";
+import { ConfirmButton } from "./confirm-button";
 
 type Props = {
   bookingId: string;
@@ -14,8 +14,6 @@ type Props = {
 
 /** Changes the status of a booking. Asks first when the change has a warning. */
 export function ReviewButton({ bookingId, status, title, action, disabled }: Props) {
-  const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
   const { label, warning } = REVIEW_ACTIONS[status];
   const name = `${label}: ${title}`;
   const fields = (
@@ -24,37 +22,15 @@ export function ReviewButton({ bookingId, status, title, action, disabled }: Pro
       <input type="hidden" name="status" value={status} />
     </>
   );
-  if (!warning) {
-    return (
-      <form action={action}>
-        {fields}
-        <button disabled={disabled} aria-label={name}>
-          {label}
-        </button>
-      </form>
-    );
+  if (warning) {
+    return <ConfirmButton {...{ label, name, warning, action, disabled }}>{fields}</ConfirmButton>;
   }
   return (
-    <>
-      <button
-        type="button"
-        disabled={disabled}
-        aria-label={name}
-        onClick={() => dialog.current?.showModal()}
-      >
+    <form action={action}>
+      {fields}
+      <button disabled={disabled} aria-label={name}>
         {label}
-      </button>{" "}
-      <dialog ref={dialog} aria-labelledby={titleId}>
-        <h3 id={titleId}>{name}</h3>
-        <p>{warning} No se puede deshacer.</p>
-        <form action={action} onSubmit={() => dialog.current?.close()}>
-          {fields}
-          <button disabled={disabled}>Sí, continuar</button>{" "}
-          <button type="button" onClick={() => dialog.current?.close()}>
-            Volver
-          </button>
-        </form>
-      </dialog>
-    </>
+      </button>
+    </form>
   );
 }

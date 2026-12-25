@@ -21,7 +21,10 @@ export default async function AdminSchedulePage() {
       {days.map((day) => (
         <OpeningDayForm key={day.weekday} day={day} />
       ))}
-      <SpecialDatesEditor dates={specialDates} />
+      <SpecialDatesEditor
+        dates={specialDates}
+        closedDates={closedDates.map((item) => item.closed_on)}
+      />
       <ClosedDatesEditor dates={closedDates} />
     </>
   );

@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from "react";
 import { BIRTHDAY_DISCOUNT_PERCENT } from "@/features/birthday-discount/domain/birthday";
 import { ReceiptUpload } from "@/features/payments/components/receipt-upload";
+import { describeMyBalance, describeRest } from "@/features/payments/domain/balance";
 import { discountedPrice } from "@/features/points/domain/reward";
 import type { Redemption } from "@/features/points/server/points";
 import type { OpenDate } from "@/features/schedule/domain/open-dates";
@@ -13,6 +14,8 @@ import { createBooking } from "../server/actions";
 
 type Props = {
   customerId: string;
+  /** The money in favor, in cents. Below zero, the customer owes money. */
+  balance: number;
   /** The days when the customer can use the birthday discount. */
   birthdayDates: string[];
   services: Service[];
@@ -24,13 +27,15 @@ type Props = {
 };
 
 export function BookingForm(props: Props) {
-  const { customerId, birthdayDates, services, dates, codes, children } = props;
+  const { customerId, balance, birthdayDates, services, dates, codes } = props;
   const [state, action, pending] = useActionState(createBooking, {});
   const [serviceId, setServiceId] = useState("");
   const [date, setDate] = useState("");
   const [discount, setDiscount] = useState("");
   const [receiptPath, setReceiptPath] = useState("");
+  const [wantsBalance, setWantsBalance] = useState(true);
   // Looked up on every render, because a choice can stop being available.
+  const usesBalance = balance > 0 && wantsBalance;
   const service = services.find((item) => item.id === serviceId);
   const day = dates.find((item) => item.date === date);
   const discounts = [
@@ -114,16 +119,38 @@ export function BookingForm(props: Props) {
       {chosen?.value === BIRTHDAY && (
         <p>Muestra tu DNI físico en la barbería. Este turno no suma puntos.</p>
       )}
-      {price !== undefined && (
+      {balance !== 0 && <p>{describeMyBalance(balance)}</p>}
+      {balance > 0 && (
         <p>
-          <strong>Total a transferir: ${formatPesos(price)}</strong>
+          <label>
+            <input
+              type="checkbox"
+              checked={wantsBalance}
+              onChange={(event) => setWantsBalance(event.target.checked)}
+            />{" "}
+            Usar mi plata a favor
+          </label>
         </p>
       )}
-      {children}
-      <ReceiptUpload customerId={customerId} onChange={setReceiptPath} />
+      {price !== undefined && (
+        <p>
+          <strong>
+            {usesBalance ? "Total" : "Total a transferir"}: ${formatPesos(price)}
+          </strong>
+          {usesBalance && <> {describeRest(balance, price)}</>}
+        </p>
+      )}
+      {/* Hidden and not removed, so a receipt that is already uploaded is kept. */}
+      <div hidden={usesBalance}>
+        {props.children}
+        <ReceiptUpload customerId={customerId} onChange={setReceiptPath} />
+      </div>
+      <input type="hidden" name="balance_cents" value={usesBalance ? balance : ""} />
       <input type="hidden" name="receipt_path" value={receiptPath} />
       <input type="hidden" name="price_cents" value={price ?? ""} />
-      <button disabled={pending || !service || !day || !receiptPath}>Reservar</button>
+      <button disabled={pending || !service || !day || !(usesBalance || receiptPath)}>
+        Reservar
+      </button>
       {state.message && <p role="alert">{state.message}</p>}
     </form>
   );
