@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState } from "react";
+import { ResultMessage } from "@/shared/components/result-message";
 import { PERIOD_LABELS } from "../domain/mission";
 import { requestMission } from "../server/actions";
 import type { MyMission } from "../server/list-missions";
@@ -8,7 +9,9 @@ import type { MyMission } from "../server/list-missions";
 export function MissionList({ missions }: { missions: MyMission[] }) {
   const [state, request, pending] = useActionState(requestMission, {});
   return (
-    <>
+    // The message stays in view only while this list is on the screen.
+    <div>
+      <ResultMessage state={state} />
       <ul className="rows">
         {missions.map((mission) => (
           <li key={mission.id}>
@@ -39,7 +42,6 @@ export function MissionList({ missions }: { missions: MyMission[] }) {
           </li>
         ))}
       </ul>
-      {state.message && <p role={state.success ? "status" : "alert"}>{state.message}</p>}
-    </>
+    </div>
   );
 }

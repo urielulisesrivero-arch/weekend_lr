@@ -8,7 +8,7 @@ async function redeem(page: Page, person: Person) {
   await loginAsCustomer(page, person);
   await page.goto("/points");
   await page.getByRole("button", { name: "Canjear 20% de descuento" }).click();
-  const message = await page.getByRole("status").innerText();
+  const message = await page.getByRole("status").filter({ hasText: "Tu código es" }).innerText();
   return /[A-Z0-9]{5}(?=\.)/.exec(message)![0];
 }
 

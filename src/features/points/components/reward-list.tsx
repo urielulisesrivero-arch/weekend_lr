@@ -1,13 +1,16 @@
 "use client";
 
 import { startTransition, useActionState } from "react";
+import { ResultMessage } from "@/shared/components/result-message";
 import { redeemReward } from "../server/actions";
 import type { Reward } from "../server/points";
 
 export function RewardList({ rewards, balance }: { rewards: Reward[]; balance: number }) {
   const [state, redeem, pending] = useActionState(redeemReward, {});
   return (
-    <>
+    // The message stays in view only while this list is on the screen.
+    <div>
+      <ResultMessage state={state} />
       <ul className="rows">
         {rewards.map((reward) => (
           <li key={reward.id}>
@@ -30,7 +33,6 @@ export function RewardList({ rewards, balance }: { rewards: Reward[]; balance: n
           </li>
         ))}
       </ul>
-      {state.message && <p role={state.success ? "status" : "alert"}>{state.message}</p>}
-    </>
+    </div>
   );
 }

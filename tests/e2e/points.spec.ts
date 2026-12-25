@@ -11,7 +11,7 @@ test("a customer redeems points and books with the discount", async ({ page }) =
 
   await page.getByRole("button", { name: "Canjear 20% de descuento" }).click();
   await expect(page.getByText("Tienes 100 puntos.")).toBeVisible();
-  const message = await page.getByRole("status").innerText();
+  const message = await page.getByRole("status").filter({ hasText: "Tu código es" }).innerText();
   const code = /[A-Z0-9]{5}(?=\.)/.exec(message)![0];
   const item = page.getByRole("listitem").filter({ hasText: code });
   await expect(item).toContainText("Listo para usar");
@@ -63,4 +63,32 @@ test("an admin changes a reward", async ({ page }, testInfo) => {
   await form.getByLabel("Descuento").fill("80");
   await form.getByRole("button").click();
   await expect(form.getByRole("status")).toBeVisible();
+});
+
+test.describe("on a small screen", () => {
+  test.use({
+    viewport: { width: 360, height: 640 },
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+
+  test("the code is seen without scrolling, and can be copied", async ({ page }) => {
+    const person = await createAccount();
+    await givePoints(person, 1400);
+    await loginAsCustomer(page, person);
+    await page.goto("/points");
+    // The first and the last of the list.
+    for (const percent of [20, 80]) {
+      await page.getByRole("button", { name: `Canjear ${percent}% de descuento` }).click();
+      const message = page.getByRole("status").filter({ hasText: "Tu código es" });
+      const points = percent === 20 ? 400 : 1000;
+      await expect(message).toContainText(`Canjeaste ${points} puntos.`);
+      await expect(message).toBeInViewport({ ratio: 1 });
+    }
+
+    const copy = page.getByRole("button", { name: /^Copiar/ }).first();
+    const code = (await copy.innerText()).replace("Copiar ", "");
+    await copy.click();
+    await expect(page.getByText("Copiado.")).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
+  });
 });
