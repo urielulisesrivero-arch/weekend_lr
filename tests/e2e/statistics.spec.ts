@@ -17,7 +17,8 @@ test("an admin sees the sales and the redeemed points of a period", async ({ pag
     [
       { booking_date: `${year}-${month}-03`, status: "confirmed", price_cents: 1500000 },
       { booking_date: `${year}-${month}-04`, status: "confirmed", price_cents: 1700000 },
-      { booking_date: `${year}-${month}-04`, status: "no_show", price_cents: 1000000 },
+      { booking_date: `${year}-${month}-04`, status: "confirmed", price_cents: 1000000 },
+      { booking_date: `${year}-${month}-05`, status: "no_show", price_cents: 9900000 },
       { booking_date: `${year}-${month}-05`, status: "cancelled", price_cents: 9900000 },
     ].map((booking) => ({
       ...booking,

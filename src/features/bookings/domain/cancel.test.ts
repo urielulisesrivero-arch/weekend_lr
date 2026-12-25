@@ -21,6 +21,7 @@ it("promises the payment only when the shop already has it", () => {
   expect(warning("confirmed")).toContain("el pago queda a tu favor");
   expect(warning("pending", true)).toContain("el pago queda a tu favor");
   expect(warning("pending")).toContain("ni queda a tu favor");
+  expect(warning("confirmed")).toContain("se anulan los códigos que todavía no usaste");
 });
 
 it.each([

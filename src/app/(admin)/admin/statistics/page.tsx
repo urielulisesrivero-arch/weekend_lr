@@ -34,9 +34,9 @@ export default async function StatisticsPage({ searchParams }: PageProps<"/admin
         </dd>
       </dl>
       <p>
-        Cada venta cuenta en el día del turno. Se suman los turnos confirmados y los de clientes que
-        no vinieron, porque ese pago no se devuelve. Los puntos cuentan el día del canje, sin los
-        que se devolvieron.
+        Cada venta cuenta en el día del turno. Se suman los turnos confirmados. Si el cliente no
+        vino, el pago le queda a favor y cuenta cuando lo usa en otro turno. Los puntos cuentan el
+        día del canje, sin los que se devolvieron.
       </p>
       {statistics.bookings === 0 ? (
         <p>No hay ventas en este período.</p>

@@ -102,11 +102,13 @@ describe("a cancelled booking", () => {
     expect(await balance()).toBe(0);
   });
 
-  it("leaves nothing when the customer did not come", async () => {
+  it("leaves the payment in favor when the customer did not come, once", async () => {
     const id = await bookWithTransfer();
     await setStatus(id, "confirmed");
     await setStatus(id, "no_show");
-    expect(await balance()).toBe(0);
+    expect(await balance()).toBe(CUT);
+    await expect(setStatus(id, "cancelled")).rejects.toThrow("invalid_status_change");
+    expect(await balance()).toBe(CUT);
   });
 });
 
@@ -178,12 +180,13 @@ describe("booking with the balance", () => {
     expect(await balance()).toBe(CUT);
   });
 
-  it("does not give it back when the customer did not come", async () => {
+  it("gives it back without a debt when the customer did not come", async () => {
     await payAndCancel();
-    const id = await bookWithBalance("Barba", BEARD);
+    const id = await bookWithBalance("Corte y barba", CUT_AND_BEARD);
     await setStatus(id, "confirmed");
+    expect(await balance()).toBe(-200_000);
     await setStatus(id, "no_show");
-    expect(await balance()).toBe(500_000);
+    expect(await balance()).toBe(CUT);
   });
 
   it("still checks the price and the receipt of the other bookings", async () => {

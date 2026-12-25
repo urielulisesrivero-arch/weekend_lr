@@ -21,6 +21,7 @@ export type BookingPayment = {
 
 /** Whether the payment went to the balance of the customer. The database moves the money. */
 export function isPaymentInFavor({ status, was_confirmed, paid_with_balance }: BookingPayment) {
+  if (status === "no_show") return true;
   if (paid_with_balance) return status === "cancelled" || status === "rejected";
   return status === "cancelled" && was_confirmed;
 }
