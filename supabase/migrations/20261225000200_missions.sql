@@ -29,9 +29,9 @@ create table public.mission_awards (
   reversed_at timestamptz
 );
 create index on public.mission_awards (customer_id);
--- A mission gives points once per period, unless those points were taken back.
+-- A mission gives points once per period, unless they were taken back or the mission started again.
 create unique index mission_awards_once on public.mission_awards
-  (customer_id, mission_id, period, period_start) where (reversed_at is null);
+  (customer_id, mission_id, counts_from, period_start) where (reversed_at is null);
 
 alter table public.point_movements
   add column mission_award_id uuid references public.mission_awards (id) on delete cascade,
@@ -81,22 +81,31 @@ as $$
     and private.mission_period_start(p_period, booking_date) = p_period_start;
 $$;
 
--- Gives or takes back the points of the missions that a booking on this date changes.
--- Callers lock the profile of the customer first.
-create function private.update_missions(p_customer_id uuid, p_date date) returns void
+-- Takes back the points of the missions that are no longer met on this date, or gives the points of
+-- the ones that are met. Callers lock the profile of the customer first.
+create function private.reverse_missions(p_customer_id uuid, p_date date) returns void
 language plpgsql set search_path = ''
 as $$
 begin
   with reversed as (
-    update public.mission_awards set reversed_at = now()
-    where customer_id = p_customer_id and reversed_at is null
-      and period_start = private.mission_period_start(period, p_date)
-      and private.count_mission_bookings(customer_id, period, period_start, counts_from) < goal
-    returning id, points
+    update public.mission_awards a set reversed_at = now()
+    from public.missions m
+    where m.id = a.mission_id and a.customer_id = p_customer_id and a.reversed_at is null
+      and a.period_start = private.mission_period_start(a.period, p_date)
+      -- When the goal is easier now, the easier one is enough to keep the points.
+      and private.count_mission_bookings(a.customer_id, a.period, a.period_start, a.counts_from)
+        < case when m.counts_from = a.counts_from then least(a.goal, m.goal) else a.goal end
+    returning a.id, a.points
   )
   insert into public.point_movements (customer_id, kind, points, mission_award_id)
   select p_customer_id, 'mission_reversed', -points, id from reversed;
+end;
+$$;
 
+create function private.earn_missions(p_customer_id uuid, p_date date) returns void
+language plpgsql set search_path = ''
+as $$
+begin
   with earned as (
     insert into public.mission_awards
       (mission_id, customer_id, period_start, period, goal, points, counts_from)
@@ -108,7 +117,7 @@ begin
     where m.active and m.goal <= private.count_mission_bookings(
       p_customer_id, m.period, s.period_start, m.counts_from
     )
-    on conflict (customer_id, mission_id, period, period_start) where (reversed_at is null)
+    on conflict (customer_id, mission_id, counts_from, period_start) where (reversed_at is null)
       do nothing
     returning id, points
   )
@@ -144,7 +153,7 @@ begin
     order by customer_id, booking_date
   loop
     perform 1 from public.profiles where id = v_booking.customer_id for no key update;
-    perform private.update_missions(v_booking.customer_id, v_booking.booking_date);
+    perform private.earn_missions(v_booking.customer_id, v_booking.booking_date);
   end loop;
   return null;
 end;
@@ -156,7 +165,8 @@ create trigger award_changed_mission after update on public.missions
 revoke execute on function
   private.mission_period_start(public.mission_period, date),
   private.count_mission_bookings(uuid, public.mission_period, date, timestamptz),
-  private.update_missions(uuid, date), private.restart_mission(), private.award_changed_mission()
+  private.reverse_missions(uuid, date), private.earn_missions(uuid, date),
+  private.restart_mission(), private.award_changed_mission()
 from public, anon, authenticated;
 
 -- The active missions, with what the customer did in the current period.
@@ -173,7 +183,7 @@ as $$
     exists (
       select 1 from public.mission_awards a
       where a.mission_id = m.id and a.customer_id = auth.uid() and a.reversed_at is null
-        and a.period = m.period and a.period_start = s.period_start
+        and a.counts_from = m.counts_from and a.period_start = s.period_start
     )
   from public.missions m
   cross join lateral (
@@ -216,14 +226,14 @@ begin
   if p_status = 'confirmed' then
     insert into public.point_movements (customer_id, kind, points, booking_id)
     values (v_booking.customer_id, 'booking_earned', v_booking.points, p_booking_id);
-    perform private.update_missions(v_booking.customer_id, v_booking.booking_date);
+    perform private.earn_missions(v_booking.customer_id, v_booking.booking_date);
     return;
   end if;
 
   if v_booking.status = 'confirmed' then
     insert into public.point_movements (customer_id, kind, points, booking_id)
     values (v_booking.customer_id, 'booking_reversed', -v_booking.points, p_booking_id);
-    perform private.update_missions(v_booking.customer_id, v_booking.booking_date);
+    perform private.reverse_missions(v_booking.customer_id, v_booking.booking_date);
   end if;
   -- Money that the shop already has goes back to the balance, also when the customer did not come.
   if v_booking.paid_with_balance or v_booking.status = 'confirmed' then

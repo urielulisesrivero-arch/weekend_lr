@@ -171,6 +171,43 @@ describe("missions", () => {
     expect(await balance()).toBe(70);
   });
 
+  it.each(["cancelled", "no_show"])("never give points when a booking is %s", async (status) => {
+    const paused = await addMission(1, 75, "month");
+    const hard = await addMission(3, 50, "month");
+    await db.as(admin, "update public.missions set active = false where id = $1", [paused]);
+    // A past month, which is not reviewed again when a mission changes.
+    await confirm("2026-01-15");
+    const id = await confirm("2026-01-16");
+    await db.as(admin, "update public.missions set active = true where id = $1", [paused]);
+    await db.as(admin, "update public.missions set goal = 1 where id = $1", [hard]);
+    expect(await balance()).toBe(0);
+    await setStatus(id, status);
+    expect(await balance()).toBe(0);
+  });
+
+  it("keep their points after a cancellation when the easier goal is still met", async () => {
+    const mission = await addMission(3, 50, "month");
+    await confirm("2030-01-15");
+    await confirm("2030-01-16");
+    const id = await confirm("2030-01-17");
+    const last = await confirm("2030-01-18");
+    await setStatus(last, "cancelled");
+    await db.as(admin, "update public.missions set goal = 2, points = 90 where id = $1", [mission]);
+    await setStatus(id, "cancelled");
+    expect(await balance()).toBe(50);
+  });
+
+  it("start again even when they go back to the first way of renewing", async () => {
+    const mission = await addMission(1, 50, "once");
+    await confirm("2030-01-15");
+    for (const period of ["month", "once"]) {
+      await db.as(admin, "update public.missions set period = $2 where id = $1", [mission, period]);
+    }
+    expect(await myMissions()).toMatchObject([{ progress: 0, completed: false }]);
+    await confirm("2030-01-16");
+    expect(await balance()).toBe(100);
+  });
+
   it("start again when they are renewed in another way", async () => {
     const mission = await addMission(1, 50, "once");
     await confirm("2030-01-15");
@@ -211,7 +248,7 @@ describe("permissions", () => {
       ),
     ).rejects.toThrow(/permission denied/);
     await expect(
-      db.as(customer, "select private.update_missions($1, '2030-01-01')", [customer]),
+      db.as(customer, "select private.earn_missions($1, '2030-01-01')", [customer]),
     ).rejects.toThrow(/permission denied/);
   });
 
