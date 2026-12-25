@@ -35,7 +35,7 @@ export function SalesChart({ caption, rows }: { caption: string; rows: Row[] }) 
                 style={{
                   width: `${(row.total_cents / highest) * 100}%`,
                   height: "0.75rem",
-                  background: "#333",
+                  background: "var(--ink)",
                   borderRadius: "0 4px 4px 0",
                 }}
               />
