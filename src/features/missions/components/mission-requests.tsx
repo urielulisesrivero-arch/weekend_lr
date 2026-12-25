@@ -2,14 +2,16 @@
 
 import { startTransition, useActionState } from "react";
 import { formatDate, shopToday } from "@/features/schedule/domain/closed-date";
+import { ResultMessage } from "@/shared/components/result-message";
 import { reviewMissionRequest } from "../server/actions";
 import type { MissionRequest } from "../server/list-missions";
 
 export function MissionRequests({ requests }: { requests: MissionRequest[] }) {
   const [state, review, pending] = useActionState(reviewMissionRequest, {});
   return (
-    <>
+    <div>
       <h2>Para aprobar</h2>
+      <ResultMessage state={state} />
       {requests.length === 0 ? (
         <p>No hay pedidos por responder.</p>
       ) : (
@@ -43,7 +45,6 @@ export function MissionRequests({ requests }: { requests: MissionRequest[] }) {
           </ul>
         </>
       )}
-      {state.message && <p role={state.success ? "status" : "alert"}>{state.message}</p>}
-    </>
+    </div>
   );
 }

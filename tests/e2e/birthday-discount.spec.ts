@@ -30,7 +30,7 @@ test("an admin corrects a birth date, and the customer books with the birthday d
 
   await page.goto("/points");
   await page.getByRole("button", { name: "Canjear 20% de descuento" }).click();
-  await expect(page.getByRole("status")).toBeVisible();
+  await expect(page.getByText("Tu código es")).toBeVisible();
   await page.goto("/bookings/new");
   await page.getByRole("radio", { name: "Corte: $15.000", exact: true }).check();
   const discount = page.getByLabel("Descuento");

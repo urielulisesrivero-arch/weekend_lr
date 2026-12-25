@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { RegisterForm } from "@/features/auth/components/register-form";
+
+export const metadata: Metadata = { title: "Crear cuenta" };
 
 export default function RegisterPage() {
   return (

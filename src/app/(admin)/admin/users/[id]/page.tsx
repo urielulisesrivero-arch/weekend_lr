@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/features/auth/server/session";
@@ -5,6 +6,8 @@ import { BalanceHistory } from "@/features/payments/components/balance-history";
 import { NoteForm } from "@/features/payments/components/note-form";
 import { describeBalance } from "@/features/payments/domain/balance";
 import { getAccount } from "@/features/payments/server/balance";
+
+export const metadata: Metadata = { title: "Saldo y notas" };
 
 export default async function CustomerAccountPage({ params }: PageProps<"/admin/users/[id]">) {
   await requireAdmin();

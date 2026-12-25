@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { requireAdmin } from "@/features/auth/server/session";
 import { ClosedDatesEditor } from "@/features/schedule/components/closed-dates-editor";
 import { OpeningDayForm } from "@/features/schedule/components/opening-day-form";
@@ -7,6 +8,8 @@ import {
   listOpeningDays,
   listSpecialDates,
 } from "@/features/schedule/server/schedule";
+
+export const metadata: Metadata = { title: "Días y horarios" };
 
 export default async function AdminSchedulePage() {
   await requireAdmin();

@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { requireAdmin } from "@/features/auth/server/session";
 import { ComposeNews } from "@/features/news/components/compose-news";
 import { SentNews } from "@/features/news/components/sent-news";
 import { listNewsMessages } from "@/features/news/server/messages";
 import { emailConfig } from "@/shared/lib/email";
+
+export const metadata: Metadata = { title: "Novedades" };
 
 /** In seconds. Sending to many people takes longer than a normal page. */
 export const maxDuration = 60;

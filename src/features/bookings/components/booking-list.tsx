@@ -3,18 +3,20 @@
 import { useActionState } from "react";
 import { formatPesos } from "@/features/services/domain/price";
 import { formatDay } from "@/features/schedule/domain/opening-day";
+import { ResultMessage } from "@/shared/components/result-message";
 import { BOOKING_STATUS_LABELS, isActive, isPaymentInFavor } from "../domain/booking";
 import { canCancel, cancelWarning } from "../domain/cancel";
 import { cancelBooking } from "../server/actions";
 import type { CustomerBooking } from "../server/list-bookings";
 import { ConfirmButton } from "./confirm-button";
+import { ReservedNotice } from "./reserved-notice";
 
 export function BookingList({ bookings, today }: { bookings: CustomerBooking[]; today: string }) {
   const [state, action, pending] = useActionState(cancelBooking, {});
   if (bookings.length === 0) return <p>Todavía no tienes turnos.</p>;
   return (
     <>
-      {state.message && <p role={state.success ? "status" : "alert"}>{state.message}</p>}
+      {state.message ? <ResultMessage state={state} /> : <ReservedNotice />}
       <ul>
         {bookings.map((booking) => {
           const day = formatDay(booking.booking_date);

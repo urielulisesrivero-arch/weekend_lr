@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { requireProfile } from "@/features/auth/server/session";
 import { BookingList } from "@/features/bookings/components/booking-list";
 import { listCustomerBookings } from "@/features/bookings/server/list-bookings";
@@ -7,9 +8,10 @@ import { shopToday } from "@/features/schedule/domain/closed-date";
 import { WhatsappLink } from "@/features/settings/components/whatsapp-link";
 import { getWhatsapp } from "@/features/settings/server/settings";
 
-export default async function BookingsPage({ searchParams }: PageProps<"/bookings">) {
+export const metadata: Metadata = { title: "Mis turnos" };
+
+export default async function BookingsPage() {
   const profile = await requireProfile();
-  const { reserved } = await searchParams;
   const [bookings, balance, whatsapp] = await Promise.all([
     listCustomerBookings(profile.id),
     getMyBalance(),
@@ -18,9 +20,6 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
   return (
     <>
       <h1>Mis turnos</h1>
-      {reserved && (
-        <p role="status">Reservamos tu turno. Queda pendiente hasta que lo confirmemos.</p>
-      )}
       {balance !== 0 && (
         <p className="card">
           <strong>{describeMyBalance(balance)}</strong>

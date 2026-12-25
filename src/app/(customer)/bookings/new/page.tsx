@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { requireProfile } from "@/features/auth/server/session";
 import { listBirthdayDates } from "@/features/birthday-discount/server/birthday-dates";
 import { BookingForm } from "@/features/bookings/components/booking-form";
@@ -13,6 +14,8 @@ import { listServices } from "@/features/services/server/list-services";
 import { PaymentDetails } from "@/features/settings/components/payment-details";
 import { WhatsappLink } from "@/features/settings/components/whatsapp-link";
 import { getSettings } from "@/features/settings/server/settings";
+
+export const metadata: Metadata = { title: "Reservar un turno" };
 
 export default async function NewBookingPage() {
   const profile = await requireProfile();

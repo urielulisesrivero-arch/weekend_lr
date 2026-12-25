@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/features/auth/server/session";
 import { BookingsReview } from "@/features/bookings/components/bookings-review";
 import { parsePage, parseView, REVIEW_VIEWS } from "@/features/bookings/domain/review";
 import { listBookingsToReview } from "@/features/bookings/server/list-bookings-to-review";
 import { shopToday } from "@/features/schedule/domain/closed-date";
+
+export const metadata: Metadata = { title: "Turnos" };
 
 export default async function AdminBookingsPage({ searchParams }: PageProps<"/admin/bookings">) {
   await requireAdmin();

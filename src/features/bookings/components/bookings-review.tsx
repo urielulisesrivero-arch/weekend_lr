@@ -6,6 +6,7 @@ import { describeBalance } from "@/features/payments/domain/balance";
 import { formatDate } from "@/features/schedule/domain/closed-date";
 import { formatDay } from "@/features/schedule/domain/opening-day";
 import { formatPesos } from "@/features/services/domain/price";
+import { ResultMessage } from "@/shared/components/result-message";
 import { isActive, isPaymentInFavor } from "../domain/booking";
 import { REVIEW_STATUS_LABELS, reviewOptions } from "../domain/review";
 import { reviewBooking } from "../server/actions";
@@ -23,15 +24,7 @@ export function BookingsReview({
   const [state, action, pending] = useActionState(reviewBooking, {});
   return (
     <>
-      {state.message && (
-        // Stays in view, because the booking may be far down the list.
-        <p
-          role={state.success ? "status" : "alert"}
-          style={{ position: "sticky", top: 0, zIndex: 1 }}
-        >
-          {state.message}
-        </p>
-      )}
+      <ResultMessage state={state} />
       {bookings.length === 0 && <p>No hay turnos en esta lista.</p>}
       <ul>
         {bookings.map((booking) => {
