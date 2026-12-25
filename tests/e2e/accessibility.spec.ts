@@ -4,6 +4,13 @@ import { createAccount, loginAsAdmin } from "./accounts";
 
 for (const path of ["/", "/login", "/register", "/unsubscribe"]) {
   test(`${path} has no detectable accessibility problems`, async ({ page }) => {
+    // The map belongs to Google, so the tests check only the page around it.
+    await page.route("https://www.google.com/**", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: '<html lang="es"><title>Mapa</title></html>',
+      }),
+    );
     await page.goto(path);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
