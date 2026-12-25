@@ -11,9 +11,10 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Reserva tu turno en la barbería y suma puntos.",
     lang: "es",
     display: "standalone",
-    // The colors of the icon, for the screen that shows while the app opens.
+    // The color of the icon, for the screen that shows while the app opens.
     background_color: "#f5f4f2",
-    theme_color: "#141414",
+    // The header in light mode. Each page then gives the color of the chosen mode.
+    theme_color: "#ffffff",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },

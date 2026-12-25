@@ -25,10 +25,7 @@ export function PhoneConfirmedForm(props: Props) {
   const [phoneError, setPhoneError] = useState<string>();
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    if (confirmed.current) {
-      confirmed.current = false;
-      return;
-    }
+    if (confirmed.current) return;
     event.preventDefault();
     const phone = parsePhone(String(new FormData(event.currentTarget).get("phone") ?? ""));
     if (!phone) {
@@ -45,6 +42,8 @@ export function PhoneConfirmedForm(props: Props) {
     dialog.current?.close();
     confirmed.current = true;
     form.current?.requestSubmit();
+    // The next time asks again, even if this one was not sent.
+    confirmed.current = false;
   }
 
   return (

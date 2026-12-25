@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { createAccount, loginAsCustomer } from "./accounts";
 
-const NOTICE = "No tienes conexión. Lo que envíes ahora no se va a guardar.";
+const NOTICE = "No tienes conexión. Podrás enviar tus cambios cuando vuelva.";
 
 /** Waits until the page that opens without a connection is on the device. */
 const offlinePageReady = (page: Page) =>
@@ -24,6 +24,9 @@ test("the site can be installed, with the name and icons of the shop", async ({ 
   const link = await page.locator('link[rel="manifest"]').getAttribute("href");
   const manifest = await (await page.request.get(link!)).json();
   expect(manifest).toMatchObject({ name: "Weekend Clothing and Barber", short_name: "Weekend" });
+  // Both give the bar of the app the color of the header.
+  const bar = page.locator('meta[name="theme-color"]').first();
+  await expect(bar).toHaveAttribute("content", manifest.theme_color);
   const apple = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
   const icons = [...manifest.icons, { src: apple, sizes: "180x180" }];
   for (const { src, sizes } of icons) {
@@ -58,17 +61,49 @@ test("without a connection, a page explains it and comes back on its own", async
   await expect(page.getByText(NOTICE)).toBeHidden();
 });
 
-test("sending a form without a connection explains the problem", async ({ page, context }) => {
+test("a form without a connection is not sent, and keeps what the person wrote", async ({
+  page,
+  context,
+}) => {
   await loginAsCustomer(page, await createAccount());
   await page.goto("/profile");
   await offlinePageReady(page);
+  const name = page.getByLabel("Nombre y apellido completos");
+  const save = page.getByRole("button", { name: "Guardar cambios" });
+  const phoneCheck = page.getByRole("dialog", { name: "¿Este es tu número?" });
+  await name.fill("Ana Sin Conexión");
+  await save.click();
+  await expect(phoneCheck).toBeVisible();
   await context.setOffline(true);
-  await page.getByRole("button", { name: "Quiero recibir novedades y promociones" }).click();
-  await expect(page.getByRole("heading", { name: "Algo salió mal" })).toBeVisible();
   await expect(page.getByText(NOTICE)).toBeVisible();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  let warning = "";
+  page.once("dialog", (dialog) => {
+    warning = dialog.message();
+    return dialog.accept();
+  });
+  await phoneCheck.getByRole("button", { name: "Sí, es correcto" }).click();
+  expect(warning).toContain("no se envió");
+  await expect(name).toHaveValue("Ana Sin Conexión");
 
   await context.setOffline(false);
+  await expect(page.getByText(NOTICE)).toBeHidden();
+  await save.click();
+  await phoneCheck.getByRole("button", { name: "Sí, es correcto" }).click();
+  await expect(page.getByText("Guardamos tus datos.")).toBeVisible();
+  await page.reload();
+  await expect(name).toHaveValue("Ana Sin Conexión");
+});
+
+test("an error while sending a form explains what to do", async ({ page }) => {
+  await loginAsCustomer(page, await createAccount());
+  await page.goto("/profile");
+  // The device believes that it has a connection, but the site does not answer.
+  await page.route("**/profile", (route) => route.abort());
+  await page.getByRole("button", { name: "Quiero recibir novedades y promociones" }).click();
+  await expect(page.getByRole("heading", { name: "Algo salió mal" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.unroute("**/profile");
   await page.getByRole("button", { name: "Volver a cargar" }).click();
   await expect(page.getByText("No las recibes.")).toBeVisible();
 });
