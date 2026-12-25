@@ -21,6 +21,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     }
 
     test("signed-in pages have no detectable accessibility problems", async ({ page }) => {
+      // It goes through many pages.
+      test.slow();
       await loginAsAdmin(page, await createAccount("admin"));
       for (const path of [
         "/profile",
@@ -36,6 +38,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         "/admin/missions",
         "/admin/codes",
         "/admin/news",
+        "/admin/statistics",
       ]) {
         await page.goto(path);
         expect((await new AxeBuilder({ page }).analyze()).violations, path).toEqual([]);

@@ -1,16 +1,16 @@
 "use client";
 
-import { readTheme, THEME_COOKIE } from "@/shared/lib/theme";
-
-const YEAR = 60 * 60 * 24 * 365;
+import { startTransition } from "react";
+import { saveTheme } from "@/shared/lib/save-theme";
+import { readTheme } from "@/shared/lib/theme";
 
 function changeTheme() {
   const root = document.documentElement;
   const device = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   const theme = (readTheme(root.dataset.theme) ?? device) === "dark" ? "light" : "dark";
+  // The page changes at once. Without a connection, only the choice is not saved.
   root.dataset.theme = theme;
-  // The server reads it to send the next pages in this mode from the start.
-  document.cookie = `${THEME_COOKIE}=${theme}; path=/; max-age=${YEAR}; samesite=lax`;
+  startTransition(() => saveTheme(theme).catch(() => {}));
 }
 
 export function ThemeButton() {
