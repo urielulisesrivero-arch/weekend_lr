@@ -11,7 +11,7 @@ export function cancelWarning({
   paid_with_balance,
 }: Pick<BookingPayment, "status" | "paid_with_balance">) {
   return status === "confirmed" || paid_with_balance
-    ? "No se devuelve el dinero: el pago queda a tu favor para reservar otro día. Se quitan los puntos que sumó este turno y se devuelven los que canjeaste para él."
+    ? "No se devuelve el dinero: el pago queda a tu favor para reservar otro día. Se quitan los puntos que sumó este turno y se devuelven los que canjeaste para él. Si después no te alcanzan los puntos, se anulan los códigos que todavía no usaste."
     : "Todavía no confirmamos tu pago. Si cancelas ahora, no se devuelve el dinero ni queda a tu favor. Si ya transferiste, espera a que lo confirmemos. Se devuelven los puntos que canjeaste para este turno.";
 }
 

@@ -132,8 +132,8 @@ for (const { label, status, warning, done } of [
   },
   {
     label: "No vino",
-    status: "El cliente no vino",
-    warning: "no queda a favor",
+    status: "El cliente no vino. El pago quedó a favor del cliente.",
+    warning: "queda a favor del cliente",
     done: "Marcamos que el cliente no vino.",
   },
 ]) {

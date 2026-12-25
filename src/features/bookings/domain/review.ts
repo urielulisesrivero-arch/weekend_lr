@@ -43,13 +43,13 @@ export const REVIEW_ACTIONS: Record<ReviewStatus, Action> = {
   cancelled: {
     label: "Cancelar",
     warning:
-      "Se quitan los puntos que sumó este turno y se devuelven los canjeados para él. Si el pago ya estaba confirmado, o usó su saldo, queda a favor del cliente.",
+      "Se quitan los puntos que sumó este turno y se devuelven los canjeados para él. Si no le alcanzan los puntos, se anulan los códigos que no usó. Si el pago ya estaba confirmado, o usó su saldo, queda a favor del cliente.",
     done: "Cancelamos el turno.",
   },
   no_show: {
     label: "No vino",
     warning:
-      "Se quitan los puntos que sumó este turno y se devuelven los canjeados para él. El pago no queda a favor del cliente.",
+      "Se quitan los puntos que sumó este turno y se devuelven los canjeados para él. Si no le alcanzan los puntos, se anulan los códigos que no usó. El pago queda a favor del cliente.",
     done: "Marcamos que el cliente no vino.",
   },
 };

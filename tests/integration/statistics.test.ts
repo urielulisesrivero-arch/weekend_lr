@@ -50,15 +50,15 @@ describe("sales", () => {
     // Just outside the period.
     await addBooking("2026-02-28", 9_000_000);
     await addBooking("2026-04-01", 9_000_000);
-    // Sunday, with a missed booking.
+    // Sunday.
     await addBooking("2026-03-01", 1_000_000);
-    await addBooking("2026-03-01", 500_000, "no_show");
+    await addBooking("2026-03-01", 500_000);
     // Two Thursdays. The first one has fewer bookings, but sold more.
     await addBooking("2026-03-05", 1_700_000);
     await addBooking("2026-03-12", 700_000);
     await addBooking("2026-03-12", 700_000);
     await addBooking("2026-03-31", 100_000);
-    for (const status of ["pending", "rejected", "cancelled"]) {
+    for (const status of ["pending", "rejected", "cancelled", "no_show"]) {
       await addBooking("2026-03-12", 9_000_000, status);
     }
 

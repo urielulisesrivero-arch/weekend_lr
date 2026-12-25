@@ -70,10 +70,11 @@ async function redeem(points: number, user = customer) {
     "insert into public.rewards (points, discount_percent) values ($1, 50) returning id",
     [points],
   );
-  const [row] = await db.as<{ code: string }>(user, "select public.redeem_reward($1, $2, 50) code", [
-    reward!.id,
-    points,
-  ]);
+  const [row] = await db.as<{ code: string }>(
+    user,
+    "select public.redeem_reward($1, $2, 50) code",
+    [reward!.id, points],
+  );
   return row!.code;
 }
 
@@ -175,6 +176,45 @@ describe("reviewing a booking", () => {
     await setStatus(next, status);
     expect(await balance()).toBe(100);
     expect(await redemption(code)).toBe("refunded");
+  });
+
+  it.each(["no_show", "cancelled"])(
+    "annuls an unused code when its points are taken back on %s",
+    async (status) => {
+      const id = await earnPoints();
+      await setStatus(await book({ date: inDays(3) }), "confirmed");
+      const code = await redeem(150);
+      await setStatus(id, status);
+      expect(await redemption(code)).toBe("refunded");
+      expect(await balance()).toBe(100);
+    },
+  );
+
+  it("annuls only the latest codes that the points no longer cover", async () => {
+    const id = await earnPoints();
+    await setStatus(await book({ date: inDays(3) }), "confirmed");
+    const codes = [await redeem(60), await redeem(50), await redeem(70)];
+    await setStatus(id, "cancelled");
+    expect(await Promise.all(codes.map(redemption))).toEqual(["active", "refunded", "refunded"]);
+    expect(await balance()).toBe(40);
+  });
+
+  it("keeps a code that the remaining points still cover", async () => {
+    const id = await earnPoints();
+    await setStatus(await book({ date: inDays(3) }), "confirmed");
+    const code = await redeem(100);
+    await setStatus(id, "cancelled");
+    expect(await redemption(code)).toBe("active");
+    expect(await balance()).toBe(0);
+  });
+
+  it("keeps a code already used for another booking, and the points are owed", async () => {
+    const id = await earnPoints();
+    const code = await redeem(100);
+    await book({ date: inDays(3), code, price: 500000 });
+    await setStatus(id, "cancelled");
+    expect(await redemption(code)).toBe("used");
+    expect(await balance()).toBe(-100);
   });
 
   it("returns redeemed points when the transfer is rejected", async () => {

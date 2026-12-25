@@ -35,7 +35,8 @@ it.each([
   ["cancelled", false, true, true],
   ["rejected", false, true, true],
   ["rejected", false, false, false],
-  ["no_show", true, true, false],
+  ["no_show", true, true, true],
+  ["no_show", true, false, true],
   ["confirmed", true, true, false],
 ] as const)(
   "for a %s booking, confirmed %s and paid with the balance %s, the payment is in favor: %s",
