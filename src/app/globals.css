@@ -1,0 +1,561 @@
+/* The design uses black, white, grey, and a bit of beige. Plain elements already look right, so
+   most components need no classes. Red is only for errors. */
+:root {
+  color-scheme: light;
+  --ink: #141414;
+  --soft: #5b5955;
+  --line: #d9d6d0;
+  --field: #8a8780;
+  --paper: #fff;
+  --ground: #f5f4f2;
+  --beige: #e5d8c3;
+  --error: #a3201d;
+  --gutter: max(1rem, 4vw);
+  --radius: 0.5rem;
+  --width: 66rem;
+  /* Lines up full-width bands with the content. */
+  --side: max(var(--gutter), calc(50vw - var(--width) / 2));
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  margin: 0;
+  overflow-x: clip;
+  background: var(--ground);
+  color: var(--ink);
+  font:
+    1rem/1.55 var(--font),
+    system-ui,
+    sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 0.75rem;
+  font-stretch: 115%;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(1.875rem, 1.5rem + 1.8vw, 2.75rem);
+}
+h2 {
+  margin-top: 2.25rem;
+  font-size: 1.375rem;
+}
+h3 {
+  font-size: 1.125rem;
+}
+
+p {
+  max-width: 65ch;
+  margin: 0 0 1rem;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* Frame */
+.site-header {
+  background: var(--ink);
+  color: var(--paper);
+}
+.site-header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3.5rem;
+  margin-inline: var(--side);
+  font-size: 1.125rem;
+  font-stretch: 125%;
+  font-weight: 800;
+  text-decoration: none;
+}
+.site-header :focus-visible,
+.hero :focus-visible {
+  outline-color: var(--beige);
+}
+main {
+  flex: 1;
+  width: 100%;
+  max-width: calc(var(--width) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: clamp(1.5rem, 4vw, 3rem) var(--gutter) 4rem;
+}
+.narrow {
+  max-width: 28rem;
+  margin-inline: auto;
+}
+
+/* Menus */
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 1.5rem;
+}
+nav a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  border-radius: var(--radius);
+  font-weight: 600;
+  text-decoration: none;
+}
+nav a:hover {
+  background: var(--beige);
+}
+nav a[aria-current="page"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* Buttons */
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.125rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover,
+.button:hover {
+  background: #3a3937;
+}
+/* Buttons that do not send a form are secondary. */
+button[type="button"]:not(.primary),
+button.secondary {
+  background: transparent;
+  color: var(--ink);
+}
+button[type="button"]:not(.primary):hover,
+button.secondary:hover {
+  background: var(--beige);
+}
+button:disabled {
+  border-color: var(--line);
+  background: var(--line);
+  color: var(--soft);
+  cursor: not-allowed;
+}
+
+/* Forms */
+main form {
+  margin-bottom: 1.5rem;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 0 1rem;
+  align-items: end;
+  max-width: 48rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+main .actions :is(form, button) {
+  margin: 0;
+}
+form p > br,
+form div > br {
+  display: none;
+}
+label,
+legend {
+  font-weight: 600;
+}
+form p > label:first-child:not(.option),
+form div > label:first-child {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+input,
+select,
+textarea {
+  font: inherit;
+}
+input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+select,
+textarea {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+}
+textarea {
+  max-width: 40rem;
+  resize: vertical;
+}
+input[type="file"] {
+  height: auto;
+}
+input[type="checkbox"],
+input[type="radio"] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  vertical-align: -0.25rem;
+  accent-color: var(--ink);
+}
+[aria-invalid="true"] {
+  border-color: var(--error) !important;
+}
+fieldset {
+  min-width: 0;
+  max-width: 28rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  border: 0;
+}
+legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  margin: 0 0 0.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  background: var(--paper);
+  cursor: pointer;
+}
+.option:has(:checked) {
+  border-color: var(--ink);
+  background: var(--beige);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+/* Messages */
+[role="alert"]:not(:empty) {
+  color: var(--error);
+  font-weight: 600;
+}
+p[role="alert"]:not(:empty),
+p[role="status"]:not(:empty) {
+  width: fit-content;
+  margin-block: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--beige);
+}
+p[role="alert"]:not(:empty) {
+  background: #fbeceb;
+}
+
+/* Lists of things to read or change */
+ul {
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+.card,
+main li {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+main li + li {
+  margin-top: 0.75rem;
+}
+main li > :last-child,
+.card > :last-child {
+  margin-bottom: 0;
+}
+main li > h2,
+main li > h3,
+.card > h2 {
+  margin-top: 0;
+}
+main li button,
+main li form {
+  margin-top: 0.25rem;
+}
+/* Short facts, one per line. */
+main .rows {
+  padding: 0 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+main .rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0.75rem 0;
+  border: 0;
+  border-radius: 0;
+}
+main .rows li + li {
+  border-top: 1px solid var(--line);
+}
+main .rows button {
+  margin: 0;
+}
+.badge {
+  display: inline-block;
+  margin-block: 0.25rem;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.badge.pending {
+  border-color: var(--beige);
+  background: var(--beige);
+}
+.badge.confirmed {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.figure {
+  width: fit-content;
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--radius);
+  background: var(--beige);
+  font-size: clamp(1.75rem, 1.5rem + 1.5vw, 2.5rem);
+  font-stretch: 115%;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: 0 0.75rem;
+}
+dl dt {
+  grid-row: 1;
+  padding: 1rem 1.25rem 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--paper);
+  color: var(--soft);
+}
+dl dd {
+  grid-row: 2;
+  margin: 0;
+  padding: 0 1.25rem 1rem;
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--paper);
+  font-size: 1.75rem;
+}
+
+table {
+  border-collapse: collapse;
+  background: var(--paper);
+}
+caption {
+  padding-block: 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+th,
+td {
+  padding: 0.625rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+td button {
+  white-space: nowrap;
+}
+td form p {
+  margin-bottom: 0.5rem;
+}
+
+dialog {
+  width: min(30rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  border: 0;
+  border-radius: calc(var(--radius) * 1.5);
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+dialog form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+summary {
+  min-height: 2.75rem;
+  padding-block: 0.625rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Home */
+.hero {
+  position: relative;
+  margin: calc(-1 * clamp(1.5rem, 4vw, 3rem)) calc(50% - 50vw) 0;
+  padding: clamp(3rem, 9vw, 6.5rem) var(--side);
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--paper);
+}
+.hero h1 {
+  max-width: 9ch;
+  font-size: min(11.5vw, 6.5rem);
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 0.95;
+}
+.hero p {
+  max-width: 30ch;
+  font-size: 1.125rem;
+}
+.hero .button {
+  margin: 0.5rem 0.5rem 0 0;
+  border-color: var(--paper);
+}
+.hero .button:first-of-type {
+  border-color: var(--beige);
+  background: var(--beige);
+  color: var(--ink);
+}
+/* The turning stripes of a barber pole. */
+.pole {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--side);
+  width: clamp(3.5rem, 13vw, 9rem);
+  background: repeating-linear-gradient(
+    -38deg,
+    var(--paper) 0 1.75rem,
+    var(--ink) 1.75rem 3.5rem,
+    var(--beige) 3.5rem 5.25rem,
+    var(--ink) 5.25rem 7rem
+  );
+}
+.pole::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(0 0 0 / 55%), transparent 35% 60%, rgb(0 0 0 / 60%));
+  content: "";
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  gap: 0 3rem;
+}
+
+/* The admin panel has its menu on the side when there is space, and uses a wider page. */
+html:has(.panel) {
+  --width: 80rem;
+  --side: max(var(--gutter), calc(50vw - 40rem));
+}
+.panel > nav {
+  flex-wrap: nowrap;
+  margin-inline: calc(-1 * var(--gutter));
+  padding: 0.25rem var(--gutter);
+  overflow-x: auto;
+}
+@media (min-width: 60rem) {
+  .panel {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: 2rem;
+  }
+  .panel > nav {
+    position: sticky;
+    top: 1.5rem;
+    flex-direction: column;
+    align-self: start;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+}
+
+/* On a phone, the menu of the customer is at the bottom, like in an app. */
+@media (max-width: 40rem) {
+  dl {
+    grid-template-columns: 1fr;
+  }
+  dl :is(dt, dd) {
+    grid-row: auto;
+  }
+  dl dd {
+    margin-bottom: 0.75rem;
+  }
+  .tabs {
+    position: fixed;
+    z-index: 1;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+    padding: 0.25rem 0.25rem max(0.25rem, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .tabs a {
+    justify-content: center;
+    min-height: 3.25rem;
+    padding: 0.25rem;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    text-align: center;
+  }
+  main:has(.tabs) {
+    padding-bottom: 7rem;
+  }
+  /* Keeps what gets the focus above the menu. */
+  html:has(.tabs) {
+    scroll-padding-bottom: 5rem;
+  }
+}

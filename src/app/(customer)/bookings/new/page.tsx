@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { requireProfile } from "@/features/auth/server/session";
 import { listBirthdayDates } from "@/features/birthday-discount/server/birthday-dates";
 import { BookingForm } from "@/features/bookings/components/booking-form";
@@ -46,7 +45,6 @@ export default async function NewBookingPage() {
         <PaymentDetails settings={settings} />
       </BookingForm>
       <WhatsappLink number={settings.whatsapp} />
-      <Link href="/bookings">Mis turnos</Link>
     </>
   );
 }

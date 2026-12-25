@@ -20,17 +20,23 @@ export function BookingList({ bookings, today }: { bookings: CustomerBooking[]; 
           const day = formatDay(booking.booking_date);
           return (
             <li key={booking.id}>
-              {day}: {booking.services.name}, ${formatPesos(booking.price_cents)}.{" "}
-              {booking.status === "pending" && booking.paid_with_balance
-                ? "Pendiente: falta que lo confirmemos"
-                : BOOKING_STATUS_LABELS[booking.status]}
-              .{isPaymentInFavor(booking) && " El pago quedó a tu favor."}
-              {booking.birthday_year !== null &&
-                isActive(booking.status) &&
-                " Tiene el descuento de cumpleaños: muestra tu DNI físico en la barbería."}{" "}
-              {isActive(booking.status) &&
-                booking.booking_date === today &&
-                "Es hoy: para cancelarlo, escríbenos."}
+              <p>
+                <strong>{day}</strong>: {booking.services.name}, ${formatPesos(booking.price_cents)}
+                .{" "}
+                <span className={`badge ${booking.status}`}>
+                  {booking.status === "pending" && booking.paid_with_balance
+                    ? "Pendiente: falta que lo confirmemos"
+                    : BOOKING_STATUS_LABELS[booking.status]}
+                  .
+                </span>
+                {isPaymentInFavor(booking) && " El pago quedó a tu favor."}
+                {booking.birthday_year !== null &&
+                  isActive(booking.status) &&
+                  " Tiene el descuento de cumpleaños: muestra tu DNI físico en la barbería."}{" "}
+                {isActive(booking.status) &&
+                  booking.booking_date === today &&
+                  "Es hoy: para cancelarlo, escríbenos."}
+              </p>
               {canCancel(booking, today) && (
                 <ConfirmButton
                   label="Cancelar"

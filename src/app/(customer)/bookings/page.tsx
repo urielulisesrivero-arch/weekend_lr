@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { requireProfile } from "@/features/auth/server/session";
 import { BookingList } from "@/features/bookings/components/booking-list";
 import { listCustomerBookings } from "@/features/bookings/server/list-bookings";
@@ -23,13 +22,12 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
         <p role="status">Reservamos tu turno. Queda pendiente hasta que lo confirmemos.</p>
       )}
       {balance !== 0 && (
-        <p>
+        <p className="card">
           <strong>{describeMyBalance(balance)}</strong>
         </p>
       )}
       <BookingList bookings={bookings} today={shopToday()} />
       <WhatsappLink number={whatsapp} />
-      <Link href="/bookings/new">Reservar un turno</Link> <Link href="/profile">Mi perfil</Link>
     </>
   );
 }

@@ -27,7 +27,7 @@ export function BookingsReview({
         // Stays in view, because the booking may be far down the list.
         <p
           role={state.success ? "status" : "alert"}
-          style={{ position: "sticky", top: 0, background: "Canvas" }}
+          style={{ position: "sticky", top: 0, zIndex: 1 }}
         >
           {state.message}
         </p>
@@ -48,7 +48,9 @@ export function BookingsReview({
                 {booking.points}. Teléfono: {customer.phone}
               </p>
               <p>
-                {REVIEW_STATUS_LABELS[booking.status]}.
+                <span className={`badge ${booking.status}`}>
+                  {REVIEW_STATUS_LABELS[booking.status]}.
+                </span>
                 {isPaymentInFavor(booking) && " El pago quedó a favor del cliente."}
               </p>
               {booking.birthday_year !== null && (
@@ -86,16 +88,18 @@ export function BookingsReview({
                   </a>
                 </p>
               )}
-              {reviewOptions(booking, today).map((status) => (
-                <ReviewButton
-                  key={status}
-                  bookingId={booking.id}
-                  status={status}
-                  title={title}
-                  action={action}
-                  disabled={pending}
-                />
-              ))}
+              <div className="actions">
+                {reviewOptions(booking, today).map((status) => (
+                  <ReviewButton
+                    key={status}
+                    bookingId={booking.id}
+                    status={status}
+                    title={title}
+                    action={action}
+                    disabled={pending}
+                  />
+                ))}
+              </div>
             </li>
           );
         })}

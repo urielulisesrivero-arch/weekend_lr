@@ -17,15 +17,19 @@ type Props = {
 };
 
 export function HoursFields({ id, state, hours }: Props) {
-  return TIMES.map(([field, label]) => (
-    <Field
-      key={field}
-      id={`${id}-${field}`}
-      label={label}
-      name={field}
-      type="time"
-      defaultValue={state.values?.[field] ?? shortTime(hours?.[field] ?? null)}
-      errors={state.errors?.[field]}
-    />
-  ));
+  return (
+    <div className="fields">
+      {TIMES.map(([field, label]) => (
+        <Field
+          key={field}
+          id={`${id}-${field}`}
+          label={label}
+          name={field}
+          type="time"
+          defaultValue={state.values?.[field] ?? shortTime(hours?.[field] ?? null)}
+          errors={state.errors?.[field]}
+        />
+      ))}
+    </div>
+  );
 }

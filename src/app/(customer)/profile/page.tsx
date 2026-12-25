@@ -12,11 +12,13 @@ export default async function ProfilePage() {
   return (
     <>
       <h1>Mi perfil</h1>
-      {profile.role === "admin" && <Link href="/admin/users">Panel de admin</Link>}
-      <p>
-        <Link href="/bookings/new">Reservar un turno</Link> <Link href="/bookings">Mis turnos</Link>{" "}
-        <Link href="/points">Mis puntos</Link>
-      </p>
+      {profile.role === "admin" && (
+        <p>
+          <Link className="button" href="/admin/users">
+            Panel de admin
+          </Link>
+        </p>
+      )}
       <p>{profile.email}</p>
       <p>
         Fecha de nacimiento: {formatDate(profile.birth_date)}. Si está mal, escríbenos para

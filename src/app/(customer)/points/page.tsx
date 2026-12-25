@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { requireProfile } from "@/features/auth/server/session";
 import { MovementList, RedemptionList } from "@/features/points/components/points-history";
 import { RewardList } from "@/features/points/components/reward-list";
@@ -20,7 +19,7 @@ export default async function PointsPage() {
   return (
     <>
       <h1>Mis puntos</h1>
-      <p>
+      <p className="figure">
         <strong>Tienes {balance} puntos.</strong>
       </p>
       <p>
@@ -34,7 +33,6 @@ export default async function PointsPage() {
       <RedemptionList redemptions={redemptions} />
       <h2>Movimientos</h2>
       <MovementList movements={movements} />
-      <Link href="/bookings/new">Reservar un turno</Link> <Link href="/profile">Mi perfil</Link>
     </>
   );
 }

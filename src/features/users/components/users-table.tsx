@@ -39,7 +39,9 @@ export function UsersTable({ users, currentUserId }: { users: UserRow[]; current
                 </Link>
                 {user.id !== currentUserId && (
                   <form action={setUserActive.bind(null, user.id, !user.active)}>
-                    <button>{user.active ? "Dar de baja" : "Reactivar"}</button>
+                    <button className="secondary">
+                      {user.active ? "Dar de baja" : "Reactivar"}
+                    </button>
                   </form>
                 )}
               </td>

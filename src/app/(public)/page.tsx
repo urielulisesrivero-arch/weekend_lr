@@ -19,18 +19,41 @@ export default async function HomePage() {
   ]);
   return (
     <>
-      <h1>Weekend LR</h1>
-      {profile ? (
-        <>
-          <Link href="/bookings/new">Reservar un turno</Link> <Link href="/profile">Mi perfil</Link>
-        </>
-      ) : (
-        <>
-          <Link href="/login">Iniciar sesión</Link> <Link href="/register">Crear cuenta</Link>
-        </>
-      )}
-      <OpeningHours days={days} closed={closed} special={special} />
-      <WhatsappLink number={whatsapp} />
+      <div className="hero">
+        <h1>Weekend LR</h1>
+        <p>Barbería en La Rioja. Reserva tu turno y suma puntos en cada visita.</p>
+        {profile ? (
+          <>
+            <Link className="button" href="/bookings/new">
+              Reservar un turno
+            </Link>
+            <Link className="button" href="/profile">
+              Mi perfil
+            </Link>
+          </>
+        ) : (
+          <>
+            <Link className="button" href="/register">
+              Crear cuenta
+            </Link>
+            <Link className="button" href="/login">
+              Iniciar sesión
+            </Link>
+          </>
+        )}
+        <div className="pole" aria-hidden />
+      </div>
+      <div className="columns">
+        <OpeningHours days={days} closed={closed} special={special} />
+        <section aria-labelledby="place-title">
+          <h2 id="place-title">Dónde estamos</h2>
+          <p>Oncativo, esquina Paso de la Patria, La Rioja.</p>
+          <p>
+            Instagram: <a href="https://www.instagram.com/weekend_lr/">weekend_lr</a>
+          </p>
+          <WhatsappLink number={whatsapp} />
+        </section>
+      </div>
     </>
   );
 }
