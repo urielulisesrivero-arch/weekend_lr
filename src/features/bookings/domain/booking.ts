@@ -10,6 +10,21 @@ export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
   no_show: "No asististe",
 };
 
+/** The payment of the booking, without the rest of its data. */
+export type BookingPayment = {
+  status: BookingStatus;
+  /** Whether the payment was confirmed at some point, even if the booking changed later. */
+  was_confirmed: boolean;
+  /** Paid with money that the customer had in favor, so there is no receipt. */
+  paid_with_balance: boolean;
+};
+
+/** Whether the payment went to the balance of the customer. The database moves the money. */
+export function isPaymentInFavor({ status, was_confirmed, paid_with_balance }: BookingPayment) {
+  if (paid_with_balance) return status === "cancelled" || status === "rejected";
+  return status === "cancelled" && was_confirmed;
+}
+
 /** Whether the customer is still expected at the shop. */
 export function isActive(status: BookingStatus) {
   return status === "pending" || status === "confirmed";
@@ -18,21 +33,34 @@ export function isActive(status: BookingStatus) {
 /** Chosen in place of a code. It cannot be one, because codes have five characters. */
 export const BIRTHDAY = "birthday";
 
-export const bookingSchema = z.object({
-  service_id: z.guid("Elige un servicio."),
-  date: z.iso.date("Elige un día."),
-  receipt_path: z.string().min(1, "Sube el comprobante."),
-  /** The price the customer saw. The database refuses the booking if it is not the current one. */
-  price_cents: z
-    .string()
-    .regex(/^\d{1,10}$/, "Elige un servicio.")
-    .transform(Number),
-  /** A code, the birthday, or nothing. Only one fits, so discounts do not add up. */
-  discount: z.string().transform((value) => ({
-    code: value && value !== BIRTHDAY ? value : null,
-    birthday: value === BIRTHDAY,
-  })),
-});
+export const bookingSchema = z
+  .object({
+    /**
+     * The money in favor that the customer saw, to pay with it. Empty when they pay with a transfer.
+     * The database refuses the booking if it is not the current one.
+     */
+    balance_cents: z
+      .string()
+      .regex(/^\d{0,12}$/)
+      .transform((value) => (value ? Number(value) : null)),
+    service_id: z.guid("Elige un servicio."),
+    date: z.iso.date("Elige un día."),
+    receipt_path: z.string(),
+    /** The price the customer saw. The database refuses the booking if it is not the current one. */
+    price_cents: z
+      .string()
+      .regex(/^\d{1,10}$/, "Elige un servicio.")
+      .transform(Number),
+    /** A code, the birthday, or nothing. Only one fits, so discounts do not add up. */
+    discount: z.string().transform((value) => ({
+      code: value && value !== BIRTHDAY ? value : null,
+      birthday: value === BIRTHDAY,
+    })),
+  })
+  .refine((booking) => booking.balance_cents !== null || booking.receipt_path, {
+    path: ["receipt_path"],
+    message: "Sube el comprobante.",
+  });
 
 const DAY_NOT_AVAILABLE =
   "Ese día ya no está disponible. Elige otro. No hace falta volver a subir el comprobante.";
@@ -47,6 +75,8 @@ const MESSAGES: Record<string, string> = {
     "Ese código de descuento ya no se puede usar. Si ya transferiste, escríbenos antes de reservar o volver a transferir.",
   birthday_not_available:
     "El descuento de cumpleaños no está disponible para ese día, o ya lo usaste. Si ya transferiste, escríbenos antes de reservar o volver a transferir.",
+  balance_not_available: "Ya no tienes plata a favor. Transfiere el total y sube el comprobante.",
+  balance_changed: "Tu plata a favor cambió. Revisa cuánto te queda y vuelve a reservar.",
   receipt_required: "No encontramos el comprobante. Vuelve a subirlo.",
 };
 

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BirthDateForm } from "./birth-date-form";
 import { setUserActive } from "../server/actions";
 import type { UserRow } from "../server/list-users";
@@ -30,6 +31,12 @@ export function UsersTable({ users, currentUserId }: { users: UserRow[]; current
               <td>{user.role === "admin" ? "Admin" : "Usuario"}</td>
               <td>{user.active ? "Activo" : "De baja"}</td>
               <td>
+                <Link
+                  href={`/admin/users/${user.id}`}
+                  aria-label={`Saldo y notas de ${user.email}`}
+                >
+                  Saldo y notas
+                </Link>
                 {user.id !== currentUserId && (
                   <form action={setUserActive.bind(null, user.id, !user.active)}>
                     <button>{user.active ? "Dar de baja" : "Reactivar"}</button>
