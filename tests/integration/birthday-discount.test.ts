@@ -1,5 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { birthdayYear } from "@/features/birthday-discount/domain/birthday";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDatabase, type TestDatabase } from "./database";
 
 const PRICE = 1_500_000;
@@ -54,6 +53,14 @@ async function book({
 
 const setStatus = (id: string, status: string) =>
   db.as(admin, "select public.set_booking_status($1, $2)", [id, status]);
+
+async function birthdayYear(birth: string, date: string) {
+  const [row] = await db.query<{ year: number | null }>(
+    "select private.birthday_year($1::date, $2::date) as year",
+    [birth, date],
+  );
+  return row!.year;
+}
 
 describe("birthday discount", () => {
   it("takes half of the price and gives no points, even on a Thursday", async () => {
@@ -135,17 +142,130 @@ describe("birthday discount", () => {
     ).rejects.toThrow(/receipt_path/);
   });
 
-  it("covers the same days as the page", async () => {
-    const births = ["2000-02-28", "2000-02-29", "1999-03-01", "1990-04-29", "1990-12-30"];
-    births.push("1990-12-31", "1990-01-01");
-    const rows = await db.query<{ birth: string; date: string; year: number | null }>(
-      `select birth, date::date::text date, private.birthday_year(birth::date, date::date) as year
-       from unnest($1::text[]) birth,
-         generate_series('2026-12-01'::timestamp, '2029-01-10', '1 day') date`,
-      [births],
+  it.each([
+    ["1990-05-27", "2027-05-26", null],
+    ["1990-05-27", "2027-05-27", 2027],
+    ["1990-05-27", "2027-05-29", 2027],
+    ["1990-05-27", "2027-05-30", null],
+    // Into the next month.
+    ["1990-04-29", "2027-05-01", 2027],
+    ["1990-04-29", "2027-05-02", null],
+    // Into the next year: the discount still belongs to the birthday in December.
+    ["1990-12-30", "2026-12-30", 2026],
+    ["1990-12-30", "2027-01-01", 2026],
+    ["1990-12-30", "2027-01-02", null],
+    ["1990-12-31", "2027-01-02", 2026],
+    ["1990-01-01", "2026-12-31", null],
+    ["1990-01-01", "2027-01-01", 2027],
+    // Born on February 29, in a leap year and in another year.
+    ["2000-02-29", "2028-02-28", null],
+    ["2000-02-29", "2028-02-29", 2028],
+    ["2000-02-29", "2028-03-02", 2028],
+    ["2000-02-29", "2028-03-03", null],
+    ["2000-02-29", "2027-02-27", null],
+    ["2000-02-29", "2027-02-28", 2027],
+    ["2000-02-29", "2027-03-02", 2027],
+    ["2000-02-29", "2027-03-03", null],
+    // Born on February 28, before a leap day.
+    ["1990-02-28", "2028-03-01", 2028],
+    ["1990-02-28", "2028-03-02", null],
+  ])("for a birthday on %s, %s belongs to %s", async (birth, date, year) => {
+    expect(await birthdayYear(birth, date)).toBe(year);
+  });
+});
+
+describe("birthday discount with closed days", () => {
+  // In 2027, June 11 is a Friday.
+  const FRIDAY = "1990-06-11";
+
+  beforeEach(() => db.query("update public.opening_days set open = weekday not in (0, 1)"));
+  afterEach(async () => {
+    await db.query("update public.opening_days set open = true");
+    await db.query("delete from public.closed_dates");
+    await db.query("delete from public.special_dates");
+  });
+
+  /** The days of June 2027 with the discount. */
+  const daysFor = async (birth: string) => {
+    const rows = await db.query<{ day: number }>(
+      `select extract(day from date)::integer as day
+       from generate_series('2027-06-01'::timestamp, '2027-06-30', '1 day') date
+       where private.birthday_year($1::date, date::date) is not null order by date`,
+      [birth],
     );
-    expect(rows.length).toBeGreaterThan(5000);
-    const different = rows.filter(({ birth, date, year }) => birthdayYear(birth, date) !== year);
-    expect(different).toEqual([]);
+    return rows.map((row) => row.day);
+  };
+
+  it("counts three open days: Friday, Saturday and Tuesday", async () => {
+    expect(await daysFor(FRIDAY)).toEqual([11, 12, 15]);
+  });
+
+  it("starts on the first open day when the birthday is on a closed one", async () => {
+    expect(await daysFor("1990-06-13")).toEqual([15, 16, 17]);
+  });
+
+  it("skips closed dates and counts the special ones", async () => {
+    await db.query(
+      "insert into public.closed_dates (closed_on, reason) values ('2027-06-12', 'Feriado')",
+    );
+    expect(await daysFor(FRIDAY)).toEqual([11, 15, 16]);
+    await db.query(
+      `insert into public.special_dates (special_on, first_opens, first_closes)
+       values ('2027-06-13', '10:00', '13:00')`,
+    );
+    expect(await daysFor(FRIDAY)).toEqual([11, 13, 15]);
+  });
+
+  it("is not lost when a long closure covers the birthday", async () => {
+    await db.query(
+      `insert into public.closed_dates (closed_on, reason)
+       select date::date, 'Vacaciones' from generate_series('2027-06-08'::timestamp, '2027-06-20', '1 day') date`,
+    );
+    expect(await daysFor(FRIDAY)).toEqual([22, 23, 24]);
+  });
+});
+
+describe("the birthday dates offered to the customer", () => {
+  const offered = async () => {
+    const rows = await db.as<{ date: string }>(
+      customer,
+      "select date::text from public.list_birthday_dates() date",
+    );
+    return rows.map((row) => row.date);
+  };
+  let today: string;
+
+  beforeEach(async () => {
+    const [row] = await db.query<{ today: string }>(
+      "select private.shop_now()::date::text as today",
+    );
+    today = row!.today;
+    await db.query("update public.profiles set birth_date = $1 where id = $2", [
+      `2000${addDays(today, 4).slice(4)}`,
+      customer,
+    ]);
+  });
+
+  it("are the three days, until the discount is used", async () => {
+    const dates = [4, 5, 6].map((days) => addDays(today, days));
+    expect(await offered()).toEqual(dates);
+    const id = await book({ date: dates[2] });
+    expect(await offered()).toEqual([]);
+    await setStatus(id, "cancelled");
+    expect(await offered()).toEqual(dates);
+  });
+
+  it("do not include past days", async () => {
+    await db.query("update public.profiles set birth_date = $1 where id = $2", [
+      `2000${addDays(today, -1).slice(4)}`,
+      customer,
+    ]);
+    expect(await offered()).toEqual([today, addDays(today, 1)]);
+  });
+
+  it("are not available to visitors", async () => {
+    await expect(db.as(null, "select public.list_birthday_dates()")).rejects.toThrow(
+      /permission denied/,
+    );
   });
 });
