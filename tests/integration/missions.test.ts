@@ -22,7 +22,7 @@ beforeEach(async () => {
 });
 afterAll(() => db.close());
 
-async function addMission(goal: number, points: number, period: string, user = admin) {
+async function addMission(goal: number | null, points: number, period: string, user = admin) {
   const [row] = await db.as<{ id: string }>(
     user,
     `insert into public.missions (name, goal, points, period)
@@ -67,7 +67,7 @@ async function balance() {
 const myMissions = () =>
   db.as(
     customer,
-    "select goal, points, period, progress, completed from public.list_my_missions()",
+    "select goal, points, period, progress, completed, requested from public.list_my_missions()",
   );
 const today = async () =>
   (await db.query<{ day: string }>("select private.shop_now()::date::text as day"))[0]!.day;
@@ -97,7 +97,7 @@ describe("missions", () => {
     await confirm("2031-06-15");
     expect(await balance()).toBe(50);
     expect(await myMissions()).toEqual([
-      { goal: 1, points: 50, period: "once", progress: 1, completed: true },
+      { goal: 1, points: 50, period: "once", progress: 1, completed: true, requested: false },
     ]);
   });
 
@@ -216,6 +216,100 @@ describe("missions", () => {
     expect(await balance()).toBe(50);
     await confirm("2030-01-17");
     expect(await balance()).toBe(100);
+  });
+});
+
+describe("missions that an admin approves", () => {
+  const request = (mission: string, user = customer) =>
+    db.as(user, "select public.request_mission($1)", [mission]);
+  const pending = async () =>
+    (
+      await db.query<{ id: string }>(
+        "select id from public.mission_requests where customer_id = $1 and status = 'pending'",
+        [customer],
+      )
+    ).map((row) => row.id);
+  const review = (id: string, approve: boolean, user = admin) =>
+    db.as(user, "select public.review_mission_request($1, $2)", [id, approve]);
+
+  it("give points once, when an admin approves", async () => {
+    const mission = await addMission(null, 100, "month");
+    await confirm(await today());
+    await request(mission);
+    await request(mission);
+    const [id, ...others] = await pending();
+    expect(others).toEqual([]);
+    expect(await balance()).toBe(0);
+    expect(await myMissions()).toMatchObject([
+      { goal: null, progress: 0, completed: false, requested: true },
+    ]);
+    await review(id!, true);
+    expect(await balance()).toBe(100);
+    expect(await myMissions()).toMatchObject([{ completed: true, requested: false }]);
+    await expect(review(id!, true)).rejects.toThrow("request_not_pending");
+    await expect(request(mission)).rejects.toThrow("mission_already_completed");
+  });
+
+  it("can be asked for again after a rejection", async () => {
+    const mission = await addMission(null, 100, "once");
+    await request(mission);
+    await review((await pending())[0]!, false);
+    expect(await balance()).toBe(0);
+    await request(mission);
+    await review((await pending())[0]!, true);
+    expect(await balance()).toBe(100);
+  });
+
+  it("give the points that the customer saw, and do not depend on bookings", async () => {
+    const mission = await addMission(null, 100, "month");
+    await request(mission);
+    await db.as(admin, "update public.missions set points = 5, active = false where id = $1", [
+      mission,
+    ]);
+    await review((await pending())[0]!, true);
+    await setStatus(await confirm(await today()), "cancelled");
+    expect(await balance()).toBe(100);
+  });
+
+  it("cannot be asked for when they are met with bookings, or not active", async () => {
+    await expect(request(await addMission(1, 50, "once"))).rejects.toThrow("mission_not_available");
+    const mission = await addMission(null, 50, "once");
+    await db.as(admin, "update public.missions set active = false where id = $1", [mission]);
+    await expect(request(mission)).rejects.toThrow("mission_not_available");
+  });
+
+  it("are approved only by admins, and each customer sees only their own requests", async () => {
+    const mission = await addMission(null, 100, "once");
+    await request(mission);
+    const id = (await pending())[0]!;
+    await expect(review(id, true, customer)).rejects.toThrow("not_allowed");
+    await expect(
+      db.as(customer, "update public.mission_requests set status = 'approved' where id = $1", [id]),
+    ).rejects.toThrow(/permission denied/);
+    const other = await db.createUser();
+    const all = "select id from public.mission_requests where id = $1";
+    expect(await db.as(customer, all, [id])).toHaveLength(1);
+    expect(await db.as(other, all, [id])).toEqual([]);
+    await expect(db.as(null, "select public.request_mission($1)", [mission])).rejects.toThrow(
+      /permission denied/,
+    );
+  });
+});
+
+describe("suggested missions", () => {
+  it("wait for an admin, and then count only new bookings", async () => {
+    const suggested = await db.query<{ id: string }>(
+      "select id from public.missions where counts_from = 'infinity' and not active order by created_at",
+    );
+    expect(suggested).toHaveLength(4);
+    expect(await myMissions()).toEqual([]);
+    const first = suggested[0]!.id;
+    await confirm("2030-01-15");
+    await db.as(admin, "update public.missions set points = 60 where id = $1", [first]);
+    await db.as(admin, "update public.missions set active = true where id = $1", [first]);
+    expect(await balance()).toBe(0);
+    await confirm("2030-01-16");
+    expect(await balance()).toBe(60);
   });
 });
 

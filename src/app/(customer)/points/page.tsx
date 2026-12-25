@@ -33,7 +33,10 @@ export default async function PointsPage() {
       {missions.length > 0 && (
         <>
           <h2>Misiones</h2>
-          <p>Suma puntos extra con los turnos que reservas y pagas. Cuenta el día del turno.</p>
+          <p>
+            Suma puntos extra al cumplirlas. En las de turnos, cuentan los que reservas y pagas,
+            según su día.
+          </p>
           <MissionList missions={missions} />
         </>
       )}

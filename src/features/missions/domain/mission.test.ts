@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { missionSchema } from "./mission";
+import { bookingMissionSchema, missionSchema, requestErrorMessage } from "./mission";
 
 const valid = { name: " Tres turnos ", goal: "3", points: "150", period: "month" };
 
-describe("missionSchema", () => {
+describe("mission schemas", () => {
   it("reads the text of the form", () => {
-    expect(missionSchema.parse(valid)).toEqual({
+    expect(bookingMissionSchema.parse(valid)).toEqual({
       name: "Tres turnos",
       goal: 3,
       points: 150,
@@ -25,7 +25,23 @@ describe("missionSchema", () => {
     ["period", "year"],
     ["period", ""],
   ])("refuses the %s %j", (field, value) => {
-    const { error } = missionSchema.safeParse({ ...valid, [field]: value });
+    const { error } = bookingMissionSchema.safeParse({ ...valid, [field]: value });
     expect(error?.issues.map((issue) => issue.path[0])).toEqual([field]);
   });
+
+  it("ignore the bookings of a mission that an admin approves", () => {
+    expect(missionSchema.parse({ ...valid, goal: "" })).toEqual({
+      name: "Tres turnos",
+      points: 150,
+      period: "month",
+    });
+  });
+});
+
+it.each([
+  ["mission_already_completed", "Ya cumpliste"],
+  ["request_not_pending", "ya se había respondido"],
+  ["anything else", "Intenta de nuevo"],
+])("explains %s", (message, text) => {
+  expect(requestErrorMessage({ message })).toContain(text);
 });

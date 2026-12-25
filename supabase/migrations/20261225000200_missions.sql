@@ -1,16 +1,21 @@
--- Missions give extra points to customers who book and pay a number of times in a period.
+-- Missions give extra points to customers who book and pay a number of times in a period, or who
+-- do something that an admin approves.
 create type public.mission_period as enum ('day', 'week', 'month', 'once');
 alter type public.point_movement_kind add value 'mission_earned';
 alter type public.point_movement_kind add value 'mission_reversed';
 
+create type public.mission_request_status as enum ('pending', 'approved', 'rejected');
+
 create table public.missions (
   id uuid primary key default gen_random_uuid(),
   name text not null check (length(trim(name)) between 1 and 80),
-  goal integer not null check (goal between 1 and 99),
+  -- Paid bookings to reach, or null when the customer asks and an admin approves.
+  goal integer check (goal between 1 and 99),
   points integer not null check (points between 1 and 99999),
   period public.mission_period not null,
   active boolean not null default true,
-  -- Only bookings made since then count, so a new mission gives nothing for the past.
+  -- Only bookings made since then count, so a new mission gives nothing for the past. Suggested
+  -- missions have infinity until an admin activates them.
   counts_from timestamptz not null default now(),
   created_at timestamptz not null default now()
 );
@@ -22,7 +27,7 @@ create table public.mission_awards (
   period_start date not null,
   -- Copied from the mission, so later changes do not alter points that were already given.
   period public.mission_period not null,
-  goal integer not null,
+  goal integer,
   points integer not null,
   counts_from timestamptz not null,
   created_at timestamptz not null default now(),
@@ -33,6 +38,25 @@ create index on public.mission_awards (customer_id);
 create unique index mission_awards_once on public.mission_awards
   (customer_id, mission_id, counts_from, period_start) where (reversed_at is null);
 
+-- What customers say they did, for the missions that an admin approves.
+create table public.mission_requests (
+  id uuid primary key default gen_random_uuid(),
+  mission_id uuid not null references public.missions (id),
+  customer_id uuid not null references public.profiles (id) on delete cascade,
+  period_start date not null,
+  -- Copied from the mission, so the customer gets the points that they saw.
+  period public.mission_period not null,
+  points integer not null,
+  counts_from timestamptz not null,
+  status public.mission_request_status not null default 'pending',
+  created_at timestamptz not null default now(),
+  reviewed_at timestamptz,
+  reviewed_by uuid references public.profiles (id) on delete set null
+);
+create index on public.mission_requests (customer_id);
+create unique index mission_requests_one_pending on public.mission_requests
+  (customer_id, mission_id, counts_from, period_start) where (status = 'pending');
+
 alter table public.point_movements
   add column mission_award_id uuid references public.mission_awards (id) on delete cascade,
   drop constraint point_movements_check,
@@ -42,11 +66,12 @@ alter table public.point_movements
 
 alter table public.missions enable row level security;
 alter table public.mission_awards enable row level security;
-revoke all on public.missions, public.mission_awards from anon, authenticated;
+alter table public.mission_requests enable row level security;
+revoke all on public.missions, public.mission_awards, public.mission_requests from anon, authenticated;
 grant select, insert (name, goal, points, period), update (name, goal, points, period, active)
   on public.missions to authenticated;
-grant select on public.mission_awards to authenticated;
-grant all on public.missions, public.mission_awards to service_role;
+grant select on public.mission_awards, public.mission_requests to authenticated;
+grant all on public.missions, public.mission_awards, public.mission_requests to service_role;
 create policy "Admins read missions" on public.missions for select to authenticated
   using ((select private.is_admin()));
 create policy "Admins add missions" on public.missions for insert to authenticated
@@ -54,6 +79,10 @@ create policy "Admins add missions" on public.missions for insert to authenticat
 create policy "Admins edit missions" on public.missions for update to authenticated
   using ((select private.is_admin())) with check ((select private.is_admin()));
 create policy "Read own awards, or all as admin" on public.mission_awards
+  for select to authenticated
+  using (customer_id = (select auth.uid()) or (select private.is_admin()));
+
+create policy "Read own requests, or all as admin" on public.mission_requests
   for select to authenticated
   using (customer_id = (select auth.uid()) or (select private.is_admin()));
 
@@ -126,17 +155,23 @@ begin
 end;
 $$;
 
--- A mission that starts to repeat in another way starts again.
+-- A mission that is met or repeats in another way starts again. A suggested one starts when an
+-- admin activates it.
 create function private.restart_mission() returns trigger
 language plpgsql set search_path = ''
 as $$
 begin
-  new.counts_from := now();
+  if old.counts_from < 'infinity' or new.active then
+    new.counts_from := now();
+  end if;
   return new;
 end;
 $$;
 create trigger restart_mission before update on public.missions
-  for each row when (old.period is distinct from new.period)
+  for each row when (
+    old.period <> new.period or (old.goal is null) <> (new.goal is null)
+    or old.counts_from = 'infinity'
+  )
   execute function private.restart_mission();
 
 -- An easier goal, or a mission that is active again, can already be complete for some customers.
@@ -173,17 +208,22 @@ from public, anon, authenticated;
 create function public.list_my_missions()
 returns table (
   id uuid, name text, goal integer, points integer, period public.mission_period,
-  progress integer, completed boolean
+  progress integer, completed boolean, requested boolean
 )
 language sql stable security definer set search_path = ''
 as $$
   select m.id, m.name, m.goal, m.points, m.period,
-    least(m.goal,
-      private.count_mission_bookings(auth.uid(), m.period, s.period_start, m.counts_from)),
+    case when m.goal is null then 0 else least(m.goal,
+      private.count_mission_bookings(auth.uid(), m.period, s.period_start, m.counts_from)) end,
     exists (
       select 1 from public.mission_awards a
       where a.mission_id = m.id and a.customer_id = auth.uid() and a.reversed_at is null
         and a.counts_from = m.counts_from and a.period_start = s.period_start
+    ),
+    exists (
+      select 1 from public.mission_requests r
+      where r.mission_id = m.id and r.customer_id = auth.uid() and r.status = 'pending'
+        and r.counts_from = m.counts_from and r.period_start = s.period_start
     )
   from public.missions m
   cross join lateral (
@@ -194,6 +234,90 @@ as $$
 $$;
 revoke execute on function public.list_my_missions() from public, anon;
 grant execute on function public.list_my_missions() to authenticated;
+
+create function public.request_mission(p_mission_id uuid) returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_mission public.missions;
+  v_period_start date;
+begin
+  if not private.is_active_user() then
+    raise exception 'not_allowed' using errcode = '42501';
+  end if;
+  select * into v_mission from public.missions
+  where id = p_mission_id and active and goal is null;
+  if not found then
+    raise exception 'mission_not_available';
+  end if;
+  v_period_start := private.mission_period_start(v_mission.period, private.shop_now()::date);
+  -- The lock stops an admin from approving another request of the customer in the meantime.
+  perform 1 from public.profiles where id = auth.uid() for no key update;
+  if exists (
+    select 1 from public.mission_awards
+    where mission_id = p_mission_id and customer_id = auth.uid() and reversed_at is null
+      and counts_from = v_mission.counts_from and period_start = v_period_start
+  ) then
+    raise exception 'mission_already_completed';
+  end if;
+  insert into public.mission_requests
+    (mission_id, customer_id, period_start, period, points, counts_from)
+  values (p_mission_id, auth.uid(), v_period_start, v_mission.period, v_mission.points,
+    v_mission.counts_from)
+  on conflict (customer_id, mission_id, counts_from, period_start) where (status = 'pending')
+    do nothing;
+end;
+$$;
+
+create function public.review_mission_request(p_request_id uuid, p_approve boolean) returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_request public.mission_requests;
+  v_award_id uuid;
+begin
+  if not private.is_admin() then
+    raise exception 'not_allowed' using errcode = '42501';
+  end if;
+  -- The same lock as a new request of the customer, and before any other.
+  perform 1 from public.profiles
+  where id = (select customer_id from public.mission_requests where id = p_request_id)
+  for no key update;
+  update public.mission_requests
+  set status = case when p_approve then 'approved' else 'rejected' end
+      ::public.mission_request_status,
+    reviewed_at = now(), reviewed_by = auth.uid()
+  where id = p_request_id and status = 'pending'
+  returning * into v_request;
+  if not found then
+    raise exception 'request_not_pending';
+  end if;
+  if not p_approve then
+    return;
+  end if;
+  insert into public.mission_awards
+    (mission_id, customer_id, period_start, period, points, counts_from)
+  values (v_request.mission_id, v_request.customer_id, v_request.period_start, v_request.period,
+    v_request.points, v_request.counts_from)
+  returning id into v_award_id;
+  insert into public.point_movements (customer_id, kind, points, mission_award_id)
+  values (v_request.customer_id, 'mission_earned', v_request.points, v_award_id);
+end;
+$$;
+revoke execute on function
+  public.request_mission(uuid), public.review_mission_request(uuid, boolean)
+from public, anon;
+grant execute on function
+  public.request_mission(uuid), public.review_mission_request(uuid, boolean)
+to authenticated;
+
+-- Suggestions for the shop. Customers see them when an admin activates them.
+insert into public.missions (name, goal, points, period, active, counts_from, created_at) values
+  ('Reserva y paga tu primer turno', 1, 50, 'once', false, 'infinity', now()),
+  ('Reserva y paga 3 turnos en el mes', 3, 75, 'month', false, 'infinity', now() + interval '1 ms'),
+  ('Llega a los 10 turnos pagados', 10, 200, 'once', false, 'infinity', now() + interval '2 ms'),
+  ('Trae a un amigo que pague su primer turno', null, 100, 'month', false, 'infinity',
+    now() + interval '3 ms');
 
 -- The same as before, and it also updates the missions.
 create or replace function private.change_booking_status(

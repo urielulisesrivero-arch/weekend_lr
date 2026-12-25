@@ -4,18 +4,19 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { readFields, type FormState } from "@/shared/lib/form-state";
 import { createClient } from "@/shared/lib/supabase/server";
-import { missionSchema } from "../domain/mission";
+import { bookingMissionSchema, missionSchema, requestErrorMessage } from "../domain/mission";
 
 // Row-level security lets only admins change missions.
 
-/** Adds a mission, or updates it when there is an id. */
+/** Adds a mission, or updates it when there is an id. An admin approves the manual ones. */
 export async function saveMission(
   id: string | null,
+  manual: boolean,
   _previous: FormState,
   formData: FormData,
 ): Promise<FormState> {
   const values = readFields(formData, ["name", "goal", "points", "period"]);
-  const parsed = missionSchema.safeParse(values);
+  const parsed = (manual ? missionSchema : bookingMissionSchema).safeParse(values);
   if (!parsed.success) {
     return { errors: z.flattenError(parsed.error).fieldErrors, values };
   }
@@ -45,4 +46,29 @@ export async function setMissionActive(id: string, active: boolean) {
     throw new Error("Could not change the mission", { cause: error });
   }
   revalidatePath("/admin/missions");
+}
+
+/** The database checks the person, and that the mission is active and not met yet. */
+export async function requestMission(_previous: FormState, id: string): Promise<FormState> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("request_mission", { p_mission_id: id });
+  revalidatePath("/points");
+  if (error) return { message: requestErrorMessage(error) };
+  return { success: true, message: "Listo. Sumas los puntos cuando el local lo confirme." };
+}
+
+/** The database checks that the person is an admin, and that nobody answered before. */
+export async function reviewMissionRequest(
+  _previous: FormState,
+  { id, approve }: { id: string; approve: boolean },
+): Promise<FormState> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("review_mission_request", {
+    p_request_id: id,
+    p_approve: approve,
+  });
+  // Also after an error, because another admin may have answered.
+  revalidatePath("/admin/missions");
+  if (error) return { message: requestErrorMessage(error) };
+  return { success: true, message: approve ? "Sumamos los puntos." : "Rechazamos el pedido." };
 }
