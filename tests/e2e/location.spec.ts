@@ -6,7 +6,7 @@ test("a visitor sees where the shop is", async ({ page }) => {
   );
   await page.goto("/");
   const location = page.getByRole("region", { name: "Dónde estamos" });
-  await expect(location).toContainText("Oncativo, esquina Paso de la Patria");
+  await expect(location).toContainText("Oncativo 2417, esquina Paso de la Patria");
   await location.scrollIntoViewIfNeeded();
   await expect(page.frameLocator('iframe[title="Mapa del local"]').locator("body")).toContainText(
     "Weekend map",
