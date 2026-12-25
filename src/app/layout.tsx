@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogoMark, SHOP_NAME } from "@/shared/components/logo";
+import { ThemeButton } from "@/shared/components/theme-button";
+import { readTheme, THEME_COOKIE } from "@/shared/lib/theme";
 import "./globals.css";
 
 // Next.js keeps a copy of the font, so visitors do not ask Google for it.
@@ -13,17 +16,31 @@ export const metadata: Metadata = {
   description: "Reserva tu turno en la barbería y suma puntos.",
 };
 
-export const viewport: Viewport = { themeColor: "#141414" };
+const chosenTheme = async () => readTheme((await cookies()).get(THEME_COOKIE)?.value);
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+/** Gives the bar of the browser the color of the header. */
+export async function generateViewport(): Promise<Viewport> {
+  const colors = { light: "#ffffff", dark: "#211f1e" };
+  const theme = await chosenTheme();
+  if (theme) return { themeColor: colors[theme] };
+  return {
+    themeColor: [
+      { media: "(prefers-color-scheme: light)", color: colors.light },
+      { media: "(prefers-color-scheme: dark)", color: colors.dark },
+    ],
+  };
+}
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es" className={archivo.variable}>
+    <html lang="es" className={archivo.variable} data-theme={await chosenTheme()}>
       <body>
         <header className="site-header">
           <Link href="/" aria-label={SHOP_NAME}>
             <LogoMark />
             Weekend
           </Link>
+          <ThemeButton />
         </header>
         <main>{children}</main>
       </body>

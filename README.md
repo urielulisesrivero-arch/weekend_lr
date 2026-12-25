@@ -77,6 +77,8 @@ News and birthday emails share the limits of the Resend plan. If news use up the
 
 `src/app/globals.css` has the colors and styles of the whole site: black, white, grey, and a bit of beige. It styles plain HTML, so a new form, list, or table already looks right. A few classes cover the rest, such as `button` for a link that looks like a button, `secondary`, `card`, `rows`, `badge`, `fields`, and `actions`.
 
+Each color has a light and a dark version there, so use the variables instead of fixed colors. The site follows the mode of the device until the person presses the button in the header, which saves their choice in the `theme` cookie.
+
 ## Folder structure
 
 ```text
