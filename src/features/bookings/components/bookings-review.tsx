@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
+import { describeBalance } from "@/features/payments/domain/balance";
 import { formatDate } from "@/features/schedule/domain/closed-date";
 import { formatDay } from "@/features/schedule/domain/opening-day";
 import { formatPesos } from "@/features/services/domain/price";
-import { isActive } from "../domain/booking";
+import { isActive, isPaymentInFavor } from "../domain/booking";
 import { REVIEW_STATUS_LABELS, reviewOptions } from "../domain/review";
 import { reviewBooking } from "../server/actions";
 import type { BookingToReview } from "../server/list-bookings-to-review";
@@ -47,9 +49,7 @@ export function BookingsReview({
               </p>
               <p>
                 {REVIEW_STATUS_LABELS[booking.status]}.
-                {booking.status === "cancelled" &&
-                  booking.was_confirmed &&
-                  " El pago quedó a favor del cliente."}
+                {isPaymentInFavor(booking) && " El pago quedó a favor del cliente."}
               </p>
               {booking.birthday_year !== null && (
                 <p>
@@ -64,15 +64,28 @@ export function BookingsReview({
                 </p>
               )}
               <p>
-                <a
-                  href={`/admin/bookings/${booking.id}/receipt`}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`Ver comprobante de ${customer.full_name} del ${day}`}
+                {booking.balance !== 0 && <>Saldo de hoy: {describeBalance(booking.balance)}. </>}
+                <Link
+                  href={`/admin/users/${customer.id}`}
+                  aria-label={`Saldo y notas de ${customer.full_name}, turno del ${day}`}
                 >
-                  Ver comprobante
-                </a>
+                  Saldo y notas
+                </Link>
               </p>
+              {booking.paid_with_balance ? (
+                <p>Pagado con su plata a favor, sin comprobante.</p>
+              ) : (
+                <p>
+                  <a
+                    href={`/admin/bookings/${booking.id}/receipt`}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`Ver comprobante de ${customer.full_name} del ${day}`}
+                  >
+                    Ver comprobante
+                  </a>
+                </p>
+              )}
               {reviewOptions(booking, today).map((status) => (
                 <ReviewButton
                   key={status}

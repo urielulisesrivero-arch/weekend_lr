@@ -22,6 +22,7 @@ test("signed-in pages have no detectable accessibility problems", async ({ page 
     "/admin/schedule",
     "/admin/settings",
     "/admin/points",
+    "/admin/codes",
   ]) {
     await page.goto(path);
     expect((await new AxeBuilder({ page }).analyze()).violations, path).toEqual([]);

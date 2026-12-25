@@ -55,3 +55,26 @@ export async function listMovements(customerId: string) {
   if (error) throw new Error("Could not load the points history", { cause: error });
   return data;
 }
+
+export type CodeDetails = Redemption & {
+  points: number;
+  customer: { full_name: string; phone: string };
+  /** The booking that used the code, or null when no booking did. */
+  booking: { booking_date: string } | null;
+};
+
+/** The code of any customer, or null. Row-level security returns it only to admins. */
+export async function getCode(code: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("redemptions")
+    .select(
+      `code, points, discount_percent, status,
+       customer:profiles!redemptions_customer_id_fkey(full_name, phone),
+       booking:bookings!redemptions_booking_id_fkey(booking_date)`,
+    )
+    .eq("code", code)
+    .maybeSingle<CodeDetails>();
+  if (error) throw new Error("Could not load the code", { cause: error });
+  return data;
+}
