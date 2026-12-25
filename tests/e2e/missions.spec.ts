@@ -1,4 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { createAccount, loginAsAdmin, loginAsCustomer, serviceClient } from "./accounts";
 
@@ -90,14 +91,18 @@ test("an admin approves a mission that a customer did", async ({ page, browser }
   await loginAsCustomer(visitor, person);
   await visitor.goto("/points");
   const mission = visitor.getByRole("listitem").filter({ hasText: name });
-  const done = visitor.getByRole("button", { name: `Ya cumplí: ${name}` });
+  const done = visitor.getByRole("button", { name: `Ya la cumplí: ${name}` });
   const request = page.getByRole("listitem").filter({ hasText: person.fullName });
+  // The other accessibility tests may find no missions, nor requests to answer.
+  await expect(done).toBeVisible();
+  expect((await new AxeBuilder({ page: visitor }).analyze()).violations).toEqual([]);
   for (const answer of ["Rechazar", "Aprobar"]) {
     await done.click();
     await expect(mission).toContainText("El local la está revisando.");
     await expect(visitor.getByText("Tienes 0 puntos.")).toBeVisible();
     await page.reload();
     await expect(request).toContainText(name);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await request.getByRole("button", { name: answer }).click();
     await expect(request).toBeHidden();
     await visitor.reload();

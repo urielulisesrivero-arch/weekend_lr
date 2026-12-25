@@ -33,7 +33,10 @@ export function MissionsEditor({ missions }: { missions: Mission[] }) {
             </p>
             <MissionForm mission={mission} manual={mission.goal === null} />
             <form action={setMissionActive.bind(null, mission.id, !mission.active)}>
-              <button aria-label={`${mission.active ? "Desactivar" : "Activar"} ${mission.name}`}>
+              <button
+                className="secondary"
+                aria-label={`${mission.active ? "Desactivar" : "Activar"} ${mission.name}`}
+              >
                 {mission.active ? "Desactivar" : "Activar"}
               </button>
             </form>
