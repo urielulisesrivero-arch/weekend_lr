@@ -1,20 +1,31 @@
 /* The design uses black, white, grey, and a bit of beige. Plain elements already look right, so
-   most components need no classes. Red is only for errors. */
+   most components need no classes. Red is only for errors. Each color has its light and its dark
+   version, so the rest of the file does not mention the modes. */
 :root {
-  color-scheme: light;
-  --ink: #141414;
-  --soft: #5b5955;
-  --line: #d9d6d0;
-  --field: #8a8780;
-  --paper: #fff;
-  --ground: #f5f4f2;
-  --beige: #e5d8c3;
-  --error: #a3201d;
+  color-scheme: light dark;
+  --ink: light-dark(#141414, #f3f1ec);
+  --ink-hover: light-dark(#3a3937, #d5d1c8);
+  --soft: light-dark(#5b5955, #b5b1a9);
+  --line: light-dark(#d9d6d0, #3d3b38);
+  --field: light-dark(#8a8780, #8a8780);
+  --paper: light-dark(#fff, #211f1e);
+  --ground: light-dark(#f5f4f2, #141414);
+  --beige: light-dark(#e5d8c3, #51473a);
+  --error: light-dark(#a3201d, #ffa8a1);
+  --error-ground: light-dark(#fbeceb, #451b19);
   --gutter: max(1rem, 4vw);
   --radius: 0.5rem;
   --width: 66rem;
   /* Lines up full-width bands with the content. */
   --side: max(var(--gutter), calc(50vw - var(--width) / 2));
+}
+
+/* The person chose a mode. Without this, the site follows the device. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 *,
@@ -82,15 +93,24 @@ a {
 
 /* Frame */
 .site-header {
-  background: var(--ink);
-  color: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--side);
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.site-header button {
+  width: 2.75rem;
+  margin-inline-end: -0.625rem;
+  padding: 0;
+  border: 0;
 }
 .site-header a {
   display: inline-flex;
   gap: 0.75rem;
   align-items: center;
   min-height: 3.5rem;
-  margin-inline: var(--side);
   font-size: 1.125rem;
   font-stretch: 125%;
   font-weight: 800;
@@ -98,10 +118,6 @@ a {
 }
 .site-header svg {
   height: 1.5rem;
-}
-.site-header :focus-visible,
-.hero :focus-visible {
-  outline-color: var(--beige);
 }
 /* Stays in view while there is no connection. */
 .offline:not(:empty) {
@@ -169,7 +185,7 @@ button,
 }
 button:hover,
 .button:hover {
-  background: #3a3937;
+  background: var(--ink-hover);
 }
 /* Buttons that do not send a form are secondary. */
 button[type="button"]:not(.primary),
@@ -310,7 +326,7 @@ p[role="status"]:not(:empty) {
   background: var(--beige);
 }
 p[role="alert"]:not(:empty) {
-  background: #fbeceb;
+  background: var(--error-ground);
 }
 
 /* Lists of things to read or change */
@@ -448,6 +464,7 @@ dialog {
   padding: 1.5rem;
   border: 0;
   border-radius: calc(var(--radius) * 1.5);
+  background: var(--paper);
   color: var(--ink);
 }
 dialog::backdrop {
@@ -469,8 +486,7 @@ summary {
 .hero {
   display: grid;
   margin: calc(-1 * clamp(1.5rem, 4vw, 3rem)) calc(50% - 50vw) 0;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--paper);
 }
 .hero-text {
   padding: clamp(2.5rem, 7vw, 5.5rem) var(--side);
@@ -489,12 +505,13 @@ summary {
 }
 .hero .button {
   margin: 0.5rem 0.5rem 0 0;
-  border-color: var(--paper);
 }
-.hero .button:first-of-type {
-  border-color: var(--beige);
-  background: var(--beige);
+.hero .button:not(:first-of-type) {
+  background: transparent;
   color: var(--ink);
+}
+.hero .button:not(:first-of-type):hover {
+  background: var(--beige);
 }
 .hero img {
   width: 100%;

@@ -58,6 +58,12 @@ test("an admin sees the sales and the redeemed points of a period", async ({ pag
   await expect(value("Puntos canjeados")).toHaveText("400");
   const ranking = page.getByRole("table", { name: "Los días con más ventas" }).getByRole("row");
   await expect(ranking).toHaveCount(3);
+  // The accessibility tests skip the bars, because they are decorative.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(ranking.nth(1).locator("[aria-hidden]")).toHaveCSS(
+    "background-color",
+    "rgb(243, 241, 236)",
+  );
   await expect(ranking.nth(1)).toContainText(`04/${month}/${year}2$27.000`);
   await expect(ranking.nth(2)).toContainText(`03/${month}/${year}1$15.000`);
   await expect(
