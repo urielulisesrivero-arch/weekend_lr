@@ -13,7 +13,7 @@ import "./globals.css";
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font" });
 
 export const metadata: Metadata = {
-  title: SHOP_NAME,
+  title: { default: SHOP_NAME, template: "%s - Weekend" },
   description: "Reserva tu turno en la barbería y suma puntos.",
   // The name below the icon on an iPhone.
   appleWebApp: { title: "Weekend" },

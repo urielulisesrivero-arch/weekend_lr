@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { requireAdmin } from "@/features/auth/server/session";
 import { RewardForm } from "@/features/points/components/reward-form";
 import { listRewards } from "@/features/points/server/points";
+
+export const metadata: Metadata = { title: "Beneficios" };
 
 export default async function AdminPointsPage() {
   await requireAdmin();

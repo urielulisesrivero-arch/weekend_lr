@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { LogoutButton } from "@/features/auth/components/logout-button";
 import { requireProfile } from "@/features/auth/server/session";
@@ -6,6 +7,8 @@ import { formatDate } from "@/features/schedule/domain/closed-date";
 import { WhatsappLink } from "@/features/settings/components/whatsapp-link";
 import { getWhatsapp } from "@/features/settings/server/settings";
 import { ContactForm } from "@/features/users/components/contact-form";
+
+export const metadata: Metadata = { title: "Mi perfil" };
 
 export default async function ProfilePage() {
   const profile = await requireProfile();

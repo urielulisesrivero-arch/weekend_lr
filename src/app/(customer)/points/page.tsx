@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { requireProfile } from "@/features/auth/server/session";
 import { MissionList } from "@/features/missions/components/mission-list";
 import { listMyMissions } from "@/features/missions/server/list-missions";
@@ -9,6 +10,8 @@ import {
   listRedemptions,
   listRewards,
 } from "@/features/points/server/points";
+
+export const metadata: Metadata = { title: "Mis puntos" };
 
 export default async function PointsPage() {
   const profile = await requireProfile();

@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { requireAdmin } from "@/features/auth/server/session";
 import { CodeActions } from "@/features/points/components/code-actions";
 import { CODE_STATUS_LABELS, parseCode } from "@/features/points/domain/code";
 import { getCode } from "@/features/points/server/points";
 import { formatDate } from "@/features/schedule/domain/closed-date";
 import { Field } from "@/shared/components/field";
+
+export const metadata: Metadata = { title: "Códigos de canje" };
 
 export default async function AdminCodesPage({ searchParams }: PageProps<"/admin/codes">) {
   await requireAdmin();

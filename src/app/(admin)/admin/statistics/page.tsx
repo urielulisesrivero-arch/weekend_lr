@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { requireAdmin } from "@/features/auth/server/session";
 import { formatDate, shopToday } from "@/features/schedule/domain/closed-date";
 import { formatDay, weekdayName } from "@/features/schedule/domain/opening-day";
@@ -6,6 +7,8 @@ import { PeriodPicker } from "@/features/statistics/components/period-picker";
 import { SalesChart } from "@/features/statistics/components/sales-chart";
 import { parsePeriod } from "@/features/statistics/domain/period";
 import { getStatistics } from "@/features/statistics/server/get-statistics";
+
+export const metadata: Metadata = { title: "Estadísticas" };
 
 export default async function StatisticsPage({ searchParams }: PageProps<"/admin/statistics">) {
   await requireAdmin();
