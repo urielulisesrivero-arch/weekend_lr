@@ -172,7 +172,9 @@ button[type="button"]:not(.primary):hover,
 button.secondary:hover {
   background: var(--beige);
 }
-button:disabled {
+button:disabled,
+button[type="button"]:not(.primary):disabled,
+button.secondary:disabled {
   border-color: var(--line);
   background: var(--line);
   color: var(--soft);
@@ -187,8 +189,16 @@ main form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
   gap: 0 1rem;
-  align-items: end;
   max-width: 48rem;
+}
+/* Labels, inputs, and errors share rows, so a long label or an error keeps the inputs in line. */
+.fields > p {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+.fields label {
+  align-self: end;
 }
 .actions {
   display: flex;
@@ -313,6 +323,10 @@ main li + li {
 main li > :last-child,
 .card > :last-child {
   margin-bottom: 0;
+}
+/* The browser centers a dialog with its margins. */
+main li > dialog:last-child {
+  margin: auto;
 }
 main li > h2,
 main li > h3,

@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { createAccount, loginAsAdmin } from "./accounts";
 
-for (const path of ["/", "/login", "/register", "/unsubscribe"]) {
+for (const path of ["/", "/login", "/register", "/unsubscribe", "/missing"]) {
   test(`${path} has no detectable accessibility problems`, async ({ page }) => {
     // The map belongs to Google, so the tests check only the page around it.
     await page.route("https://www.google.com/**", (route) =>

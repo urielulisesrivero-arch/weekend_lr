@@ -223,6 +223,11 @@ for (const { confirmed, status, warning } of [
     await row.getByRole("button", { name: "Cancelar: Corte" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText(warning);
+    // The warning is in the middle of the screen, not against an edge.
+    const box = (await dialog.boundingBox())!;
+    const { width, height } = page.viewportSize()!;
+    expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(10);
+    expect(Math.abs(box.y + box.height / 2 - height / 2)).toBeLessThan(10);
     await dialog.getByRole("button", { name: "Volver" }).click();
     await expect(row).not.toContainText("Cancelado");
 
