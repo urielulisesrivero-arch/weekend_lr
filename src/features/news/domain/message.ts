@@ -44,7 +44,7 @@ export function writeEmail({ subject, body }: Message, fullName: string, unsubsc
   const [name = ""] = fullName.trim().split(/\s+/);
   const personal = (text: string) => text.replace(/\{\s*nombre\s*\}/gi, () => name);
   const text = personal(body);
-  const reason = "Recibes este correo porque aceptaste las novedades de Weekend LR.";
+  const reason = "Recibes este correo porque aceptaste las novedades de Weekend Clothing and Barber.";
   const paragraphs = text
     .split(/\n{2,}/)
     .map((paragraph) => `<p>${escapeHtml(paragraph).replaceAll("\n", "<br>")}</p>`)
