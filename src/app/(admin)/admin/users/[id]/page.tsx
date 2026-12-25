@@ -1,0 +1,32 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireAdmin } from "@/features/auth/server/session";
+import { BalanceHistory } from "@/features/payments/components/balance-history";
+import { NoteForm } from "@/features/payments/components/note-form";
+import { describeBalance } from "@/features/payments/domain/balance";
+import { getAccount } from "@/features/payments/server/balance";
+
+export default async function CustomerAccountPage({ params }: PageProps<"/admin/users/[id]">) {
+  await requireAdmin();
+  const { id } = await params;
+  const account = await getAccount(id);
+  if (!account) notFound();
+  return (
+    <>
+      <h1>Saldo y notas de {account.full_name}</h1>
+      <p>Teléfono: {account.phone}</p>
+      <p>
+        <strong>{describeBalance(account.balance)}.</strong>
+      </p>
+      <h2>Agregar una nota</h2>
+      <p>
+        El monto se suma o se resta del saldo. El cliente ve su saldo, pero no las notas. No se
+        pueden borrar: para corregir un monto, agrega otra nota.
+      </p>
+      <NoteForm customerId={account.id} />
+      <h2>Historial</h2>
+      <BalanceHistory movements={account.movements} />
+      <Link href="/admin/users">Usuarios</Link>
+    </>
+  );
+}

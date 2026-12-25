@@ -5,27 +5,36 @@ import { redirect } from "next/navigation";
 import { readFields, type FormState } from "@/shared/lib/form-state";
 import { createClient } from "@/shared/lib/supabase/server";
 import { bookingErrorMessage, bookingSchema } from "../domain/booking";
+import { cancelErrorMessage } from "../domain/cancel";
 import { REVIEW_ACTIONS, reviewErrorMessage, type ReviewStatus } from "../domain/review";
 
-/** The database checks the person, the day, the service, the price, the discount, and the receipt. */
+/** The database checks the person, the day, the service, the price, the discount, and the payment. */
 export async function createBooking(_previous: FormState, formData: FormData): Promise<FormState> {
   const parsed = bookingSchema.safeParse(
-    readFields(formData, ["service_id", "date", "receipt_path", "price_cents", "discount"]),
+    readFields(formData, [
+      "service_id",
+      "date",
+      "receipt_path",
+      "price_cents",
+      "discount",
+      "balance_cents",
+    ]),
   );
   if (!parsed.success) return { message: parsed.error.issues[0]?.message };
 
-  const { service_id, date, receipt_path, price_cents, discount } = parsed.data;
+  const { service_id, date, receipt_path, price_cents, discount, balance_cents } = parsed.data;
   const supabase = await createClient();
   const { error } = await supabase.rpc("create_booking", {
     p_service_id: service_id,
     p_date: date,
-    p_receipt_path: receipt_path,
+    p_receipt_path: balance_cents === null ? receipt_path : null,
     p_price_cents: price_cents,
     p_redemption_code: discount.code,
     p_birthday: discount.birthday,
+    p_balance_cents: balance_cents,
   });
   if (error) {
-    // Reloads the services, days, and discounts, because one of them may have just changed.
+    // Reloads the services, days, discounts, and balance, because one of them may have just changed.
     revalidatePath("/bookings/new");
     return { message: bookingErrorMessage(error) };
   }
@@ -44,5 +53,18 @@ export async function reviewBooking(_previous: FormState, formData: FormData): P
   // Also after an error, because another admin may have changed the booking.
   revalidatePath("/admin/bookings");
   if (error) return { message: reviewErrorMessage(error) };
-  return { success: true, message: REVIEW_ACTIONS[status as ReviewStatus].done };
+  return {
+    success: true,
+    message: REVIEW_ACTIONS[status as ReviewStatus].done,
+  };
+}
+
+export async function cancelBooking(_previous: FormState, formData: FormData): Promise<FormState> {
+  const { id } = readFields(formData, ["id"]);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cancel_booking", { p_booking_id: id });
+  // Also after an error, because an admin may have changed the booking.
+  revalidatePath("/bookings");
+  if (error) return { message: cancelErrorMessage(error) };
+  return { success: true, message: "Cancelamos tu turno." };
 }
