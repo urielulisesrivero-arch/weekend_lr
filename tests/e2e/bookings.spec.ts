@@ -117,3 +117,36 @@ test("a customer can choose the same receipt again when the upload fails", async
   await file.setInputFiles(receipt);
   await expect(page.getByText("Comprobante subido")).toBeVisible();
 });
+
+test("the notice of a new booking is shown only once", async ({ page }) => {
+  await loginAsCustomer(page, await createAccount());
+  const notice = page.getByText("Reservamos tu turno.");
+  const book = async () => {
+    await page.getByRole("link", { name: "Reservar un turno" }).click();
+    await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
+    // Not today, because it could not be cancelled.
+    await page.getByLabel("Día").selectOption({ index: 3 });
+    await page.getByLabel("Comprobante").setInputFiles(receipt);
+    await page.getByRole("button", { name: "Reservar", exact: true }).click();
+    await expect(notice).toBeVisible();
+    await expect(page).toHaveURL(/\/bookings$/);
+  };
+
+  await book();
+  await page.getByRole("button", { name: /^Cancelar/ }).click();
+  await page.getByRole("button", { name: "Sí, continuar" }).click();
+  await expect(page.getByText("Cancelamos tu turno.")).toBeVisible();
+  await expect(notice).toBeHidden();
+
+  await book();
+  await page.getByRole("link", { name: "Mis puntos" }).click();
+  await expect(page.getByRole("heading", { name: "Mis puntos" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("listitem")).toHaveCount(2);
+  await expect(notice).toBeHidden();
+
+  await book();
+  await page.reload();
+  await expect(page.getByRole("listitem")).toHaveCount(3);
+  await expect(notice).toBeHidden();
+});
