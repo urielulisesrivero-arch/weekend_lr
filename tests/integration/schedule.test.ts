@@ -6,6 +6,9 @@ let admin: string;
 let customer: string;
 let receipts = 0;
 
+const SPECIAL_DATE =
+  "insert into public.special_dates (special_on, first_opens, first_closes) values ($1, $2, $3)";
+
 beforeAll(async () => {
   db = await createDatabase();
   admin = await db.createAdmin();
@@ -63,11 +66,63 @@ describe("booking on opening days", () => {
     await expect(book(date)).resolves.toHaveLength(1);
   });
 
+  it("accepts a single special date on a weekday that is closed", async () => {
+    const date = next(0);
+    await db.as(admin, SPECIAL_DATE, [date, "10:00", "13:00"]);
+    await expect(book(date)).resolves.toHaveLength(1);
+    const nextWeek = new Date(Date.parse(date) + 7 * 86_400_000).toISOString().slice(0, 10);
+    await expect(book(nextWeek)).rejects.toThrow("day_closed");
+
+    await db.as(admin, "insert into public.closed_dates values ($1, '')", [date]);
+    await expect(book(date)).rejects.toThrow("day_closed");
+    await db.as(admin, "delete from public.closed_dates where closed_on = $1", [date]);
+
+    await db.as(admin, "delete from public.special_dates where special_on = $1", [date]);
+    await expect(book(date)).rejects.toThrow("day_closed");
+  });
+
+  it("closes a special date at its own time, not at the usual one", async () => {
+    const [row] = await db.query<{ today: string; weekday: number }>(
+      "select private.shop_now()::date::text today, extract(dow from private.shop_now())::int weekday",
+    );
+    await db.as(
+      admin,
+      `update public.opening_days set open = true, first_opens = '00:00', first_closes = '24:00',
+       second_opens = null, second_closes = null where weekday = $1`,
+      [row!.weekday],
+    );
+    await db.as(admin, SPECIAL_DATE, [row!.today, "00:00", "00:00:00.001"]);
+    await expect(book(row!.today)).rejects.toThrow("day_closed");
+    await db.as(admin, "delete from public.special_dates where special_on = $1", [row!.today]);
+    await expect(book(row!.today)).resolves.toHaveLength(1);
+  });
+
+  it.each([
+    ["13:00", "10:00"],
+    ["10:00", null],
+    [null, null],
+  ])("refuses a special date from %s to %s", async (opens, closes) => {
+    await expect(db.as(admin, SPECIAL_DATE, ["2030-01-06", opens, closes])).rejects.toThrow(
+      "violates",
+    );
+  });
+
+  it("lets everyone read special dates, and only admins change them", async () => {
+    await db.as(admin, SPECIAL_DATE, ["2030-01-06", "10:00", "13:00"]);
+    expect(await db.as(null, "select * from public.special_dates")).toHaveLength(1);
+    await expect(db.as(customer, SPECIAL_DATE, ["2030-01-13", "10:00", "13:00"])).rejects.toThrow();
+    expect(
+      await db.as(customer, "delete from public.special_dates returning special_on"),
+    ).toHaveLength(0);
+    await db.as(admin, "delete from public.special_dates");
+  });
+
   it("stops taking bookings for today at closing time", async () => {
     const [row] = await db.query<{ today: string; weekday: number }>(
       "select private.shop_now()::date::text today, extract(dow from private.shop_now())::int weekday",
     );
-    const hours = "update public.opening_days set open = true, first_opens = $2, first_closes = $3, second_opens = null, second_closes = null where weekday = $1";
+    const hours =
+      "update public.opening_days set open = true, first_opens = $2, first_closes = $3, second_opens = null, second_closes = null where weekday = $1";
     await db.as(admin, hours, [row!.weekday, "00:00", "00:00:00.001"]);
     await expect(book(row!.today)).rejects.toThrow("day_closed");
     await db.as(admin, hours, [row!.weekday, "00:00", "24:00"]);
@@ -100,8 +155,8 @@ describe("changing the schedule", () => {
       db.as(customer, "insert into public.closed_dates values ('2030-01-01', '')"),
     ).rejects.toThrow(/row-level security/);
     await db.as(admin, "insert into public.closed_dates values ('2030-01-01', '')");
-    expect(
-      await db.as(customer, "delete from public.closed_dates returning closed_on"),
-    ).toEqual([]);
+    expect(await db.as(customer, "delete from public.closed_dates returning closed_on")).toEqual(
+      [],
+    );
   });
 });

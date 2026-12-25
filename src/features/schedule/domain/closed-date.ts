@@ -12,9 +12,11 @@ export function formatDate(date: string) {
   return date.split("-").reverse().join("/");
 }
 
+export const futureDate = z.iso
+  .date({ error: "Elige una fecha.", abort: true })
+  .refine((date) => date >= shopToday(), "Elige una fecha que no haya pasado.");
+
 export const closedDateSchema = z.object({
-  closed_on: z.iso
-    .date({ error: "Elige una fecha.", abort: true })
-    .refine((date) => date >= shopToday(), "Elige una fecha que no haya pasado."),
+  closed_on: futureDate,
   reason: z.string().trim().max(80, "El motivo es demasiado largo."),
 });

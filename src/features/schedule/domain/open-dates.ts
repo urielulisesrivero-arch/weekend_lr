@@ -1,5 +1,6 @@
-import { formatDate, shopToday } from "./closed-date";
-import { describeHours, weekdayName, type OpeningDay } from "./opening-day";
+import { shopToday } from "./closed-date";
+import { describeShifts, formatDay, type OpeningDay } from "./opening-day";
+import type { SpecialDate } from "./special-date";
 
 export type OpenDate = { date: string; label: string; hours: string };
 
@@ -18,6 +19,7 @@ function shopTime(now: Date) {
 export function listOpenDates(
   days: OpeningDay[],
   closedDates: string[],
+  specialDates: SpecialDate[],
   now = new Date(),
 ): OpenDate[] {
   const today = shopToday(now);
@@ -26,11 +28,12 @@ export function listOpenDates(
     const date = new Date(Date.parse(today) + index * DAY_IN_MS);
     return { date: date.toISOString().slice(0, 10), weekday: date.getUTCDay() };
   }).flatMap(({ date, weekday }) => {
-    const day = days.find((item) => item.weekday === weekday);
-    if (!day?.open || closedDates.includes(date)) return [];
-    const closes = day.second_closes ?? day.first_closes ?? "";
+    const hours =
+      specialDates.find((item) => item.special_on === date) ??
+      days.find((item) => item.weekday === weekday && item.open);
+    if (!hours || closedDates.includes(date)) return [];
+    const closes = hours.second_closes ?? hours.first_closes ?? "";
     if (date === today && closes <= time) return [];
-    const label = `${weekdayName(weekday)} ${formatDate(date)}`;
-    return [{ date, label, hours: describeHours(day) }];
+    return [{ date, label: formatDay(date), hours: describeShifts(hours) }];
   });
 }

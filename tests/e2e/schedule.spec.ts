@@ -47,3 +47,48 @@ test("an admin changes a day and closes a date, and the home page shows it", asy
   await page.goto("/");
   await expect(page.getByText(`${day}: Cerrado`)).toBeVisible();
 });
+
+test("an admin opens a single date, and customers can book it", async ({ page }, testInfo) => {
+  // The last dates that customers can book, so other tests do not choose them.
+  const daysAhead = testInfo.project.name === "phone" ? 28 : 29;
+  const date = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Argentina/Buenos_Aires",
+  }).format(Date.now() + daysAhead * 86_400_000);
+  const shown = date.split("-").reverse().join("/");
+
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.getByRole("link", { name: "Días y horarios" }).click();
+  const form = page.getByRole("form", { name: "Abrir una fecha" });
+  const save = form.getByRole("button", { name: "Abrir esta fecha" });
+  await form.getByLabel("Fecha").fill(date);
+  await form.getByLabel("Abre", { exact: true }).fill("10:05");
+  await save.click();
+  await expect(form.getByText("Escribe a qué hora cierra.")).toBeVisible();
+  await form.getByLabel("Cierra", { exact: true }).fill("12:55");
+  await save.click();
+  const remove = page.getByRole("button", { name: new RegExp(`Quitar .* ${shown}`) });
+  await expect(remove).toBeVisible();
+
+  await page.goto("/");
+  await expect(page.getByText(`${shown}: 10:05 a 12:55`)).toBeVisible();
+  await page.goto("/bookings/new");
+  await page.getByLabel("Día").selectOption(date);
+  await expect(page.getByText("10:05 a 12:55")).toBeVisible();
+
+  // A closed date wins, and the list of special dates says so.
+  await page.goto("/admin/schedule");
+  const special = page.getByRole("listitem").filter({ has: remove });
+  await expect(special).not.toContainText("(cerrada)");
+  const close = page.getByRole("form", { name: "Cerrar una fecha" });
+  await close.getByLabel("Fecha").fill(date);
+  await close.getByLabel("Motivo").fill("Feriado");
+  await close.getByRole("button").click();
+  await expect(special).toContainText("(cerrada)");
+  await page.getByRole("button", { name: `Volver a abrir el ${shown}` }).click();
+  await expect(special).not.toContainText("(cerrada)");
+
+  await remove.click();
+  await expect(remove).toBeHidden();
+  await page.goto("/");
+  await expect(page.getByText(`${shown}: 10:05 a 12:55`)).toHaveCount(0);
+});

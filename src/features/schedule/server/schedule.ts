@@ -1,6 +1,7 @@
 import { createClient } from "@/shared/lib/supabase/server";
 import { shopToday } from "../domain/closed-date";
 import { fromMonday, type OpeningDay } from "../domain/opening-day";
+import type { SpecialDate } from "../domain/special-date";
 
 export type ClosedDate = { closed_on: string; reason: string };
 
@@ -24,5 +25,18 @@ export async function listClosedDates() {
     .order("closed_on")
     .overrideTypes<ClosedDate[], { merge: false }>();
   if (error) throw new Error("Could not load the closed dates", { cause: error });
+  return data;
+}
+
+/** Today and later, soonest first. */
+export async function listSpecialDates() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("special_dates")
+    .select("special_on, first_opens, first_closes, second_opens, second_closes")
+    .gte("special_on", shopToday())
+    .order("special_on")
+    .overrideTypes<SpecialDate[], { merge: false }>();
+  if (error) throw new Error("Could not load the special dates", { cause: error });
   return data;
 }
