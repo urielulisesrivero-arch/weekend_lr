@@ -13,7 +13,10 @@ export function ServicesEditor({ services }: { services: Service[] }) {
             <p>{service.active ? "Disponible" : "No disponible"}</p>
             <ServiceForm service={service} />
             <form action={setServiceActive.bind(null, service.id, !service.active)}>
-              <button aria-label={`${service.active ? "Desactivar" : "Activar"} ${service.name}`}>
+              <button
+                className="secondary"
+                aria-label={`${service.active ? "Desactivar" : "Activar"} ${service.name}`}
+              >
                 {service.active ? "Desactivar" : "Activar"}
               </button>
             </form>

@@ -66,7 +66,7 @@ export function BookingForm(props: Props) {
         <legend>Servicio</legend>
         {services.map((item) => (
           <p key={item.id}>
-            <label>
+            <label className="option">
               <input
                 type="radio"
                 name="service_id"
@@ -133,7 +133,7 @@ export function BookingForm(props: Props) {
         </p>
       )}
       {price !== undefined && (
-        <p>
+        <p className="card">
           <strong>
             {usesBalance ? "Total" : "Total a transferir"}: ${formatPesos(price)}
           </strong>

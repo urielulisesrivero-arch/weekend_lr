@@ -10,10 +10,13 @@ export function PaymentDetails({ settings }: { settings: ShopSettings }) {
       <h2 id="payment-details-title">Datos para transferir</h2>
       {empty && <p>Todavía no cargamos los datos de pago. Escríbenos antes de transferir.</p>}
       {!empty && (
-        <ul>
+        <ul className="rows">
           {transfer_alias && (
             <li>
-              Alias: {transfer_alias} <CopyButton text={transfer_alias} label="Copiar alias" />
+              <span>Alias: {transfer_alias}</span>{" "}
+              <span>
+                <CopyButton text={transfer_alias} label="Copiar alias" />
+              </span>
             </li>
           )}
           {cvu && <li>CVU: {cvu}</li>}
@@ -23,7 +26,7 @@ export function PaymentDetails({ settings }: { settings: ShopSettings }) {
       {mercado_pago_url && (
         <p>
           {/* A new tab keeps what the customer has already filled in. */}
-          <a href={mercado_pago_url} target="_blank" rel="noreferrer">
+          <a className="button" href={mercado_pago_url} target="_blank" rel="noreferrer">
             Pagar con Mercado Pago
           </a>{" "}
           Este link solo funciona con Mercado Pago.

@@ -19,22 +19,24 @@ export function PeriodPicker({ period, today }: { period: Period; today: string 
       </nav>
       {/* The key shows the new dates after choosing another period. */}
       <form key={`${period.from}-${period.to}`} aria-label="Elegir otro período">
-        <Field
-          label="Desde"
-          name="from"
-          type="date"
-          required
-          min={FIRST_DAY}
-          defaultValue={period.from}
-        />
-        <Field
-          label="Hasta"
-          name="to"
-          type="date"
-          required
-          min={FIRST_DAY}
-          defaultValue={period.to}
-        />
+        <div className="fields">
+          <Field
+            label="Desde"
+            name="from"
+            type="date"
+            required
+            min={FIRST_DAY}
+            defaultValue={period.from}
+          />
+          <Field
+            label="Hasta"
+            name="to"
+            type="date"
+            required
+            min={FIRST_DAY}
+            defaultValue={period.to}
+          />
+        </div>
         <button>Ver período</button>
       </form>
     </>

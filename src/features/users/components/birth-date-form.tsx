@@ -21,7 +21,9 @@ export function BirthDateForm({ userId, email, birthDate }: Props) {
         defaultValue={state.values?.birthDate ?? birthDate}
         errors={state.errors?.birthDate}
       />
-      <button disabled={pending}>Corregir fecha</button>
+      <button className="secondary" disabled={pending}>
+        Corregir fecha
+      </button>
       {state.message && <p role={state.success ? "status" : "alert"}>{state.message}</p>}
     </form>
   );

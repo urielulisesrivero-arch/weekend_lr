@@ -73,6 +73,10 @@ If Resend refuses a message, for example because the daily limit is over, the pa
 
 News and birthday emails share the limits of the Resend plan. If news use up the daily limit before the birthday emails start, the greetings of that day are lost, because they are not sent later. Send long lists after 11:00, or choose a plan with a higher limit.
 
+## Design
+
+`src/app/globals.css` has the colors and styles of the whole site: black, white, grey, and a bit of beige. It styles plain HTML, so a new form, list, or table already looks right. A few classes cover the rest, such as `button` for a link that looks like a button, `secondary`, `card`, `rows`, `badge`, `fields`, and `actions`.
+
 ## Folder structure
 
 ```text

@@ -9,22 +9,28 @@ export function MissionList({ missions }: { missions: MyMission[] }) {
   const [state, request, pending] = useActionState(requestMission, {});
   return (
     <>
-      <ul>
+      <ul className="rows">
         {missions.map((mission) => (
           <li key={mission.id}>
-            <strong>{mission.name}</strong>: {mission.points} puntos.{" "}
-            {PERIOD_LABELS[mission.period]}.{" "}
+            <span>
+              <strong>{mission.name}</strong>: {mission.points} puntos.{" "}
+              {PERIOD_LABELS[mission.period]}.
+            </span>{" "}
             {mission.completed ? (
-              "¡Cumplida!"
+              <span className="badge confirmed">¡Cumplida!</span>
             ) : mission.goal !== null ? (
-              `Llevas ${mission.progress} de ${mission.goal} ${mission.goal === 1 ? "turno" : "turnos"}.`
+              <span>
+                Llevas {mission.progress} de {mission.goal}{" "}
+                {mission.goal === 1 ? "turno" : "turnos"}.
+              </span>
             ) : mission.requested ? (
-              "El local la está revisando."
+              <span className="badge pending">El local la está revisando.</span>
             ) : (
               <button
                 type="button"
+                className="primary"
                 disabled={pending}
-                aria-label={`Ya cumplí: ${mission.name}`}
+                aria-label={`Ya la cumplí: ${mission.name}`}
                 onClick={() => startTransition(() => request(mission.id))}
               >
                 Ya la cumplí

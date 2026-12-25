@@ -20,19 +20,24 @@ export function MissionRequests({ requests }: { requests: MissionRequest[] }) {
           <ul>
             {requests.map(({ id, points, created_at, mission, customer }) => (
               <li key={id}>
-                <strong>{customer.full_name}</strong> ({customer.phone}): {mission.name}, {points}{" "}
-                puntos. Avisó el {formatDate(shopToday(new Date(created_at)))}.{" "}
-                {[true, false].map((approve) => (
-                  <button
-                    key={String(approve)}
-                    type="button"
-                    disabled={pending}
-                    aria-label={`${approve ? "Aprobar" : "Rechazar"} a ${customer.full_name}: ${mission.name}`}
-                    onClick={() => startTransition(() => review({ id, approve }))}
-                  >
-                    {approve ? "Aprobar" : "Rechazar"}
-                  </button>
-                ))}
+                <p>
+                  <strong>{customer.full_name}</strong> ({customer.phone}): {mission.name}, {points}{" "}
+                  puntos. Avisó el {formatDate(shopToday(new Date(created_at)))}.
+                </p>
+                <div className="actions">
+                  {[true, false].map((approve) => (
+                    <button
+                      key={String(approve)}
+                      type="button"
+                      className={approve ? "primary" : undefined}
+                      disabled={pending}
+                      aria-label={`${approve ? "Aprobar" : "Rechazar"} a ${customer.full_name}: ${mission.name}`}
+                      onClick={() => startTransition(() => review({ id, approve }))}
+                    >
+                      {approve ? "Aprobar" : "Rechazar"}
+                    </button>
+                  ))}
+                </div>
               </li>
             ))}
           </ul>

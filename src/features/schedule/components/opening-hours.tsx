@@ -17,20 +17,20 @@ export function OpeningHours({ days, closed, special }: Props) {
   return (
     <section aria-labelledby="opening-hours-title">
       <h2 id="opening-hours-title">Horarios</h2>
-      <ul>
+      <ul className="rows">
         {days.map((day) => (
           <li key={day.weekday}>
-            {weekdayName(day.weekday)}: {describeHours(day)}
+            <strong>{weekdayName(day.weekday)}:</strong> <span>{describeHours(day)}</span>
           </li>
         ))}
       </ul>
       {open.length > 0 && (
         <>
           <p>Fechas con horario especial:</p>
-          <ul>
+          <ul className="rows">
             {open.map((date) => (
               <li key={date.special_on}>
-                {formatDay(date.special_on)}: {describeShifts(date)}
+                <strong>{formatDay(date.special_on)}:</strong> <span>{describeShifts(date)}</span>
               </li>
             ))}
           </ul>

@@ -13,33 +13,35 @@ export function ServiceForm({ service }: { service?: Service }) {
   const { errors, values } = state;
   return (
     <form action={action} aria-label={service ? `Editar ${service.name}` : "Agregar servicio"}>
-      <Field
-        id={`${id}-name`}
-        label="Nombre"
-        name="name"
-        required
-        maxLength={60}
-        defaultValue={values?.name ?? service?.name}
-        errors={errors?.name}
-      />
-      <Field
-        id={`${id}-price`}
-        label="Precio en pesos"
-        name="price"
-        inputMode="numeric"
-        required
-        defaultValue={values?.price ?? (service && formatPesos(service.price_cents))}
-        errors={errors?.price}
-      />
-      <Field
-        id={`${id}-points`}
-        label="Puntos que suma"
-        name="points"
-        inputMode="numeric"
-        required
-        defaultValue={values?.points ?? service?.points}
-        errors={errors?.points}
-      />
+      <div className="fields">
+        <Field
+          id={`${id}-name`}
+          label="Nombre"
+          name="name"
+          required
+          maxLength={60}
+          defaultValue={values?.name ?? service?.name}
+          errors={errors?.name}
+        />
+        <Field
+          id={`${id}-price`}
+          label="Precio en pesos"
+          name="price"
+          inputMode="numeric"
+          required
+          defaultValue={values?.price ?? (service && formatPesos(service.price_cents))}
+          errors={errors?.price}
+        />
+        <Field
+          id={`${id}-points`}
+          label="Puntos que suma"
+          name="points"
+          inputMode="numeric"
+          required
+          defaultValue={values?.points ?? service?.points}
+          errors={errors?.points}
+        />
+      </div>
       <button disabled={pending}>{service ? "Guardar cambios" : "Agregar servicio"}</button>
       {state.message && <p role={state.success ? "status" : "alert"}>{state.message}</p>}
     </form>
