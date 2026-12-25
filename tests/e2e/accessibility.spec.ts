@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { createAccount, loginAsAdmin } from "./accounts";
 
-for (const path of ["/", "/login", "/register"]) {
+for (const path of ["/", "/login", "/register", "/unsubscribe"]) {
   test(`${path} has no detectable accessibility problems`, async ({ page }) => {
     await page.goto(path);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
