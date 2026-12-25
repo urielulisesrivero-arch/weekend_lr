@@ -5,7 +5,7 @@ export function ShopLocation() {
   return (
     <section aria-labelledby="location">
       <h2 id="location">Dónde estamos</h2>
-      <p>Oncativo, esquina Paso de la Patria, La Rioja.</p>
+      <p>Oncativo 2417, esquina Paso de la Patria, La Rioja.</p>
       <iframe
         title="Mapa del local"
         src={`${PLACE_URL}&hl=es&output=embed`}

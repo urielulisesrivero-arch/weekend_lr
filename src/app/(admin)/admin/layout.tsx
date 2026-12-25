@@ -6,6 +6,7 @@ const LINKS = [
   { href: "/admin/bookings", label: "Turnos" },
   { href: "/admin/services", label: "Servicios" },
   { href: "/admin/points", label: "Beneficios" },
+  { href: "/admin/missions", label: "Misiones" },
   { href: "/admin/codes", label: "Códigos" },
   { href: "/admin/schedule", label: "Días y horarios" },
   { href: "/admin/users", label: "Usuarios" },

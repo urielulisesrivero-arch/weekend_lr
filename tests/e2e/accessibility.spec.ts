@@ -29,6 +29,7 @@ test("signed-in pages have no detectable accessibility problems", async ({ page 
     "/admin/schedule",
     "/admin/settings",
     "/admin/points",
+    "/admin/missions",
     "/admin/codes",
     "/admin/news",
   ]) {
