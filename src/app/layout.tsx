@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogoMark, SHOP_NAME } from "@/shared/components/logo";
+import { OfflineNotice } from "@/shared/components/offline-notice";
 import { ThemeButton } from "@/shared/components/theme-button";
 import { readTheme, THEME_COOKIE } from "@/shared/lib/theme";
 import "./globals.css";
@@ -14,6 +15,8 @@ const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font"
 export const metadata: Metadata = {
   title: SHOP_NAME,
   description: "Reserva tu turno en la barbería y suma puntos.",
+  // The name below the icon on an iPhone.
+  appleWebApp: { title: "Weekend" },
 };
 
 const chosenTheme = async () => readTheme((await cookies()).get(THEME_COOKIE)?.value);
@@ -42,6 +45,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </Link>
           <ThemeButton />
         </header>
+        <OfflineNotice />
         <main>{children}</main>
       </body>
     </html>

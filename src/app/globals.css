@@ -119,6 +119,15 @@ a {
 .site-header svg {
   height: 1.5rem;
 }
+/* Stays in view while there is no connection. */
+.offline:not(:empty) {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  padding: 0.75rem var(--side);
+  background: var(--beige);
+  font-weight: 600;
+}
 main {
   flex: 1;
   width: 100%;

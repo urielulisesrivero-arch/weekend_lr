@@ -79,6 +79,16 @@ News and birthday emails share the limits of the Resend plan. If news use up the
 
 Each color has a light and a dark version there, so use the variables instead of fixed colors. The site follows the mode of the device until the person presses the button in the header, which saves their choice in the `theme` cookie.
 
+## Installed app
+
+People can install the site from the browser menu. On an iPhone, the option is "Add to Home Screen", in the share menu.
+
+- `src/app/manifest.ts` has the name, icons, and colors of the app.
+- `public/sw.js` shows `public/offline.html` when there is no connection. That page is the only thing it keeps on the device. Do not add other pages there, because they have personal data. After you edit `offline.html`, change the number in `sw.js`.
+- `src/shared/components/offline-notice.tsx` warns when the connection is lost. Until it comes back, no form is sent, so people keep what they wrote.
+
+The icons come from `src/app/icon.svg`. If the logo changes, export them again in `public/icons/` and `src/app/apple-icon.png`.
+
 ## Folder structure
 
 ```text
@@ -106,7 +116,7 @@ src/
     lib/                 Supabase client and utilities
     types/               Shared types
 supabase/migrations/     Database schema changes
-public/icons/            PWA icons
+public/                  Icons, service worker, and offline page of the installed app
 tests/
   integration/           Database and server tests
   e2e/                   Full user flow tests
