@@ -65,7 +65,7 @@ News and birthday emails go through [Brevo](https://www.brevo.com). Until it is 
 |---|---|
 | `BREVO_API_KEY` | The API key from Brevo, not the SMTP key |
 | `EMAIL_FROM` | The sender, such as `Weekend LR <novedades@weekendclub.com.ar>` |
-| `SITE_URL` | The address of the site, such as `https://prueba.weekendclub.com.ar` |
+| `SITE_URL` | The address of the site, such as `https://prueba.weekendclub.com.ar`. The preview of a shared link also uses it |
 | `CRON_SECRET` | A long random text. Vercel sends it when it starts the birthday emails |
 | `SUPABASE_SECRET_KEY` | The secret key of the Supabase project. Only the birthday emails use it |
 

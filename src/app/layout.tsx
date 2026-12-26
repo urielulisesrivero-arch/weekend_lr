@@ -7,16 +7,28 @@ import { LogoMark, SHOP_NAME } from "@/shared/components/logo";
 import { OfflineNotice } from "@/shared/components/offline-notice";
 import { ThemeButton } from "@/shared/components/theme-button";
 import { readTheme, THEME_COOKIE } from "@/shared/lib/theme";
+import shop from "./(public)/shop.jpg";
 import "./globals.css";
 
 // Next.js keeps a copy of the font, so visitors do not ask Google for it.
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font" });
 
 export const metadata: Metadata = {
+  // WhatsApp needs the whole address of the photo. Without this one, Vercel gives its own.
+  metadataBase: URL.parse(process.env.SITE_URL ?? ""),
   title: { default: SHOP_NAME, template: "%s - Weekend" },
   description: "Reserva tu turno en la barbería y suma puntos.",
   // The name below the icon on an iPhone.
   appleWebApp: { title: "Weekend" },
+  // What people see when someone shares a link. The title and the description are the ones above.
+  openGraph: {
+    type: "website",
+    siteName: SHOP_NAME,
+    locale: "es_AR",
+    images: { url: shop.src, width: shop.width, height: shop.height, alt: "El local por dentro" },
+  },
+  // Search engines only show the pages that allow it, like the home page.
+  robots: { index: false },
 };
 
 const chosenTheme = async () => readTheme((await cookies()).get(THEME_COOKIE)?.value);
