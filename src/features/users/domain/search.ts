@@ -7,12 +7,27 @@ export function parseSearch(value: string | string[] | undefined) {
   return typeof value === "string" ? value.trim().slice(0, SEARCH_MAX_LENGTH) : "";
 }
 
-/** The words that an account must have. Phones are stored like +5491123456789. */
+/** The words that an account must have. Numbers that go together are one phone. */
 export function searchWords(search: string) {
-  if (/^[\d\s()+.-]*\d[\d\s()+.-]*$/.test(search)) {
-    const phone = parsePhone(search);
-    // Part of a phone: only its digits, without the 0 of long distance calls.
-    return [phone?.e164 ?? search.replace(/\D/g, "").replace(/^0+(?=\d)/, "")];
+  const words: string[] = [];
+  let phone = "";
+  for (const word of [...search.split(/\s+/).filter(Boolean), ""]) {
+    if (/^[\d()+.-]+$/.test(word)) {
+      phone += word;
+      continue;
+    }
+    if (phone) words.push(phoneDigits(phone));
+    if (word) words.push(word);
+    phone = "";
   }
-  return search.split(/\s+/).filter(Boolean);
+  return words;
+}
+
+/** Phones are stored like +5491123456789, however people write them. */
+function phoneDigits(text: string) {
+  const phone = parsePhone(text);
+  if (phone) return phone.e164;
+  // Part of a phone. People leave out the mobile 9, or add the 0 and the 15 of local calls.
+  const digits = text.replace(/^\+549?(?=\d)/, "").replace(/\D/g, "");
+  return digits.replace(/^0+(?=\d)/, "").replace(/^15(?=\d)/, "") || text;
 }
