@@ -3,9 +3,11 @@
 import { useActionState } from "react";
 import { Field } from "@/shared/components/field";
 import { login } from "../server/actions";
+import { ConfirmEmailForm } from "./confirm-email-form";
 
 export function LoginForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(login, {});
+  if (state.confirmEmail) return <ConfirmEmailForm email={state.confirmEmail} next={next} />;
   return (
     <form action={action}>
       {next && <input type="hidden" name="next" value={next} />}

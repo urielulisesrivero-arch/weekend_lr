@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createAccount, loginAsCustomer, newPerson, serviceClient, type Person } from "./accounts";
+import {
+  createAccount,
+  loginAsCustomer,
+  newPerson,
+  readCode,
+  serviceClient,
+  submitCode,
+  type Person,
+} from "./accounts";
 
 const ACCEPT = "Quiero recibir novedades y promociones";
 const STOP = "Dejar de recibir novedades";
@@ -34,6 +42,7 @@ test("a customer accepts when registering and unsubscribes from the link of an e
 }) => {
   const person = newPerson();
   await register(page, person, true);
+  await submitCode(page, await readCode(person));
   await expect(page.getByText("Las recibes por correo desde el")).toBeVisible();
 
   // Another browser, without a session.
@@ -52,7 +61,9 @@ test("a customer accepts when registering and unsubscribes from the link of an e
 });
 
 test("a customer registers without accepting and changes their mind", async ({ page }) => {
-  await register(page, newPerson(), false);
+  const person = newPerson();
+  await register(page, person, false);
+  await submitCode(page, await readCode(person));
   await expect(page.getByText("No las recibes.")).toBeVisible();
   await page.getByRole("button", { name: ACCEPT }).click();
   await expect(page.getByText("Las recibes por correo desde el")).toBeVisible();

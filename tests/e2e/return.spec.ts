@@ -4,7 +4,9 @@ import {
   loginAsAdmin,
   loginAsCustomer,
   newPerson,
+  readCode,
   serviceClient,
+  submitCode,
   type Person,
 } from "./accounts";
 
@@ -44,6 +46,7 @@ test("a new customer also gets to the page that they wanted", async ({ page }) =
   await page.getByLabel("Contraseña").fill(person.password);
   await page.getByRole("button", { name: "Crear cuenta" }).click();
   await page.getByRole("button", { name: "Sí, es correcto" }).click();
+  await submitCode(page, await readCode(person));
   await expect(page.getByRole("heading", { name: "Mis puntos" })).toBeVisible();
 });
 
