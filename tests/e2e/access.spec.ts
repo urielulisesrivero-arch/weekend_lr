@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { createAccount, loginAsAdmin, loginAsCustomer, submitLogin } from "./accounts";
 
@@ -60,6 +61,20 @@ test("an admin deactivates and reactivates a customer", async ({ page, browser }
   await page.goto(`/admin/users?search=${customer.email}`);
   const row = page.getByRole("row", { name: customer.email });
   await row.getByRole("button", { name: "Dar de baja" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText(`Dar de baja: ${customer.fullName}`);
+  await expect(dialog).toContainText(customer.email);
+  await expect(dialog).not.toContainText("No se puede deshacer");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  // A tap by mistake changes nothing.
+  await dialog.getByRole("button", { name: "Volver" }).click();
+  await expect(dialog).toBeHidden();
+  await customerPage.reload();
+  await expect(customerPage.getByRole("heading", { name: "Mi perfil" })).toBeVisible();
+
+  await row.getByRole("button", { name: "Dar de baja" }).click();
+  await dialog.getByRole("button", { name: "Sí, continuar" }).click();
+  await expect(page.getByText(`Dimos de baja a ${customer.fullName}.`)).toBeVisible();
   await expect(row).toContainText("De baja");
 
   // The open session stops working, and so does a new sign-in.
@@ -72,6 +87,7 @@ test("an admin deactivates and reactivates a customer", async ({ page, browser }
   );
 
   await row.getByRole("button", { name: "Reactivar" }).click();
+  await expect(page.getByText(`Reactivamos a ${customer.fullName}.`)).toBeVisible();
   await expect(row).toContainText("Activo");
   await loginAsCustomer(customerPage, customer);
   await customerContext.close();

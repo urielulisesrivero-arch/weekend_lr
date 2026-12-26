@@ -27,6 +27,7 @@ test("an admin finds a customer and keeps the search after a change", async ({ p
   }
 
   await page.getByRole("button", { name: "Dar de baja" }).click();
+  await page.getByRole("button", { name: "Sí, continuar" }).click();
   await expect(page.getByRole("button", { name: "Reactivar" })).toBeVisible();
   await expect(page.locator(rows)).toHaveCount(1);
 
@@ -63,4 +64,21 @@ test("an admin goes through the pages of a search", async ({ page }) => {
 
   await page.getByRole("link", { name: "Anteriores" }).click();
   await expect(page.locator(rows)).toHaveCount(50);
+});
+
+test("an admin is told when an account could not be deactivated", async ({ page }) => {
+  const customer = await createAccount();
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto(`/admin/users?search=${customer.email}`);
+  await page.getByRole("button", { name: "Dar de baja" }).click();
+  // Meanwhile, the account stops existing.
+  const supabase = serviceClient();
+  const { data } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("email", customer.email)
+    .single<{ id: string }>();
+  expect((await supabase.auth.admin.deleteUser(data!.id)).error).toBeNull();
+  await page.getByRole("button", { name: "Sí, continuar" }).click();
+  await expect(page.getByText(`No pudimos dar de baja a ${customer.fullName}.`)).toBeVisible();
 });

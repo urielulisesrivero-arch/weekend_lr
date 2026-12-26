@@ -23,13 +23,15 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
     <>
       <h1>Usuarios registrados</h1>
       <UserSearch search={search} />
-      {users.length > 0 ? (
-        <UsersTable users={users} currentUserId={admin.id} />
-      ) : (
-        <p>
-          {search ? "No encontramos usuarios con esa búsqueda." : "No hay usuarios en esta página."}
-        </p>
-      )}
+      {/* The key drops the last message when the admin opens another list. */}
+      <UsersTable
+        key={`${page}-${search}`}
+        users={users}
+        currentUserId={admin.id}
+        empty={
+          search ? "No encontramos usuarios con esa búsqueda." : "No hay usuarios en esta página."
+        }
+      />
       {page > 1 && <Link href={pageLink(page - 1)}>Anteriores</Link>}{" "}
       {hasMore && <Link href={pageLink(page + 1)}>Siguientes</Link>}
     </>
