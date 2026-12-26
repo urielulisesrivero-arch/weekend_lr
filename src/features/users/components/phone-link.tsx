@@ -13,9 +13,9 @@ export function PhoneLink({ customer: { full_name, phone }, message }: Props) {
       href={whatsappUrl(phone, message)}
       target="_blank"
       rel="noreferrer"
-      aria-label={`${phone}: escribir a ${full_name} por WhatsApp`}
+      aria-label={`${phone} (WhatsApp): escribir a ${full_name}`}
     >
-      {phone}
+      {phone} (WhatsApp)
     </a>
   );
 }

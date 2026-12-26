@@ -102,7 +102,7 @@ test("an admin approves a mission that a customer did", async ({ page, browser }
     await expect(visitor.getByText("Tienes 0 puntos.")).toBeVisible();
     await page.reload();
     await expect(request).toContainText(name);
-    await expect(request.getByRole("link", { name: "por WhatsApp" })).toHaveAttribute(
+    await expect(request.getByRole("link", { name: "(WhatsApp)" })).toHaveAttribute(
       "href",
       "https://wa.me/5491123456789",
     );

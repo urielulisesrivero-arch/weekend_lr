@@ -24,8 +24,8 @@ export function MissionRequests({ requests }: { requests: MissionRequest[] }) {
             {requests.map(({ id, points, created_at, mission, customer }) => (
               <li key={id}>
                 <p>
-                  <strong>{customer.full_name}</strong> (<PhoneLink customer={customer} />
-                  ): {mission.name}, {points} puntos. Avisó el{" "}
+                  <strong>{customer.full_name}</strong>, <PhoneLink customer={customer} />:{" "}
+                  {mission.name}, {points} puntos. Avisó el{" "}
                   {formatDate(shopToday(new Date(created_at)))}.
                 </p>
                 <div className="actions">

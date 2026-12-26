@@ -133,12 +133,12 @@ test("an admin writes to a customer on WhatsApp from the panel", async ({ page }
   const customer = await createAccount();
   const booking = await createBooking(customer);
   await loginAsAdmin(page, await createAccount("admin"));
-  const phone = page.getByRole("link", { name: `escribir a ${customer.fullName} por WhatsApp` });
+  const phone = page.getByRole("link", { name: `escribir a ${customer.fullName}` });
   const chat = "https://wa.me/5491123456789";
 
   // The message names the booking.
   await page.goto("/admin/bookings");
-  await expect(phone).toHaveText("+5491123456789");
+  await expect(phone).toHaveText("+5491123456789 (WhatsApp)");
   const url = new URL((await phone.getAttribute("href"))!);
   expect(url.origin + url.pathname).toBe(chat);
   expect(url.searchParams.get("text")).toMatch(
