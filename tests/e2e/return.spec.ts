@@ -98,3 +98,19 @@ test("a deactivated account sees its notice, not a loop", async ({ page }) => {
     await expect(page.getByRole("button", { name: "Iniciar sesión" })).toBeVisible();
   }
 });
+
+test("a visitor books from the home page after signing in", async ({ page }) => {
+  await page.route("https://www.google.com/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "Weekend map" }),
+  );
+  await page.goto("/");
+  await page.getByRole("link", { name: "Reservar un turno" }).click();
+  await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible();
+  // Someone without an account keeps the page too.
+  await expect(page.getByRole("link", { name: "Crear cuenta" })).toHaveAttribute(
+    "href",
+    "/register?next=%2Fbookings%2Fnew",
+  );
+  await signIn(page, await createAccount());
+  await expect(page.getByRole("heading", { name: "Reservar un turno" })).toBeVisible();
+});

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { createAccount, loginAsAdmin } from "./accounts";
+import { createAccount, loginAsAdmin, serviceClient } from "./accounts";
 
 test("an admin adds, edits, and deactivates a service", async ({ page, isMobile }) => {
   const name = `Teñido ${randomUUID().slice(0, 8)}`;
@@ -39,4 +39,49 @@ test("an admin adds, edits, and deactivates a service", async ({ page, isMobile 
   await expect(edit.getByLabel("Precio")).toHaveValue("22.000");
   await expect(edit.getByLabel("Puntos")).toHaveValue("200");
   await expect(page.getByRole("listitem").filter({ hasText: name })).toContainText("No disponible");
+});
+
+test("visitors see the prices on the home page, and the changes of an admin", async ({
+  page,
+  browser,
+}) => {
+  await page.route("https://www.google.com/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "Weekend map" }),
+  );
+  await page.goto("/");
+  const services = page.getByRole("region", { name: "Servicios y precios" });
+  const haircut = services.getByRole("listitem").filter({ hasText: "Corte y barba" });
+  await expect(haircut).toContainText("$17.000");
+  await expect(haircut).toContainText("Suma 100 puntos");
+
+  const name = `Color ${randomUUID().slice(0, 8)}`;
+  const { error } = await serviceClient()
+    .from("services")
+    .insert({ name, price_cents: 2000000, points: 0 });
+  if (error) throw error;
+  await page.reload();
+  const added = services.getByRole("listitem").filter({ hasText: name });
+  await expect(added).toContainText("$20.000");
+  await expect(added).not.toContainText("punto");
+
+  const context = await browser.newContext();
+  const admin = await context.newPage();
+  await loginAsAdmin(admin, await createAccount("admin"));
+  await admin.goto("/admin/services");
+  const edit = admin.getByRole("form", { name: `Editar ${name}` });
+  await edit.getByLabel("Precio").fill("21.500");
+  await edit.getByLabel("Puntos").fill("1");
+  await edit.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(edit.getByRole("status")).toBeVisible();
+  await page.reload();
+  await expect(added).toContainText("$21.500");
+  await expect(added).toContainText("Suma 1 punto");
+  await expect(added).not.toContainText("puntos");
+
+  await admin.getByRole("button", { name: `Desactivar ${name}` }).click();
+  await expect(admin.getByRole("button", { name: `Activar ${name}`, exact: true })).toBeVisible();
+  await context.close();
+  await page.reload();
+  await expect(haircut).toBeVisible();
+  await expect(added).toBeHidden();
 });
