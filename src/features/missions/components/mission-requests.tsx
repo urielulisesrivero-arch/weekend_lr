@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { useActionState } from "react";
 import { formatDate, shopToday } from "@/features/schedule/domain/closed-date";
 import { PhoneLink } from "@/features/users/components/phone-link";
 import { ResultMessage } from "@/shared/components/result-message";
@@ -30,16 +30,15 @@ export function MissionRequests({ requests }: { requests: MissionRequest[] }) {
                 </p>
                 <div className="actions">
                   {[true, false].map((approve) => (
-                    <button
-                      key={String(approve)}
-                      type="button"
-                      className={approve ? "primary" : undefined}
-                      disabled={pending}
-                      aria-label={`${approve ? "Aprobar" : "Rechazar"} a ${customer.full_name}: ${mission.name}`}
-                      onClick={() => startTransition(() => review({ id, approve }))}
-                    >
-                      {approve ? "Aprobar" : "Rechazar"}
-                    </button>
+                    <form key={String(approve)} action={() => review({ id, approve })}>
+                      <button
+                        className={approve ? undefined : "secondary"}
+                        disabled={pending}
+                        aria-label={`${approve ? "Aprobar" : "Rechazar"} a ${customer.full_name}: ${mission.name}`}
+                      >
+                        {approve ? "Aprobar" : "Rechazar"}
+                      </button>
+                    </form>
                   ))}
                 </div>
               </li>

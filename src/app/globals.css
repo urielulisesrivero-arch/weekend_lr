@@ -188,17 +188,17 @@ button:hover,
   background: var(--ink-hover);
 }
 /* Buttons that do not send a form are secondary. */
-button[type="button"]:not(.primary),
+button[type="button"],
 button.secondary {
   background: transparent;
   color: var(--ink);
 }
-button[type="button"]:not(.primary):hover,
+button[type="button"]:hover,
 button.secondary:hover {
   background: var(--beige);
 }
 button:disabled,
-button[type="button"]:not(.primary):disabled,
+button[type="button"]:disabled,
 button.secondary:disabled {
   border-color: var(--line);
   background: var(--line);
@@ -385,7 +385,7 @@ main .rows li {
 main .rows li + li {
   border-top: 1px solid var(--line);
 }
-main .rows button {
+main .rows :is(form, button) {
   margin: 0;
 }
 .badge {

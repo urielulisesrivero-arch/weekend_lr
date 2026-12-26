@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { useActionState } from "react";
 import { ResultMessage } from "@/shared/components/result-message";
 import { redeemReward } from "../server/actions";
 import type { Reward } from "../server/points";
@@ -18,15 +18,14 @@ export function RewardList({ rewards, balance }: { rewards: Reward[]; balance: n
               <strong>{reward.discount_percent}%</strong> de descuento por {reward.points} puntos
             </span>{" "}
             {balance >= reward.points ? (
-              <button
-                type="button"
-                className="primary"
-                disabled={pending}
-                aria-label={`Canjear ${reward.discount_percent}% de descuento`}
-                onClick={() => startTransition(() => redeem(reward))}
-              >
-                Canjear
-              </button>
+              <form action={() => redeem(reward)}>
+                <button
+                  disabled={pending}
+                  aria-label={`Canjear ${reward.discount_percent}% de descuento`}
+                >
+                  Canjear
+                </button>
+              </form>
             ) : (
               <span>Te faltan {reward.points - balance} puntos</span>
             )}

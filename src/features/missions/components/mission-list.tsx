@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { useActionState } from "react";
 import { ResultMessage } from "@/shared/components/result-message";
 import { PERIOD_LABELS } from "../domain/mission";
 import { requestMission } from "../server/actions";
@@ -29,15 +29,11 @@ export function MissionList({ missions }: { missions: MyMission[] }) {
             ) : mission.requested ? (
               <span className="badge pending">El local la está revisando.</span>
             ) : (
-              <button
-                type="button"
-                className="primary"
-                disabled={pending}
-                aria-label={`Ya la cumplí: ${mission.name}`}
-                onClick={() => startTransition(() => request(mission.id))}
-              >
-                Ya la cumplí
-              </button>
+              <form action={() => request(mission.id)}>
+                <button disabled={pending} aria-label={`Ya la cumplí: ${mission.name}`}>
+                  Ya la cumplí
+                </button>
+              </form>
             )}
           </li>
         ))}
