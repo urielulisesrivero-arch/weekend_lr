@@ -289,6 +289,10 @@
         "confirmation": {
           "subject": "Confirma tu cuenta de Weekend",
           "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Cambia tu contraseña de Weekend",
+          "content_path": "./supabase/templates/recovery.html"
         }
       },
 
