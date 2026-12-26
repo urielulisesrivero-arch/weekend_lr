@@ -77,6 +77,31 @@ Brevo adds its own link to unsubscribe in the header of each email, which some e
 
 News and birthday emails share the limits of the Brevo plan. The free plan allows 300 emails per day and adds the Brevo logo. If news use up the daily limit before the birthday emails start, the greetings of that day are lost, because they are not sent later. Send long lists after 11:00, or choose a plan with a higher limit.
 
+### Account emails
+
+Supabase sends the email that confirms a new account. Its own service only writes to the team of the project, so each hosted project sends through [Brevo](https://www.brevo.com), like the news. The domain has to be verified there first.
+
+1. In Brevo, add `cuentas@weekendclub.com.ar` as a sender. It is not the one of the news, because whoever unsubscribes from a sender with the link of Brevo stops getting all its emails.
+2. In Brevo, in SMTP & API, SMTP, create an SMTP key. It is not the API key that Vercel uses. In Settings, Security, Authorized IPs, check that unknown addresses are not blocked for SMTP keys, because Supabase does not send from a fixed one.
+3. In Supabase, in Authentication, SMTP Settings, turn on custom SMTP. The host is `smtp-relay.brevo.com` and the port `587`. The username is the login that Brevo shows next to the key, and the password is the key. The sender is `cuentas@weekendclub.com.ar`, with the name `Weekend`.
+4. In Authentication, URL Configuration, set the Site URL to the same address as `SITE_URL`. The link of the email goes there.
+5. In Authentication, Email Templates, "Confirm signup", paste `supabase/templates/confirmation.html`. The subject is in `supabase/config.jsonc`.
+6. In Authentication, Sign In / Providers, Email, turn on "Confirm email". Do it last, because nobody can register if the emails do not arrive.
+
+The link lasts one hour by default. If it expires before it is used, registering again with the same email sends another one.
+
+Supabase starts with 30 account emails per hour, which can be changed in Authentication, Rate Limits. They also count for the daily limit of the Brevo plan, which is 300 emails on the free one. If the news use it up, nobody can confirm a new account until the next day, so choose [another plan](https://www.brevo.com/pricing/) before more than about 250 customers accept the news.
+
+### Check the emails
+
+Use an account with an email of yours that accepts the news.
+
+1. Register a new account. The email arrives in Spanish, and the account cannot sign in before opening its link. If the link does not work, check whether Brevo changed its address to count the clicks: [Supabase needs that turned off](https://supabase.com/docs/guides/auth/auth-email-templates).
+2. In "Novedades", check how many people will get the message, because it goes to all of them. Send it, and open the link to unsubscribe. The profile then shows that the account does not accept news.
+3. Accept the news again. As an admin, in "Usuarios", change the birth date of that account to today's day and month. In Vercel, open Cron Jobs in the project settings and run `/api/cron/birthday`. It greets everyone whose birthday is today, once.
+
+If an email does not arrive, look for it in the transactional logs of Brevo, and in the spam folder.
+
 ## Design
 
 `src/app/globals.css` has the colors and styles of the whole site: black, white, grey, and a bit of beige. It styles plain HTML, so a new form, list, or table already looks right. A few classes cover the rest, such as `button` for a link that looks like a button, `secondary`, `card`, `rows`, `badge`, `fields`, and `actions`.
