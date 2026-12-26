@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BirthDateForm } from "./birth-date-form";
+import { PhoneLink } from "./phone-link";
 import { setUserActive } from "../server/actions";
 import type { UserRow } from "../server/list-users";
 
@@ -23,7 +24,9 @@ export function UsersTable({ users, currentUserId }: { users: UserRow[]; current
           {users.map((user) => (
             <tr key={user.id}>
               <td>{user.full_name}</td>
-              <td>{user.phone}</td>
+              <td>
+                <PhoneLink customer={user} />
+              </td>
               <td>{user.email}</td>
               <td>
                 <BirthDateForm userId={user.id} email={user.email} birthDate={user.birth_date} />

@@ -29,6 +29,9 @@ test("an admin checks a code and uses it once", async ({ page, browser }) => {
   const result = admin.getByRole("region", { name: `Código ${code}` });
   await expect(result).toContainText(customer.fullName);
   await expect(result).toContainText("20% de descuento, por 400 puntos");
+  await expect(
+    result.getByRole("link", { name: `escribir a ${customer.fullName}` }),
+  ).toHaveAttribute("href", "https://wa.me/5491123456789");
   await expect(result).toContainText("Listo para usar.");
   expect((await new AxeBuilder({ page: admin }).analyze()).violations).toEqual([]);
 

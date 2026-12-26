@@ -1,4 +1,4 @@
-import { whatsappUrl } from "../domain/settings";
+import { whatsappUrl } from "@/features/users/domain/whatsapp";
 
 export function WhatsappLink({ number }: { number: string }) {
   if (!number) return null;

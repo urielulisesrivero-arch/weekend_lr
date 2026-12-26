@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseMercadoPagoUrl, settingsSchema, whatsappUrl } from "./settings";
+import { parseMercadoPagoUrl, settingsSchema } from "./settings";
 
 const empty = {
   transfer_alias: "",
@@ -66,8 +66,4 @@ describe("parseMercadoPagoUrl", () => {
   ])("refuses %s", (text) => {
     expect(parseMercadoPagoUrl(text)).toBeNull();
   });
-});
-
-it("links to WhatsApp with digits only", () => {
-  expect(whatsappUrl("+5491123456789")).toBe("https://wa.me/5491123456789");
 });

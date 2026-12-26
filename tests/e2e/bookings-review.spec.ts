@@ -129,6 +129,28 @@ test("an admin rejects a booking after reading the warning", async ({ page }) =>
   expect(await points(booking.customer_id)).toBe(0);
 });
 
+test("an admin writes to a customer on WhatsApp from the panel", async ({ page }) => {
+  const customer = await createAccount();
+  const booking = await createBooking(customer);
+  await loginAsAdmin(page, await createAccount("admin"));
+  const phone = page.getByRole("link", { name: `escribir a ${customer.fullName} por WhatsApp` });
+  const chat = "https://wa.me/5491123456789";
+
+  // The message names the booking.
+  await page.goto("/admin/bookings");
+  await expect(phone).toHaveText("+5491123456789");
+  const url = new URL((await phone.getAttribute("href"))!);
+  expect(url.origin + url.pathname).toBe(chat);
+  expect(url.searchParams.get("text")).toMatch(
+    /^Hola, te escribimos de Weekend por tu turno del [a-záé]+ [0-9/]{10} \(Corte\)\.$/,
+  );
+
+  for (const path of ["/admin/users", `/admin/users/${booking.customer_id}`]) {
+    await page.goto(path);
+    await expect(phone).toHaveAttribute("href", chat);
+  }
+});
+
 test("a customer reads the reason that the admin wrote", async ({ page }) => {
   const customer = await createAccount();
   await createBooking(customer);

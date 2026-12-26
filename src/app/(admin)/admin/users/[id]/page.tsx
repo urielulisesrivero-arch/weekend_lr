@@ -6,6 +6,7 @@ import { BalanceHistory } from "@/features/payments/components/balance-history";
 import { NoteForm } from "@/features/payments/components/note-form";
 import { describeBalance } from "@/features/payments/domain/balance";
 import { getAccount } from "@/features/payments/server/balance";
+import { PhoneLink } from "@/features/users/components/phone-link";
 
 export const metadata: Metadata = { title: "Saldo y notas" };
 
@@ -17,7 +18,9 @@ export default async function CustomerAccountPage({ params }: PageProps<"/admin/
   return (
     <>
       <h1>Saldo y notas de {account.full_name}</h1>
-      <p>Teléfono: {account.phone}</p>
+      <p>
+        Teléfono: <PhoneLink customer={account} />
+      </p>
       <p>
         <strong>{describeBalance(account.balance)}.</strong>
       </p>
