@@ -55,12 +55,12 @@ function NewPasswordForm({ email, next, onCorrect }: Props) {
       </p>
       <form action={change}>
         <CodeField defaultValue={state.values?.code} errors={state.errors?.code} />
+        {/* Without minLength, because the notice of the browser disappears and seems a success. */}
         <Field
           label="Contraseña nueva (mínimo 8 caracteres)"
           name="password"
           type="password"
           autoComplete="new-password"
-          minLength={8}
           required
           errors={state.errors?.password}
         />

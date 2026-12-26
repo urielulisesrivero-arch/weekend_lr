@@ -90,6 +90,9 @@ test("a mistake does not use up the code", async ({ page }) => {
   await page.goto("/login");
   await askForCode(page, person.email);
   const code = await readCode(person);
+  await changePassword(page, code, "abc1234");
+  await expect(page.getByText("La contraseña debe tener al menos 8 caracteres.")).toBeVisible();
+  await expect(page.getByLabel("Código de 6 números")).toHaveValue(code);
   await changePassword(page, code, "ñ".repeat(37));
   await expect(page.getByText("La contraseña es demasiado larga.")).toBeVisible();
   await expect(page.getByLabel("Código de 6 números")).toHaveValue(code);
