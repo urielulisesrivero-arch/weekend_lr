@@ -15,7 +15,7 @@ for (const path of [
 ]) {
   test(`visitors are sent from ${path} to sign in`, async ({ page }) => {
     await page.goto(path);
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(`/login?${new URLSearchParams({ next: path })}`);
   });
 }
 

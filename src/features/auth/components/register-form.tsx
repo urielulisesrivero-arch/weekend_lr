@@ -5,7 +5,7 @@ import { PhoneConfirmedForm } from "@/features/users/components/phone-confirmed-
 import { Field } from "@/shared/components/field";
 import { register } from "../server/actions";
 
-export function RegisterForm() {
+export function RegisterForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(register, {});
   const { errors, values } = state;
   return (
@@ -15,14 +15,17 @@ export function RegisterForm() {
       pending={pending}
       submitLabel="Crear cuenta"
       before={
-        <Field
-          label="Nombre y apellido completos"
-          name="fullName"
-          autoComplete="name"
-          required
-          defaultValue={values?.fullName}
-          errors={errors?.fullName}
-        />
+        <>
+          {next && <input type="hidden" name="next" value={next} />}
+          <Field
+            label="Nombre y apellido completos"
+            name="fullName"
+            autoComplete="name"
+            required
+            defaultValue={values?.fullName}
+            errors={errors?.fullName}
+          />
+        </>
       }
       after={
         <>

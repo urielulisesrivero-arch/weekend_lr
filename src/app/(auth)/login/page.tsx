@@ -1,20 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LoginForm } from "@/features/auth/components/login-form";
+import { readNextPath, withNext } from "@/features/auth/domain/next-path";
+import { skipIfSignedIn } from "@/features/auth/server/session";
 
 export const metadata: Metadata = { title: "Iniciar sesión" };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
-  const { reason } = await searchParams;
+  const { reason, next: wanted } = await searchParams;
+  const next = readNextPath(wanted);
+  const { deactivated } = await skipIfSignedIn(next);
   return (
     <>
       <h1>Iniciar sesión</h1>
-      {reason === "deactivated" && (
+      {(deactivated || reason === "deactivated") && (
         <p role="alert">Tu cuenta está dada de baja. Comunícate con la barbería.</p>
       )}
-      <LoginForm />
+      <LoginForm next={next} />
       <p>
-        ¿No tienes cuenta? <Link href="/register">Crear cuenta</Link>
+        ¿No tienes cuenta? <Link href={withNext("/register", next)}>Crear cuenta</Link>
       </p>
     </>
   );

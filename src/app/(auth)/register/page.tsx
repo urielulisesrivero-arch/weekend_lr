@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RegisterForm } from "@/features/auth/components/register-form";
+import { readNextPath, withNext } from "@/features/auth/domain/next-path";
+import { skipIfSignedIn } from "@/features/auth/server/session";
 
 export const metadata: Metadata = { title: "Crear cuenta" };
 
-export default function RegisterPage() {
+export default async function RegisterPage({ searchParams }: PageProps<"/register">) {
+  const next = readNextPath((await searchParams).next);
+  await skipIfSignedIn(next);
   return (
     <>
       <h1>Crear cuenta</h1>
-      <RegisterForm />
+      <RegisterForm next={next} />
       <p>
-        ¿Ya tienes cuenta? <Link href="/login">Iniciar sesión</Link>
+        ¿Ya tienes cuenta? <Link href={withNext("/login", next)}>Iniciar sesión</Link>
       </p>
     </>
   );

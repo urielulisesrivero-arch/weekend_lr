@@ -1,6 +1,9 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { PATH_HEADER } from "@/shared/lib/request-path";
 import { createClient } from "@/shared/lib/supabase/server";
+import { homePath, readNextPath, withNext } from "../domain/next-path";
 
 export type Profile = {
   id: string;
@@ -29,9 +32,21 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
 
 export async function requireProfile() {
   const profile = await getProfile();
-  if (!profile) redirect("/login");
+  if (!profile) {
+    redirect(withNext("/login", readNextPath((await headers()).get(PATH_HEADER))));
+  }
   if (!profile.active) redirect("/login?reason=deactivated");
   return profile;
+}
+
+/**
+ * For the pages to sign in and register. Sends people who already have a session to the page that
+ * they wanted, or to their account. A deactivated account stays, to see its notice.
+ */
+export async function skipIfSignedIn(next: string | undefined) {
+  const profile = await getProfile();
+  if (profile?.active) redirect(next ?? homePath(profile.role));
+  return { deactivated: profile?.active === false };
 }
 
 export async function requireAdmin() {
