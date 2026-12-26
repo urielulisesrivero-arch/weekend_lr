@@ -4,10 +4,14 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { readFields, type FormState } from "@/shared/lib/form-state";
 import { createClient } from "@/shared/lib/supabase/server";
+import { codeSchema } from "../domain/confirmation";
 import { homePath, readNextPath } from "../domain/next-path";
 import { registrationSchema } from "../domain/registration";
 
-export async function register(_previous: FormState, formData: FormData): Promise<FormState> {
+/** `confirmEmail` is the address that got a code, when the account has to be confirmed. */
+export type AuthState = FormState & { confirmEmail?: string };
+
+export async function register(_previous: AuthState, formData: FormData): Promise<AuthState> {
   const fields = readFields(formData, [
     "fullName",
     "phone",
@@ -38,31 +42,103 @@ export async function register(_previous: FormState, formData: FormData): Promis
     },
   });
   if (error) {
-    return {
-      message: "No pudimos crear la cuenta. Si ya tienes una, inicia sesión.",
-      values,
-    };
+    const message =
+      error.code === "over_email_send_rate_limit"
+        ? "No pudimos enviar el código ahora. Espera unos minutos e intenta de nuevo."
+        : "No pudimos crear la cuenta. Si ya tienes una, inicia sesión.";
+    return { message, values };
   }
-  if (!data.session) {
-    return {
-      success: true,
-      message: "Te enviamos un correo para confirmar tu cuenta. Después, inicia sesión.",
-    };
-  }
+  if (!data.session) return { confirmEmail: email, values };
   redirect(readNextPath(formData.get("next")) ?? "/profile");
 }
 
-export async function login(_previous: FormState, formData: FormData): Promise<FormState> {
+type Confirmation = { email: string; next?: string; registration?: FormData };
+
+/** Confirms the account with the code of the email, and signs the person in. */
+export async function confirmAccount(
+  { email, next, registration }: Confirmation,
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const code = codeSchema.safeParse(readFields(formData, ["code"]).code);
+  if (!code.success) return { errors: { code: z.flattenError(code.error).formErrors } };
+  const registered =
+    registration &&
+    registrationSchema.safeParse(
+      readFields(registration, ["fullName", "phone", "email", "birthDate", "password"]),
+    );
+  if (registered && (!registered.success || registered.data.email !== email)) {
+    return { message: "No pudimos confirmar tu cuenta. Intenta de nuevo." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.verifyOtp({ email, token: code.data, type: "email" });
+  if (error) {
+    if (error.code === "otp_expired") {
+      return { message: "El código no es correcto o ya venció. Revísalo o pide otro." };
+    }
+    return {
+      message:
+        error.status === 429
+          ? "Hubo muchos intentos. Espera unos minutos y prueba de nuevo."
+          : "No pudimos confirmar tu cuenta. Intenta de nuevo.",
+    };
+  }
+
+  if (registered) {
+    // Supabase keeps the data of the first time that someone registered this email without
+    // confirming it, and that may have been another person. Only the owner of the email has the
+    // code, so what they wrote replaces it, starting with the password.
+    const { fullName, phone, password } = registered.data;
+    if (!(await savePassword(supabase, password))) {
+      // It removes the session from this browser even if Supabase does not answer.
+      await supabase.auth.signOut({ scope: "local" });
+      return {
+        message:
+          "Confirmamos tu correo, pero no pudimos guardar tu contraseña. Comunícate con la barbería.",
+      };
+    }
+    // If one of these fails, the person can still correct it in their profile.
+    await Promise.all([
+      supabase.rpc("update_own_contact", { p_full_name: fullName, p_phone: phone }),
+      supabase.rpc("set_own_news", { p_accept: registration.get("acceptsNews") === "on" }),
+    ]);
+  }
+  redirect(readNextPath(next) ?? "/profile");
+}
+
+/** Tries twice, because the code cannot be used again. */
+async function savePassword(supabase: Awaited<ReturnType<typeof createClient>>, password: string) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (!error || error.code === "same_password") return true;
+  }
+  return false;
+}
+
+export async function sendCode(email: string): Promise<FormState> {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({ type: "signup", email });
+  if (error && error.status !== 429) {
+    return { message: "No pudimos enviar el código. Intenta de nuevo." };
+  }
+  // Supabase only asks to wait when the account is not confirmed. Both answers get the same message,
+  // so nobody can find out who is a customer.
+  return {
+    success: true,
+    message: "Si pasó un minuto desde el anterior, te enviamos otro código. Usa el último.",
+  };
+}
+
+export async function login(_previous: AuthState, formData: FormData): Promise<AuthState> {
   const { email, password } = readFields(formData, ["email", "password"]);
   const values = { email };
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
   if (error) {
-    const message =
-      error.code === "email_not_confirmed"
-        ? "Primero confirma tu cuenta desde el correo que te enviamos."
-        : "El correo o la contraseña no son correctos.";
-    return { message, values };
+    // Supabase only says this when the password is correct.
+    if (error.code === "email_not_confirmed") return { confirmEmail: email.trim(), values };
+    return { message: "El correo o la contraseña no son correctos.", values };
   }
 
   const { data: profile, error: profileError } = await supabase

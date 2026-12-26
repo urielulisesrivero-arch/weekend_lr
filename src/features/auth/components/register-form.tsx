@@ -1,13 +1,30 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { PhoneConfirmedForm } from "@/features/users/components/phone-confirmed-form";
 import { Field } from "@/shared/components/field";
-import { register } from "../server/actions";
+import { register, type AuthState } from "../server/actions";
+import { ConfirmEmailForm } from "./confirm-email-form";
 
 export function RegisterForm({ next }: { next?: string }) {
-  const [state, action, pending] = useActionState(register, {});
+  // Kept to send it again with the code. See confirmAccount.
+  const [registration, setRegistration] = useState<FormData>();
+  const [state, action, pending] = useActionState((previous: AuthState, formData: FormData) => {
+    setRegistration(formData);
+    return register(previous, formData);
+  }, {});
+  const [corrected, setCorrected] = useState<AuthState>();
   const { errors, values } = state;
+  if (state.confirmEmail && state !== corrected) {
+    return (
+      <ConfirmEmailForm
+        email={state.confirmEmail}
+        next={next}
+        registration={registration}
+        onCorrect={() => setCorrected(state)}
+      />
+    );
+  }
   return (
     <PhoneConfirmedForm
       action={action}

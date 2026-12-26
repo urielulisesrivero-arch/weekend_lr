@@ -47,6 +47,29 @@ export async function createAccount(role: "customer" | "admin" = "customer") {
   return person;
 }
 
+/** The code of the last email to confirm an account. Waits until one that is not `previous` arrives. */
+export async function readCode(person: Person, previous?: string) {
+  const mailbox = "http://127.0.0.1:54324/api/v1";
+  let code = "";
+  await expect(async () => {
+    const query = encodeURIComponent(`to:"${person.email}"`);
+    const { messages } = await (await fetch(`${mailbox}/search?query=${query}`)).json();
+    expect(messages.length).toBeGreaterThan(0);
+    const { HTML } = await (await fetch(`${mailbox}/message/${messages[0].ID}`)).json();
+    // A link would not work, because Brevo changes it to count the clicks.
+    expect(HTML).not.toContain("href");
+    code = HTML.match(/>(\d{6})</)?.[1] ?? "";
+    expect(code).not.toBe("");
+    expect(code).not.toBe(previous);
+  }).toPass({ timeout: 10_000 });
+  return code;
+}
+
+export async function submitCode(page: Page, code: string) {
+  await page.getByLabel("Código de 6 números").fill(code);
+  await page.getByRole("button", { name: "Confirmar mi cuenta" }).click();
+}
+
 /** Adds a confirmed booking from the past that gave these points. */
 export async function givePoints(person: Person, points: number) {
   const supabase = serviceClient();

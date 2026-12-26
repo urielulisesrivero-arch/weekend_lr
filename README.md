@@ -84,20 +84,20 @@ Supabase sends the email that confirms a new account. Its own service only write
 1. In Brevo, add `cuentas@weekendclub.com.ar` as a sender. It is not the one of the news, because whoever unsubscribes from a sender with the link of Brevo stops getting all its emails.
 2. In Brevo, in SMTP & API, SMTP, create an SMTP key. It is not the API key that Vercel uses. In Settings, Security, Authorized IPs, check that unknown addresses are not blocked for SMTP keys, because Supabase does not send from a fixed one.
 3. In Supabase, in Authentication, SMTP Settings, turn on custom SMTP. The host is `smtp-relay.brevo.com` and the port `587`. The username is the login that Brevo shows next to the key, and the password is the key. The sender is `cuentas@weekendclub.com.ar`, with the name `Weekend`.
-4. In Authentication, URL Configuration, set the Site URL to the same address as `SITE_URL`. The link of the email goes there.
-5. In Authentication, Email Templates, "Confirm signup", paste `supabase/templates/confirmation.html`. The subject is in `supabase/config.jsonc`.
-6. Check that Brevo does not change the links. In an email of the news that already arrived, look at the address of the link to unsubscribe, without opening it. If it is not the address of the site, Brevo changed it to count the clicks, and [Supabase says that its links do not work like that](https://supabase.com/docs/guides/auth/auth-email-templates). Do not go on until it is solved, because nobody could confirm an account. On December 26, 2026, our account did change them.
-7. In Authentication, Sign In / Providers, Email, turn on "Confirm email". Do it last, because nobody can confirm an account if the emails do not arrive.
+4. In Authentication, Email Templates, "Confirm signup", paste `supabase/templates/confirmation.html`. The subject is in `supabase/config.jsonc`.
+5. In Authentication, Sign In / Providers, Email, turn on "Confirm email". Do it last, because nobody can confirm an account if the emails do not arrive.
 
-The link lasts one hour by default. If it expires before it is used, registering again with the same email sends another one.
+The email has a code instead of a link, because Brevo changes the links to count the clicks, and [Supabase says that its links do not work like that](https://supabase.com/docs/guides/auth/auth-email-templates).
 
-Supabase starts with 30 account emails per hour, which can be changed in Authentication, Rate Limits. They also count for the daily limit of the Brevo plan, which is 300 emails on the free one. If the news use it up, nobody can confirm a new account until the next day, so choose [another plan](https://www.brevo.com/pricing/) before more than about 250 customers accept the news.
+The code has 6 numbers and lasts one hour by default. The page can send another one, after a minute. Whoever closes the page can sign in with their password to enter the code, or register again if the password is not accepted.
+
+Supabase starts with 30 account emails per hour, and 30 attempts to enter a code every 5 minutes from the same address. Customers may share the addresses of Vercel, so raise the second one if many register at once. Both can be changed in Authentication, Rate Limits. They also count for the daily limit of the Brevo plan, which is 300 emails on the free one. If the news use it up, nobody can confirm a new account until the next day, so choose [another plan](https://www.brevo.com/pricing/) before more than about 250 customers accept the news.
 
 ### Check the emails
 
 Use an account with an email of yours that accepts the news.
 
-1. Register a new account. The email arrives in Spanish, and the account cannot sign in before opening its link. If the email does not arrive or the link does not work, turn off "Confirm email" until it is solved, so people can register.
+1. Register a new account. The email arrives in Spanish with a code, which confirms the account and signs in. If the email does not arrive or the code does not work, turn off "Confirm email" until it is solved, so people can register. Whoever registered meanwhile has to register again, and keeps their first password.
 2. In "Novedades", check how many people will get the message, because it goes to all of them. Send it, and open the link to unsubscribe. The profile then shows that the account does not accept news.
 3. Accept the news again. As an admin, in "Usuarios", change the birth date of that account to today's day and month. In Vercel, open Cron Jobs in the project settings and run `/api/cron/birthday`. It greets everyone whose birthday is today, once.
 
