@@ -1,6 +1,13 @@
 "use client";
 
-import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from "react";
+import {
+  startTransition,
+  useActionState,
+  useId,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { BIRTHDAY_DISCOUNT_PERCENT } from "@/features/birthday-discount/domain/birthday";
 import { ReceiptUpload } from "@/features/payments/components/receipt-upload";
 import { describeMyBalance, describeRest } from "@/features/payments/domain/balance";
@@ -9,7 +16,7 @@ import type { Redemption } from "@/features/points/server/points";
 import type { OpenDate } from "@/features/schedule/domain/open-dates";
 import { formatPesos } from "@/features/services/domain/price";
 import type { Service } from "@/features/services/server/list-services";
-import { BIRTHDAY } from "../domain/booking";
+import { BIRTHDAY, describeMissing } from "../domain/booking";
 import { createBooking } from "../server/actions";
 
 type Props = {
@@ -29,6 +36,7 @@ type Props = {
 export function BookingForm(props: Props) {
   const { customerId, balance, birthdayDates, services, dates, codes } = props;
   const [state, action, pending] = useActionState(createBooking, {});
+  const statusId = useId();
   const [serviceId, setServiceId] = useState("");
   const [date, setDate] = useState("");
   const [discount, setDiscount] = useState("");
@@ -52,6 +60,11 @@ export function BookingForm(props: Props) {
   const price =
     service &&
     (chosen ? discountedPrice(service.price_cents, chosen.percent) : service.price_cents);
+  const missing = describeMissing({
+    service: Boolean(service),
+    day: Boolean(day),
+    payment: usesBalance || receiptPath !== "",
+  });
 
   function submit(event: FormEvent<HTMLFormElement>) {
     // Without this, React clears the form when the booking is refused.
@@ -148,9 +161,13 @@ export function BookingForm(props: Props) {
       <input type="hidden" name="balance_cents" value={usesBalance ? balance : ""} />
       <input type="hidden" name="receipt_path" value={receiptPath} />
       <input type="hidden" name="price_cents" value={price ?? ""} />
-      <button disabled={pending || !service || !day || !(usesBalance || receiptPath)}>
-        Reservar
+      <button disabled={pending || missing !== ""} aria-describedby={statusId}>
+        {pending ? "Reservando…" : "Reservar"}
       </button>
+      {/* Always on the page, because screen readers only announce the changes of what they know. */}
+      <p id={statusId} role="status">
+        {pending ? "Estamos reservando tu turno." : missing}
+      </p>
       {state.message && <p role="alert">{state.message}</p>}
     </form>
   );
