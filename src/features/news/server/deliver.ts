@@ -1,10 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { sendEmails, type EmailConfig } from "@/shared/lib/email";
+import { sendEmails, type EmailConfig, type SendResult } from "@/shared/lib/email";
 import { writeEmail, type Message } from "../domain/message";
 
 type Recipient = {
   delivery_id: string;
-  batch_id: string;
   email: string;
   full_name: string;
   unsubscribe_token: string;
@@ -28,35 +27,32 @@ export async function deliver(
     const { data, error } = await claim();
     if (error) throw new Error("Could not take the recipients", { cause: error });
     const people = data as Recipient[];
-    if (!people[0]) return true;
-    const batchId = people[0].batch_id;
-    const result = await sendEmails(
+    if (people.length === 0) return true;
+    const results = await sendEmails(
       config,
-      batchId,
       people.map((person) => {
         const link = `${config.siteUrl}/unsubscribe?token=${person.unsubscribe_token}`;
-        return {
-          to: person.email,
-          headers: { "List-Unsubscribe": `<${link}>` },
-          ...writeEmail(message, person.full_name, link),
-        };
+        const { subject, html } = writeEmail(message, person.full_name, link);
+        return { to: person.email, subject, html };
       }),
     );
-    if (result.status === "refused") {
-      // Nobody got it, so these people can be taken again later.
-      const released = await supabase.from("news_deliveries").delete().eq("batch_id", batchId);
+    const withResult = (result: SendResult) =>
+      people.filter((_, index) => results[index] === result).map((person) => person.delivery_id);
+    const sent = withResult("sent");
+    if (sent.length > 0) {
+      const saved = await supabase
+        .from("news_deliveries")
+        .update({ sent_at: new Date().toISOString() })
+        .in("id", sent);
+      if (saved.error) console.error("Could not save the sent emails", saved.error);
+    }
+    const refused = withResult("refused");
+    if (refused.length > 0) {
+      // They did not get it, so they can be taken again later.
+      const released = await supabase.from("news_deliveries").delete().in("id", refused);
       if (released.error) console.error("Could not release the recipients", released.error);
     }
-    if (result.status !== "sent") return false;
-    const sent = people.filter((_, index) => !result.failed.includes(index));
-    const saved = await supabase
-      .from("news_deliveries")
-      .update({ sent_at: new Date().toISOString() })
-      .in(
-        "id",
-        sent.map((person) => person.delivery_id),
-      );
-    if (saved.error) console.error("Could not save the sent emails", saved.error);
+    if (refused.length > 0 || results.includes("unknown")) return false;
   }
   return false;
 }

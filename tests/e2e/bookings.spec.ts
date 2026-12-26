@@ -150,3 +150,40 @@ test("the notice of a new booking is shown only once", async ({ page }) => {
   await expect(page.getByRole("listitem")).toHaveCount(3);
   await expect(notice).toBeHidden();
 });
+
+test("the form says what is missing, and that the booking is being sent", async ({ page }) => {
+  await loginAsCustomer(page, await createAccount());
+  await page.goto("/bookings/new");
+  // Screen readers announce the changes of a status.
+  const status = page.getByRole("status").filter({ hasText: /reserva/i });
+  await expect(status).toHaveText("Para reservar falta: el servicio, el día y el comprobante.");
+  await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
+  await expect(status).toHaveText("Para reservar falta: el día y el comprobante.");
+  await page.getByLabel("Comprobante").setInputFiles(receipt);
+  await expect(status).toHaveText("Para reservar falta: el día.");
+  const button = page.getByRole("button", { name: /^Reserva/ });
+  await expect(button).toBeDisabled();
+  await expect(button).toHaveAccessibleDescription("Para reservar falta: el día.");
+  await page.getByLabel("Día").selectOption({ index: 3 });
+  await expect(status).toBeHidden();
+
+  // Holds the booking, to see the page while it is sent.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let sent = 0;
+  await page.route("**/bookings/new", async (route) => {
+    if (route.request().method() === "POST") {
+      sent++;
+      await held;
+    }
+    await route.continue();
+  });
+  await button.dblclick();
+  await expect(button).toHaveText("Reservando…");
+  await expect(button).toBeDisabled();
+  await expect(status).toHaveText("Estamos reservando tu turno.");
+  release();
+  await expect(page.getByText("Reservamos tu turno.")).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  expect(sent).toBe(1);
+});

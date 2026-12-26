@@ -31,6 +31,18 @@ export function isActive(status: BookingStatus) {
   return status === "pending" || status === "confirmed";
 }
 
+const list = new Intl.ListFormat("es");
+
+/** Tells the customer what they still have to choose or upload. Empty when nothing is missing. */
+export function describeMissing(ready: { service: boolean; day: boolean; payment: boolean }) {
+  const missing = [
+    ...(ready.service ? [] : ["el servicio"]),
+    ...(ready.day ? [] : ["el día"]),
+    ...(ready.payment ? [] : ["el comprobante"]),
+  ];
+  return missing.length > 0 ? `Para reservar falta: ${list.format(missing)}.` : "";
+}
+
 /** Chosen in place of a code. It cannot be one, because codes have five characters. */
 export const BIRTHDAY = "birthday";
 

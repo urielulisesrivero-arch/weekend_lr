@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { bookingErrorMessage, bookingSchema, isPaymentInFavor } from "./booking";
+import { bookingErrorMessage, bookingSchema, describeMissing, isPaymentInFavor } from "./booking";
 
 const valid = {
   service_id: "c632867b-1e5e-4149-a346-fc8ff75c07be",
@@ -66,4 +66,16 @@ it.each([
   [{ message: "anything else" }, "No pudimos reservar"],
 ])("explains %j", (error, text) => {
   expect(bookingErrorMessage(error)).toContain(text);
+});
+
+it("says what is missing to book", () => {
+  const all = { service: true, day: true, payment: true };
+  expect(describeMissing({ service: false, day: false, payment: false })).toBe(
+    "Para reservar falta: el servicio, el día y el comprobante.",
+  );
+  expect(describeMissing({ ...all, service: false, payment: false })).toBe(
+    "Para reservar falta: el servicio y el comprobante.",
+  );
+  expect(describeMissing({ ...all, day: false })).toBe("Para reservar falta: el día.");
+  expect(describeMissing(all)).toBe("");
 });
