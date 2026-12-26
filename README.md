@@ -71,7 +71,7 @@ News and birthday emails go through [Brevo](https://www.brevo.com). Until it is 
 
 `vercel.json` starts the birthday emails once a day, between 10:00 and 11:00 in Argentina.
 
-If Brevo refuses a message, for example because the daily limit is over, the panel says how many people are missing and lets the admin continue during the next 7 days. Nobody gets the same message twice.
+If Brevo refuses a message, for example because the daily limit is over, the panel says how many people are missing and lets the admin continue during the next 7 days. Nobody gets the same message twice. Only the customers who confirmed their email get news and birthday emails.
 
 Brevo adds its own link to unsubscribe in the header of each email, which some email apps show next to the sender. Whoever uses it stops getting the emails of that sender, but the site does not know, so the profile still says that they accept news. The link at the end of the email does change the profile.
 

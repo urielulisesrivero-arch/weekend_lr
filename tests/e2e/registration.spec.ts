@@ -144,6 +144,13 @@ test("someone whose email was right can go back to the code that they already ha
   const person = newPerson();
   await register(page, person);
   await page.getByRole("button", { name: "Cambiar el correo" }).click();
+  // Another mistake does not lose the code.
+  await page.getByLabel("Nombre y apellido").fill("Ana");
+  await page.getByLabel("Contraseña").fill(person.password);
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await page.getByRole("button", { name: "Sí, es correcto" }).click();
+  await expect(page.getByText("Ingresa tu nombre y apellido completos.")).toBeVisible();
+  await page.getByLabel("Nombre y apellido").fill(person.fullName);
   await page.getByLabel("Contraseña").fill(person.password);
   await page.getByRole("button", { name: "Crear cuenta" }).click();
   await page.getByRole("button", { name: "Sí, es correcto" }).click();

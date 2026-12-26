@@ -8,10 +8,14 @@ import { codeSchema } from "../domain/confirmation";
 import { homePath, readNextPath } from "../domain/next-path";
 import { registrationSchema } from "../domain/registration";
 
-/** `confirmEmail` is the address that got a code, when the account has to be confirmed. */
-export type AuthState = FormState & { confirmEmail?: string };
+export type AuthState = FormState & {
+  /** The address to confirm now, with the code that it got. */
+  confirmEmail?: string;
+  /** The last address that got a code. Kept while the person corrects their data. */
+  codeSentTo?: string;
+};
 
-export async function register(previous: AuthState, formData: FormData): Promise<AuthState> {
+export async function register({ codeSentTo }: AuthState, formData: FormData): Promise<AuthState> {
   const fields = readFields(formData, [
     "fullName",
     "phone",
@@ -24,7 +28,7 @@ export async function register(previous: AuthState, formData: FormData): Promise
   const values = { ...fields, password: "" };
   const parsed = registrationSchema.safeParse(fields);
   if (!parsed.success) {
-    return { errors: z.flattenError(parsed.error).fieldErrors, values };
+    return { errors: z.flattenError(parsed.error).fieldErrors, values, codeSentTo };
   }
 
   const { fullName, phone, email, birthDate, password } = parsed.data;
@@ -44,13 +48,13 @@ export async function register(previous: AuthState, formData: FormData): Promise
   if (error) {
     const tooSoon = error.code === "over_email_send_rate_limit";
     // They came back to check the email, and it was right. The code that they have still works.
-    if (tooSoon && previous.confirmEmail === email) return { confirmEmail: email, values };
+    if (tooSoon && codeSentTo === email) return { confirmEmail: email, codeSentTo, values };
     const message = tooSoon
       ? "No pudimos enviar el código ahora. Espera unos minutos e intenta de nuevo."
       : "No pudimos crear la cuenta. Si ya tienes una, inicia sesión.";
-    return { message, values };
+    return { message, values, codeSentTo };
   }
-  if (!data.session) return { confirmEmail: email, values };
+  if (!data.session) return { confirmEmail: email, codeSentTo: email, values };
   redirect(readNextPath(formData.get("next")) ?? "/profile");
 }
 

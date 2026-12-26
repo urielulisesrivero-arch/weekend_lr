@@ -46,6 +46,43 @@ beforeEach(async () => {
   await db.query("update public.profiles set news_accepted_at = null");
 });
 
+describe("accounts that did not confirm their email", () => {
+  const setConfirmed = (id: string, date: string | null) =>
+    db.query("update auth.users set email_confirmed_at = $2 where id = $1", [id, date]);
+
+  it("do not count or get a message until they confirm", async () => {
+    const id = await db.createUser(ACCEPTED);
+    await setConfirmed(id, null);
+    expect(await count()).toBe(0);
+    expect(await claim(await write())).toEqual([]);
+
+    await setConfirmed(id, new Date().toISOString());
+    expect(await count()).toBe(1);
+    const claimed = await claim(await write());
+    expect(claimed.map((row) => row.email)).toEqual([await emailOf(id)]);
+  });
+
+  it("do not get the messages from before they confirmed", async () => {
+    const id = await db.createUser(ACCEPTED);
+    await setConfirmed(id, null);
+    const message = await write();
+    await setConfirmed(id, new Date(Date.now() + 1000).toISOString());
+    expect((await list())[0]).toMatchObject({ id: message, pending: 0 });
+    expect(await claim(message)).toEqual([]);
+  });
+
+  it("do not get a birthday email", async () => {
+    const [today] = await db.query<{ date: string }>(
+      "select (private.shop_now()::date - interval '30 years')::date::text date",
+    );
+    const id = await db.createUser({ ...ACCEPTED, birth_date: today!.date });
+    await setConfirmed(id, null);
+    expect(await claimBirthdays()).toEqual([]);
+    await setConfirmed(id, new Date().toISOString());
+    expect((await claimBirthdays()).map((row) => row.email)).toEqual([await emailOf(id)]);
+  });
+});
+
 describe("who gets a message", () => {
   it("only active customers who accepted, with their own token", async () => {
     const yes = await db.createUser(ACCEPTED);
@@ -93,6 +130,10 @@ describe("a message that was not finished", () => {
     const person = await db.createUser(ACCEPTED);
     await db.query(
       "update public.profiles set news_accepted_at = now() - interval '1 month' where id = $1",
+      [person],
+    );
+    await db.query(
+      "update auth.users set email_confirmed_at = now() - interval '1 month' where id = $1",
       [person],
     );
     const id = await write();
