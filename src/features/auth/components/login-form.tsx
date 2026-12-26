@@ -4,10 +4,11 @@ import { useActionState } from "react";
 import { Field } from "@/shared/components/field";
 import { login } from "../server/actions";
 
-export function LoginForm() {
+export function LoginForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(login, {});
   return (
     <form action={action}>
+      {next && <input type="hidden" name="next" value={next} />}
       <Field
         label="Correo electrónico"
         name="email"

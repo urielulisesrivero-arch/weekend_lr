@@ -1,7 +1,11 @@
 import type { NextRequest } from "next/server";
+import { PATH_HEADER } from "@/shared/lib/request-path";
 import { refreshSession } from "@/shared/lib/supabase/proxy";
 
 export function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  // It replaces the one that a visitor may send.
+  request.headers.set(PATH_HEADER, pathname + search);
   return refreshSession(request);
 }
 

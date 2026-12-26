@@ -15,7 +15,7 @@ for (const path of [
 ]) {
   test(`visitors are sent from ${path} to sign in`, async ({ page }) => {
     await page.goto(path);
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(`/login?${new URLSearchParams({ next: path })}`);
   });
 }
 
@@ -65,7 +65,10 @@ test("an admin deactivates and reactivates a customer", async ({ page, browser }
   await customerPage.goto("/profile");
   await expect(customerPage.getByText("Tu cuenta está dada de baja.")).toBeVisible();
   await submitLogin(customerPage, customer);
-  await expect(customerPage.getByText("Tu cuenta está dada de baja.")).toBeVisible();
+  // The page already shows the notice, so this waits for the one that answers the form.
+  await expect(customerPage.locator("form").getByRole("alert")).toHaveText(
+    "Tu cuenta está dada de baja. Comunícate con la barbería.",
+  );
 
   await row.getByRole("button", { name: "Reactivar" }).click();
   await expect(row).toContainText("Activo");

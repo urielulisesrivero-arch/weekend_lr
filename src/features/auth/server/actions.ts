@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { readFields, type FormState } from "@/shared/lib/form-state";
 import { createClient } from "@/shared/lib/supabase/server";
+import { homePath, readNextPath } from "../domain/next-path";
 import { registrationSchema } from "../domain/registration";
 
 export async function register(_previous: FormState, formData: FormData): Promise<FormState> {
@@ -48,7 +49,7 @@ export async function register(_previous: FormState, formData: FormData): Promis
       message: "Te enviamos un correo para confirmar tu cuenta. Después, inicia sesión.",
     };
   }
-  redirect("/profile");
+  redirect(readNextPath(formData.get("next")) ?? "/profile");
 }
 
 export async function login(_previous: FormState, formData: FormData): Promise<FormState> {
@@ -77,7 +78,7 @@ export async function login(_previous: FormState, formData: FormData): Promise<F
     await supabase.auth.signOut();
     return { message: "Tu cuenta está dada de baja. Comunícate con la barbería.", values };
   }
-  redirect(profile.role === "admin" ? "/admin/users" : "/profile");
+  redirect(readNextPath(formData.get("next")) ?? homePath(profile.role));
 }
 
 export async function logout() {
