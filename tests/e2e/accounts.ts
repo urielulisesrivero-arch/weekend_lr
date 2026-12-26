@@ -54,8 +54,12 @@ export async function readCode(person: Person, previous?: string) {
   await expect(async () => {
     const query = encodeURIComponent(`to:"${person.email}"`);
     const { messages } = await (await fetch(`${mailbox}/search?query=${query}`)).json();
-    expect(messages.length).toBeGreaterThan(0);
-    const { HTML } = await (await fetch(`${mailbox}/message/${messages[0].ID}`)).json();
+    // The search also finds addresses that contain this one.
+    const last = messages.find(
+      ({ To }: { To: { Address: string }[] }) => To[0]?.Address === person.email,
+    );
+    expect(last, "the email with the code").toBeDefined();
+    const { HTML } = await (await fetch(`${mailbox}/message/${last.ID}`)).json();
     // A link would not work, because Brevo changes it to count the clicks.
     expect(HTML).not.toContain("href");
     code = HTML.match(/>(\d{6})</)?.[1] ?? "";

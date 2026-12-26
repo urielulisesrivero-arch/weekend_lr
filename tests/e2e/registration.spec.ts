@@ -35,6 +35,8 @@ test("a customer checks their phone, registers, and can sign in again", async ({
   await expect(dialog).toContainText("+54 9 11 2345 6789");
   await dialog.getByRole("button", { name: "Sí, es correcto" }).click();
   await expect(page.getByText(`Te enviamos un código a ${person.email}.`)).toBeVisible();
+  // Next.js writes the title again after the answer, so for a moment there is none.
+  await expect(page).toHaveTitle("Crear cuenta - Weekend");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await submitCode(page, await readCode(person));
   await expect(page.getByRole("heading", { name: "Mi perfil" })).toBeVisible();
