@@ -18,6 +18,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       )}
       <LoginForm next={next} />
       <p>
+        <Link href={withNext("/recover", next)}>Olvidé mi contraseña</Link>
+      </p>
+      <p>
         ¿No tienes cuenta? <Link href={withNext("/register", next)}>Crear cuenta</Link>
       </p>
     </>

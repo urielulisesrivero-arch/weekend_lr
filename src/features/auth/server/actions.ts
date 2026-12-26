@@ -1,11 +1,15 @@
 "use server";
 
+import type { AuthError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { readFields, type FormState } from "@/shared/lib/form-state";
+import { createAnonymousClient } from "@/shared/lib/supabase/anonymous";
 import { createClient } from "@/shared/lib/supabase/server";
 import { codeSchema } from "../domain/confirmation";
+import { emailSchema } from "../domain/email";
 import { homePath, readNextPath } from "../domain/next-path";
+import { passwordSchema } from "../domain/password";
 import { registerErrorMessage } from "../domain/register-error";
 import { registrationSchema } from "../domain/registration";
 
@@ -60,6 +64,27 @@ export async function register({ codeSentTo }: AuthState, formData: FormData): P
 
 type Confirmation = { email: string; next?: string; registration?: FormData };
 
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+/** Signs in with the code of an email. Returns the id of the person, or what went wrong. */
+async function redeemCode(
+  supabase: Supabase,
+  params: { email: string; token: string; type: "email" | "recovery" },
+  failed: string,
+): Promise<{ userId: string; message?: undefined } | { message: string }> {
+  const { data, error } = await supabase.auth.verifyOtp(params);
+  if (data.user) return { userId: data.user.id };
+  if (error?.code === "otp_expired") {
+    return { message: "El código no es correcto o ya venció. Revísalo o pide otro." };
+  }
+  return {
+    message:
+      error?.status === 429
+        ? "Hubo muchos intentos. Espera unos minutos y prueba de nuevo."
+        : failed,
+  };
+}
+
 /** Confirms the account with the code of the email, and signs the person in. */
 export async function confirmAccount(
   { email, next, registration }: Confirmation,
@@ -78,18 +103,12 @@ export async function confirmAccount(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({ email, token: code.data, type: "email" });
-  if (error) {
-    if (error.code === "otp_expired") {
-      return { message: "El código no es correcto o ya venció. Revísalo o pide otro." };
-    }
-    return {
-      message:
-        error.status === 429
-          ? "Hubo muchos intentos. Espera unos minutos y prueba de nuevo."
-          : "No pudimos confirmar tu cuenta. Intenta de nuevo.",
-    };
-  }
+  const { message } = await redeemCode(
+    supabase,
+    { email, token: code.data, type: "email" },
+    "No pudimos confirmar tu cuenta. Intenta de nuevo.",
+  );
+  if (message) return { message };
 
   if (registered) {
     // Supabase keeps the data of the first time that someone registered this email without
@@ -114,7 +133,7 @@ export async function confirmAccount(
 }
 
 /** Tries twice, because the code cannot be used again. */
-async function savePassword(supabase: Awaited<ReturnType<typeof createClient>>, password: string) {
+async function savePassword(supabase: Supabase, password: string) {
   for (let attempt = 0; attempt < 2; attempt++) {
     const { error } = await supabase.auth.updateUser({ password });
     if (!error || error.code === "same_password") return true;
@@ -123,18 +142,90 @@ async function savePassword(supabase: Awaited<ReturnType<typeof createClient>>, 
 }
 
 export async function sendCode(email: string): Promise<FormState> {
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resend({ type: "signup", email });
+  const { error } = await createAnonymousClient().auth.resend({ type: "signup", email });
+  return codeSent(error);
+}
+
+/**
+ * Supabase only asks to wait when there is an account to write to. Both answers get the same
+ * message, so nobody can find out who is a customer.
+ */
+function codeSent(error: AuthError | null): FormState {
   if (error && error.status !== 429) {
-    console.error("Could not send another code", error.status, error.code);
+    console.error("Could not send a code", error.status, error.code);
     return { message: "No pudimos enviar el código. Intenta de nuevo." };
   }
-  // Supabase only asks to wait when the account is not confirmed. Both answers get the same message,
-  // so nobody can find out who is a customer.
   return {
     success: true,
     message: "Si pasó un minuto desde el anterior, te enviamos otro código. Usa el último.",
   };
+}
+
+export async function sendRecoveryCode(email: string): Promise<FormState> {
+  const { error } = await createAnonymousClient().auth.resetPasswordForEmail(email);
+  return codeSent(error);
+}
+
+/** The first step to recover the password. The answer is the same if there is no account. */
+export async function requestRecovery(
+  _previous: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const values = readFields(formData, ["email"]);
+  const email = emailSchema.safeParse(values.email);
+  if (!email.success) return { errors: { email: z.flattenError(email.error).formErrors }, values };
+  const { success, message } = await sendRecoveryCode(email.data);
+  return success ? { confirmEmail: email.data, values } : { message, values };
+}
+
+const recoverySchema = z.object({ code: codeSchema, password: passwordSchema });
+
+/** Changes the password with the code of the email, and signs the person in. */
+export async function changePassword(
+  { email, next }: { email: string; next?: string },
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const fields = readFields(formData, ["code", "password"]);
+  // Checked before using the code, because it works only once.
+  const parsed = recoverySchema.safeParse(fields);
+  if (!parsed.success) {
+    return { errors: z.flattenError(parsed.error).fieldErrors, values: { code: fields.code } };
+  }
+
+  const { code, password } = parsed.data;
+  const supabase = await createClient();
+  const redeemed = await redeemCode(
+    supabase,
+    { email, token: code, type: "recovery" },
+    "No pudimos cambiar tu contraseña. Intenta de nuevo.",
+  );
+  if (redeemed.message !== undefined) return redeemed;
+  if (!(await savePassword(supabase, password))) {
+    await supabase.auth.signOut({ scope: "local" });
+    return { message: "No pudimos cambiar tu contraseña. Pide otro código e intenta de nuevo." };
+  }
+  // Supabase does it when the password is new, but not if the person chose the one that they had.
+  await supabase.auth.signOut({ scope: "others" });
+  return { message: `Cambiamos tu contraseña. ${await enter(supabase, redeemed.userId, next)}` };
+}
+
+/** Opens the first page of the person who just signed in. Returns why, if they cannot enter. */
+async function enter(supabase: Supabase, userId: string, next: unknown) {
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("role, active")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) {
+    await supabase.auth.signOut({ scope: "local" });
+    return "No pudimos iniciar sesión. Intenta de nuevo.";
+  }
+  if (!profile?.active) {
+    await supabase.auth.signOut();
+    return "Tu cuenta está dada de baja. Comunícate con la barbería.";
+  }
+  redirect(readNextPath(next) ?? homePath(profile.role));
 }
 
 export async function login(_previous: AuthState, formData: FormData): Promise<AuthState> {
@@ -148,20 +239,7 @@ export async function login(_previous: AuthState, formData: FormData): Promise<A
     return { message: "El correo o la contraseña no son correctos.", values };
   }
 
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("role, active")
-    .eq("id", data.user.id)
-    .maybeSingle();
-  if (profileError) {
-    await supabase.auth.signOut({ scope: "local" });
-    return { message: "No pudimos iniciar sesión. Intenta de nuevo.", values };
-  }
-  if (!profile?.active) {
-    await supabase.auth.signOut();
-    return { message: "Tu cuenta está dada de baja. Comunícate con la barbería.", values };
-  }
-  redirect(readNextPath(formData.get("next")) ?? homePath(profile.role));
+  return { message: await enter(supabase, data.user.id, formData.get("next")), values };
 }
 
 export async function logout() {
