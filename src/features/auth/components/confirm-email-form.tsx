@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { Field } from "@/shared/components/field";
 import { confirmAccount, sendCode } from "../server/actions";
+import { CodeField, ResendCodeForm } from "./code-form";
 
 type Props = {
   email: string;
@@ -30,29 +30,11 @@ export function ConfirmEmailForm({ email, next, registration, onCorrect }: Props
         Si no lo encuentras, revisa el correo no deseado.
       </p>
       <form action={confirm}>
-        <Field
-          label="Código de 6 números"
-          name="code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          autoFocus
-          required
-          errors={state.errors?.code}
-        />
+        <CodeField errors={state.errors?.code} />
         <button disabled={pending}>Confirmar mi cuenta</button>
         {state.message && <p role="alert">{state.message}</p>}
       </form>
-      <form action={resend}>
-        <button className="secondary" disabled={pending}>
-          Enviar otro código
-        </button>{" "}
-        {onCorrect && (
-          <button type="button" className="secondary" disabled={pending} onClick={onCorrect}>
-            Cambiar el correo
-          </button>
-        )}
-        {resent.message && <p role={resent.success ? "status" : "alert"}>{resent.message}</p>}
-      </form>
+      <ResendCodeForm action={resend} state={resent} pending={pending} onCorrect={onCorrect} />
       {registration && (
         <p>Si ya tenías una cuenta con este correo, no te llegará ningún código: inicia sesión.</p>
       )}
