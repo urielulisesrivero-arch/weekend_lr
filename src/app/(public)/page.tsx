@@ -7,6 +7,7 @@ import {
   listOpeningDays,
   listSpecialDates,
 } from "@/features/schedule/server/schedule";
+import { Haircuts } from "@/features/services/components/haircuts";
 import { ShopLocation } from "@/features/settings/components/shop-location";
 import { WhatsappLink } from "@/features/settings/components/whatsapp-link";
 import { getWhatsapp } from "@/features/settings/server/settings";
@@ -56,6 +57,7 @@ export default async function HomePage() {
           preload
         />
       </div>
+      <Haircuts />
       <div className="columns">
         <OpeningHours days={days} closed={closed} special={special} />
         <div>

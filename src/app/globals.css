@@ -542,6 +542,27 @@ iframe {
   gap: 0 3rem;
 }
 
+/* Two haircuts per row on a phone, and the four together on a computer. */
+.haircuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 45%), 1fr));
+  gap: 1rem;
+}
+.haircuts figure {
+  margin: 0;
+}
+/* Keeps its place while the script that draws it loads. */
+haircut-360 {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: var(--radius);
+}
+.haircuts figcaption {
+  margin-top: 0.5rem;
+  font-weight: 700;
+  text-align: center;
+}
+
 /* The admin panel has its menu on the side when there is space, and uses a wider page. */
 html:has(.panel) {
   --width: 80rem;
