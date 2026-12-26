@@ -102,6 +102,10 @@ test("an admin approves a mission that a customer did", async ({ page, browser }
     await expect(visitor.getByText("Tienes 0 puntos.")).toBeVisible();
     await page.reload();
     await expect(request).toContainText(name);
+    await expect(request.getByRole("link", { name: "(WhatsApp)" })).toHaveAttribute(
+      "href",
+      "https://wa.me/5491123456789",
+    );
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await request.getByRole("button", { name: answer }).click();
     await expect(request).toBeHidden();

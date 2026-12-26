@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { parsePage, parseView, reviewErrorMessage, reviewOptions } from "./review";
+import { bookingMessage, parsePage, parseView, reviewErrorMessage, reviewOptions } from "./review";
 
 const today = "2026-12-24";
 
@@ -29,4 +29,10 @@ it("opens the first page unless the address has a valid number", () => {
 it("explains why a change was refused", () => {
   expect(reviewErrorMessage({ message: "invalid_status_change" })).toContain("ya había cambiado");
   expect(reviewErrorMessage({ message: "anything else" })).toContain("Intenta de nuevo");
+});
+
+it("starts the message to a customer with the day and the service", () => {
+  expect(bookingMessage("Corte y barba", "Jueves 24/12/2026")).toBe(
+    "Hola, te escribimos de Weekend por tu turno del jueves 24/12/2026 (Corte y barba).",
+  );
 });

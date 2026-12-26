@@ -65,6 +65,11 @@ export function reviewOptions(
   return booking.booking_date <= today ? ["cancelled", "no_show"] : ["cancelled"];
 }
 
+/** What an admin starts writing to a customer. `day` has its weekday, like "Jueves 24/12/2026". */
+export function bookingMessage(service: string, day: string) {
+  return `Hola, te escribimos de Weekend por tu turno del ${day.toLowerCase()} (${service}).`;
+}
+
 const MESSAGES: Record<string, string> = {
   invalid_status_change: "Este turno ya había cambiado. Actualizamos la lista: revisa su estado.",
   booking_not_found: "Ese turno ya no existe.",

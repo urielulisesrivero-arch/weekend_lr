@@ -24,11 +24,6 @@ export function parseMercadoPagoUrl(text: string): string | null {
   return known && !url.username && !url.password && !url.port ? url.href : null;
 }
 
-/** The link that opens a WhatsApp chat with this number. */
-export function whatsappUrl(e164: string) {
-  return `https://wa.me/${e164.replace(/\D/g, "")}`;
-}
-
 /** An empty field is allowed. Otherwise the text must be readable by the parser. */
 function optional(parse: (text: string) => string | null | undefined, message: string) {
   return z

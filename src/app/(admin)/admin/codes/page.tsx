@@ -4,6 +4,7 @@ import { CodeActions } from "@/features/points/components/code-actions";
 import { CODE_STATUS_LABELS, parseCode } from "@/features/points/domain/code";
 import { getCode } from "@/features/points/server/points";
 import { formatDate } from "@/features/schedule/domain/closed-date";
+import { PhoneLink } from "@/features/users/components/phone-link";
 import { Field } from "@/shared/components/field";
 
 export const metadata: Metadata = { title: "Códigos de canje" };
@@ -37,7 +38,7 @@ export default async function AdminCodesPage({ searchParams }: PageProps<"/admin
         <section key={found.code} aria-labelledby="code-title">
           <h2 id="code-title">Código {found.code}</h2>
           <p>
-            Cliente: {found.customer.full_name}. Teléfono: {found.customer.phone}
+            Cliente: {found.customer.full_name}. Teléfono: <PhoneLink customer={found.customer} />
           </p>
           <p>
             {found.discount_percent}% de descuento, por {found.points} puntos.

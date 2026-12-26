@@ -6,9 +6,10 @@ import { describeBalance } from "@/features/payments/domain/balance";
 import { formatDate } from "@/features/schedule/domain/closed-date";
 import { formatDay } from "@/features/schedule/domain/opening-day";
 import { formatPesos } from "@/features/services/domain/price";
+import { PhoneLink } from "@/features/users/components/phone-link";
 import { ResultMessage } from "@/shared/components/result-message";
 import { isActive, isPaymentInFavor } from "../domain/booking";
-import { REVIEW_STATUS_LABELS, reviewOptions } from "../domain/review";
+import { bookingMessage, REVIEW_STATUS_LABELS, reviewOptions } from "../domain/review";
 import { reviewBooking } from "../server/actions";
 import type { BookingToReview } from "../server/list-bookings-to-review";
 import { ReviewButton } from "./review-button";
@@ -38,7 +39,11 @@ export function BookingsReview({
               </h2>
               <p>
                 {booking.services.name}, ${formatPesos(booking.price_cents)}. Puntos:{" "}
-                {booking.points}. Teléfono: {customer.phone}
+                {booking.points}. Teléfono:{" "}
+                <PhoneLink
+                  customer={customer}
+                  message={bookingMessage(booking.services.name, day)}
+                />
               </p>
               <p>
                 <span className={`badge ${booking.status}`}>
