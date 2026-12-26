@@ -2,7 +2,7 @@
 import { createServer } from "node:http";
 
 const emails = [];
-const refused = new Set();
+const limited = new Set();
 
 createServer(async (request, response) => {
   const url = new URL(request.url, "http://localhost");
@@ -16,15 +16,14 @@ createServer(async (request, response) => {
       emails.filter((email) => email.to === url.searchParams.get("to")),
     );
   }
+  // The tests turn on and off the daily limit for the emails with a subject.
+  const subject = url.searchParams.get("limit");
+  if (request.method === "PUT") return answer(200, limited.add(subject).size);
+  if (request.method === "DELETE") return answer(200, limited.delete(subject));
   let text = "";
   for await (const chunk of request) text += chunk;
-  const batch = JSON.parse(text);
-  // The first time, it refuses the messages that ask for it, like when the daily limit is over.
-  const { subject } = batch[0];
-  if (subject.startsWith("Límite") && !refused.has(subject)) {
-    refused.add(subject);
-    return answer(429, { name: "daily_quota_exceeded" });
-  }
-  emails.push(...batch);
-  answer(200, { data: batch.map((_, index) => ({ id: String(index) })) });
+  const email = JSON.parse(text);
+  if (limited.has(email.subject)) return answer(402, { code: "not_enough_credits" });
+  emails.push({ to: email.to[0].email, subject: email.subject, html: email.htmlContent });
+  answer(201, { messageId: String(emails.length) });
 }).listen(3199, "127.0.0.1");

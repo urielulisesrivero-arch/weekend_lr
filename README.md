@@ -53,15 +53,17 @@ If a pull request has migrations, apply them to the test project right before yo
 
 ## Emails
 
-News and birthday emails go through [Resend](https://resend.com). Until it is set up, admins can write a message and see its preview, but not send it.
+News and birthday emails go through [Brevo](https://www.brevo.com). Until it is set up, admins can write a message and see its preview, but not send it.
 
-1. In Resend, add the domain and create the DNS records that it shows. They go in Cloudflare.
-2. In Resend, create an API key that can only send emails.
-3. In Vercel, add these variables to the Production environment only, so previews never write to customers. Then publish again.
+1. In Brevo, add the domain in Senders, Domains, and create the DNS records that it shows. They go in Cloudflare.
+2. In Brevo, add the address of `EMAIL_FROM` as a sender. The emails of a sender that is not verified may be accepted and never arrive.
+3. In Brevo, in SMTP & API, API keys, check that unknown IP addresses are not blocked. Vercel changes its address, so Brevo would refuse the emails. Brevo may turn on the blocking by itself after some weeks, so look here first if the emails stop.
+4. In Brevo, create an API key. If it lets you choose the permissions, allow only sending emails. Keep the key only in Vercel, because it works from any address.
+5. In Vercel, add these variables to the Production environment only, so previews never write to customers. Then publish again.
 
 | Variable | Value |
 |---|---|
-| `RESEND_API_KEY` | The key from Resend |
+| `BREVO_API_KEY` | The API key from Brevo, not the SMTP key |
 | `EMAIL_FROM` | The sender, such as `Weekend LR <novedades@weekendclub.com.ar>` |
 | `SITE_URL` | The address of the site, such as `https://prueba.weekendclub.com.ar` |
 | `CRON_SECRET` | A long random text. Vercel sends it when it starts the birthday emails |
@@ -69,9 +71,11 @@ News and birthday emails go through [Resend](https://resend.com). Until it is se
 
 `vercel.json` starts the birthday emails once a day, between 10:00 and 11:00 in Argentina.
 
-If Resend refuses a message, for example because the daily limit is over, the panel says how many people are missing and lets the admin continue during the next 7 days. Nobody gets the same message twice.
+If Brevo refuses a message, for example because the daily limit is over, the panel says how many people are missing and lets the admin continue during the next 7 days. Nobody gets the same message twice.
 
-News and birthday emails share the limits of the Resend plan. If news use up the daily limit before the birthday emails start, the greetings of that day are lost, because they are not sent later. Send long lists after 11:00, or choose a plan with a higher limit.
+Brevo adds its own link to unsubscribe in the header of each email, which some email apps show next to the sender. Whoever uses it stops getting the emails of that sender, but the site does not know, so the profile still says that they accept news. The link at the end of the email does change the profile.
+
+News and birthday emails share the limits of the Brevo plan. The free plan allows 300 emails per day and adds the Brevo logo. If news use up the daily limit before the birthday emails start, the greetings of that day are lost, because they are not sent later. Send long lists after 11:00, or choose a plan with a higher limit.
 
 ## Design
 

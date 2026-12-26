@@ -20,7 +20,7 @@ export default defineConfig({
       // The tests register accounts in whatever Supabase project the running server was built with.
       reuseExistingServer: false,
       env: {
-        RESEND_API_KEY: "test",
+        BREVO_API_KEY: "test",
         EMAIL_FROM: "Weekend LR <novedades@example.com>",
         EMAIL_API_URL: "http://127.0.0.1:3199",
         SITE_URL: baseURL,
