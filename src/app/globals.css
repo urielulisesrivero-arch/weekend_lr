@@ -337,6 +337,8 @@ ul {
 }
 .card,
 main li {
+  /* A long word, such as a link in a reason, does not make the page wider. */
+  overflow-wrap: break-word;
   padding: 1rem 1.25rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -474,6 +476,11 @@ dialog form {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+dialog fieldset,
+dialog form p {
+  flex-basis: 100%;
+  margin-bottom: 0.5rem;
 }
 summary {
   min-height: 2.75rem;

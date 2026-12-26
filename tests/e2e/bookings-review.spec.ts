@@ -115,12 +115,66 @@ test("an admin rejects a booking after reading the warning", async ({ page }) =>
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(item(page, customer)).toContainText("Pendiente");
 
+  // The reason is required.
   await changeWithWarning(page, customer, "Rechazar", "Se devuelven los canjeados");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("El comprobante no se lee.").check();
+  await dialog.getByRole("button", { name: "Sí, continuar" }).click();
   await expect(page.getByText("Rechazamos el turno.")).toBeVisible();
   await openList(page, "Historial");
   await expect(item(page, customer)).toContainText("Rechazado");
+  await expect(item(page, customer)).toContainText("Motivo: El comprobante no se lee.");
   await expect(item(page, customer).getByRole("button")).toHaveCount(0);
   expect(await points(booking.customer_id)).toBe(0);
+});
+
+test("a customer reads the reason that the admin wrote", async ({ page }) => {
+  const customer = await createAccount();
+  await createBooking(customer);
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/bookings");
+  await item(page, customer).getByRole("button", { name: "Rechazar: " }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Otro motivo").check();
+  const reason = dialog.getByLabel("Escribe el motivo");
+  const submit = dialog.getByRole("button", { name: "Sí, continuar" });
+
+  // Only spaces are not a reason, and the booking does not change.
+  await reason.fill("   ");
+  await submit.click();
+  await expect(page.getByText("Elige o escribe el motivo del rechazo.")).toBeVisible();
+  await expect(item(page, customer)).toContainText("Pendiente");
+
+  await item(page, customer).getByRole("button", { name: "Rechazar: " }).click();
+  await expect(dialog.getByLabel("Otro motivo")).toBeChecked();
+  await expect(reason).toHaveValue("   ");
+  const link = `https://example.com/${"a".repeat(200)}`;
+  await reason.fill(`Ese día no abrimos. Elige otro. ${link}`);
+  await submit.click();
+  await expect(page.getByText("Rechazamos el turno.")).toBeVisible();
+
+  await page.context().clearCookies();
+  await loginAsCustomer(page, customer);
+  await page.goto("/bookings");
+  await expect(page.getByRole("listitem")).toContainText("Motivo: Ese día no abrimos. Elige otro.");
+  // A long word does not make the page wider than the screen.
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
+test("a booking rejected before reasons existed is shown without one", async ({ page }) => {
+  const customer = await createAccount();
+  const { id } = await createBooking(customer);
+  const { error } = await serviceClient()
+    .from("bookings")
+    .update({ status: "rejected" })
+    .eq("id", id);
+  if (error) throw error;
+  await loginAsCustomer(page, customer);
+  await page.goto("/bookings");
+  await expect(page.getByRole("listitem")).toContainText("Rechazado.");
+  await expect(page.getByRole("listitem")).not.toContainText("Motivo");
 });
 
 for (const { label, status, warning, done } of [

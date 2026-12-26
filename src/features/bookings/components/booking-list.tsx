@@ -39,6 +39,7 @@ export function BookingList({ bookings, today }: { bookings: CustomerBooking[]; 
                   booking.booking_date === today &&
                   "Es hoy: para cancelarlo, escríbenos."}
               </p>
+              {booking.rejection_reason && <p>Motivo: {booking.rejection_reason}</p>}
               {canCancel(booking, today) && (
                 <ConfirmButton
                   label="Cancelar"
