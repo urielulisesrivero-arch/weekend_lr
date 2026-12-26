@@ -89,6 +89,12 @@ People can install the site from the browser menu. On an iPhone, the option is "
 
 The icons come from `src/app/icon.svg`. If the logo changes, export them again in `public/icons/` and `src/app/apple-icon.png`.
 
+## Haircuts in 360°
+
+The home page shows four haircuts that turn. `public/cortes-360/` has the viewer, `haircut-360.js`, and 48 images of each haircut in two sizes. The names are in `src/features/services/components/haircuts.tsx`.
+
+Browsers keep the images for a year. After replacing any of them, change `VERSION` in that file.
+
 ## Folder structure
 
 ```text
@@ -117,6 +123,7 @@ src/
     types/               Shared types
 supabase/migrations/     Database schema changes
 public/                  Icons, service worker, and offline page of the installed app
+  cortes-360/            Viewer and images of the haircuts
 tests/
   integration/           Database and server tests
   e2e/                   Full user flow tests

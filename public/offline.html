@@ -59,7 +59,14 @@
       <a href="">Intentar de nuevo</a>
     </main>
     <script>
-      addEventListener("online", () => location.reload());
+      // Being online does not mean that the site answers yet, so it checks before it reloads.
+      const retry = () =>
+        fetch("/sw.js", { cache: "no-store" }).then(
+          () => location.reload(),
+          () => {},
+        );
+      addEventListener("online", retry);
+      setInterval(retry, 3000);
     </script>
   </body>
 </html>

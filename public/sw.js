@@ -2,7 +2,7 @@
 // every other page and file always comes from the network, so nothing personal is saved.
 
 // Change the number after editing offline.html, so that devices download it again.
-const CACHE = "offline-1";
+const CACHE = "offline-2";
 const OFFLINE_PAGE = "/offline.html";
 
 self.addEventListener("install", (event) => {

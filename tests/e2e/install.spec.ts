@@ -56,6 +56,9 @@ test("without a connection, a page explains it and comes back on its own", async
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   }
 
+  // The device says that it is online before the site answers.
+  await page.evaluate(() => dispatchEvent(new Event("online")));
+  await expect(page.getByRole("heading", { name: "No tienes conexión" })).toBeVisible();
   await context.setOffline(false);
   await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible();
   await expect(page.getByText(NOTICE)).toBeHidden();
