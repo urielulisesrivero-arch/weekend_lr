@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { getProfile } from "@/features/auth/server/session";
@@ -15,6 +16,8 @@ import { WhatsappLink } from "@/features/settings/components/whatsapp-link";
 import { getWhatsapp } from "@/features/settings/server/settings";
 import { Logo } from "@/shared/components/logo";
 import shop from "./shop.jpg";
+
+export const metadata: Metadata = { robots: { index: true } };
 
 export default async function HomePage() {
   const [profile, days, closed, special, services, whatsapp] = await Promise.all([
