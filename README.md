@@ -73,6 +73,30 @@ If Resend refuses a message, for example because the daily limit is over, the pa
 
 News and birthday emails share the limits of the Resend plan. If news use up the daily limit before the birthday emails start, the greetings of that day are lost, because they are not sent later. Send long lists after 11:00, or choose a plan with a higher limit.
 
+### Account emails
+
+Supabase sends the email that confirms a new account. Its own service only writes to the team of the project, so each hosted project sends through Resend too. After the steps above, in the Supabase dashboard:
+
+1. In Resend, create another API key that can only send emails, so each service has its own.
+2. In Authentication, SMTP Settings, turn on custom SMTP. The host is `smtp.resend.com`, the port `465`, the username `resend`, and the password the new key. The sender can be `cuentas@weekendclub.com.ar`, with the name `Weekend`.
+3. In Authentication, URL Configuration, set the Site URL to the same address as `SITE_URL`. The link of the email goes there.
+4. In Authentication, Email Templates, "Confirm signup", paste `supabase/templates/confirmation.html`. The subject is in `supabase/config.jsonc`.
+5. In Authentication, Sign In / Providers, Email, turn on "Confirm email". Do it last, because nobody can register if the emails do not arrive.
+
+The link lasts one hour by default. If it expires before it is used, registering again with the same email sends another one.
+
+Supabase starts with 30 account emails per hour, which can be changed in Authentication, Rate Limits. They also count for the limits of the Resend plan. In December 2026, the free plan allowed 100 emails per day and 3,000 per month, so choose [another plan](https://resend.com/pricing) before more than about 90 customers accept the news.
+
+### Check the emails
+
+Use an account with an email of yours that accepts the news.
+
+1. Register a new account. The email arrives in Spanish, and the account cannot sign in before opening its link.
+2. In "Novedades", check how many people will get the message, because it goes to all of them. Send it, and open the link to unsubscribe. The profile then shows that the account does not accept news.
+3. Accept the news again. As an admin, in "Usuarios", change the birth date of that account to today's day and month. In Vercel, open Cron Jobs in the project settings and run `/api/cron/birthday`. It greets everyone whose birthday is today, once.
+
+If an email does not arrive, look for it in the list of Resend, and in the spam folder.
+
 ## Design
 
 `src/app/globals.css` has the colors and styles of the whole site: black, white, grey, and a bit of beige. It styles plain HTML, so a new form, list, or table already looks right. A few classes cover the rest, such as `button` for a link that looks like a button, `secondary`, `card`, `rows`, `badge`, `fields`, and `actions`.
