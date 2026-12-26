@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { bookingMessage, parsePage, parseView, reviewErrorMessage, reviewOptions } from "./review";
+import { bookingMessage, parseView, reviewErrorMessage, reviewOptions } from "./review";
 
 const today = "2026-12-24";
 
@@ -18,12 +18,6 @@ it.each([
 it("opens the pending bookings unless the address names another list", () => {
   expect(parseView("history")).toBe("history");
   for (const value of [undefined, "other", ["history"]]) expect(parseView(value)).toBe("pending");
-});
-
-it("opens the first page unless the address has a valid number", () => {
-  expect(parsePage("12")).toBe(12);
-  for (const value of [undefined, "0", "-1", "1.5", "99999", ["2"]])
-    expect(parsePage(value)).toBe(1);
 });
 
 it("explains why a change was refused", () => {

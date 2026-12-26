@@ -19,6 +19,7 @@ test("an admin corrects a birth date, and the customer books with the birthday d
   const context = await browser.newContext();
   const admin = await context.newPage();
   await loginAsAdmin(admin, await createAccount("admin"));
+  await admin.goto(`/admin/users?search=${customer.email}`);
   const form = admin.getByRole("form", { name: `Fecha de nacimiento de ${customer.email}` });
   await form.getByLabel("Fecha de nacimiento").fill("2999-01-01");
   await form.getByRole("button").click();
