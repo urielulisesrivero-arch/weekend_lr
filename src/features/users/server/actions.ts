@@ -25,14 +25,19 @@ export async function updateContact(_previous: FormState, formData: FormData): P
   return { success: true, message: "Guardamos tus datos.", values: parsed.data };
 }
 
-export async function setUserActive(userId: string, active: boolean) {
+export async function setUserActive(_previous: FormState, formData: FormData): Promise<FormState> {
+  const { id, name, active } = readFields(formData, ["id", "name", "active"]);
+  const activate = active === "true";
   const supabase = await createClient();
-  const { error } = await supabase.rpc("set_user_active", {
-    p_user_id: userId,
-    p_active: active,
-  });
-  if (error) throw new Error("Could not change the account status", { cause: error });
+  const { error } = await supabase.rpc("set_user_active", { p_user_id: id, p_active: activate });
+  // Also after an error, because another admin may have changed the account.
   revalidatePath("/admin/users");
+  if (error) {
+    return {
+      message: `No pudimos ${activate ? "reactivar" : "dar de baja"} a ${name}. Intenta de nuevo.`,
+    };
+  }
+  return { success: true, message: `${activate ? "Reactivamos" : "Dimos de baja"} a ${name}.` };
 }
 
 export async function setBirthDate(

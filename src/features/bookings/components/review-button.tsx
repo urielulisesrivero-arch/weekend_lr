@@ -1,7 +1,7 @@
 "use client";
 
+import { ConfirmButton } from "@/shared/components/confirm-button";
 import { REVIEW_ACTIONS, type ReviewStatus } from "../domain/review";
-import { ConfirmButton } from "./confirm-button";
 import { RejectionReason } from "./rejection-reason";
 
 type Props = {

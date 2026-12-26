@@ -3,12 +3,12 @@
 import { useActionState } from "react";
 import { formatPesos } from "@/features/services/domain/price";
 import { formatDay } from "@/features/schedule/domain/opening-day";
+import { ConfirmButton } from "@/shared/components/confirm-button";
 import { ResultMessage } from "@/shared/components/result-message";
 import { BOOKING_STATUS_LABELS, isActive, isPaymentInFavor } from "../domain/booking";
 import { canCancel, cancelWarning } from "../domain/cancel";
 import { cancelBooking } from "../server/actions";
 import type { CustomerBooking } from "../server/list-bookings";
-import { ConfirmButton } from "./confirm-button";
 import { ReservedNotice } from "./reserved-notice";
 
 export function BookingList({ bookings, today }: { bookings: CustomerBooking[]; today: string }) {
