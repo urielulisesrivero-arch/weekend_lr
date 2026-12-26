@@ -83,7 +83,7 @@ Supabase sends the email that confirms a new account. Its own service only write
 
 1. In Brevo, add `cuentas@weekendclub.com.ar` as a sender. It is not the one of the news, because whoever unsubscribes from a sender with the link of Brevo stops getting all its emails.
 2. In Brevo, in SMTP & API, SMTP, create an SMTP key. It is not the API key that Vercel uses. In Settings, Security, Authorized IPs, check that unknown addresses are not blocked for SMTP keys, because Supabase does not send from a fixed one.
-3. In Supabase, in Authentication, SMTP Settings, turn on custom SMTP. The host is `smtp-relay.brevo.com` and the port `587`. The username is the login that Brevo shows next to the key, and the password is the key. The sender is `cuentas@weekendclub.com.ar`, with the name `Weekend`.
+3. In Supabase, in Authentication, SMTP Settings, turn on custom SMTP. The host is `smtp-relay.brevo.com` and the port `587`. The username is the whole login that Brevo shows next to the key, with its `@smtp-brevo.com`, and the password is the key. The sender is `cuentas@weekendclub.com.ar`, with the name `Weekend`.
 4. In Authentication, Email Templates, "Confirm signup", paste `supabase/templates/confirmation.html`. The subject is in `supabase/config.jsonc`.
 5. In Authentication, Sign In / Providers, Email, check that the length of the email OTP is 6, because the page only accepts codes of 6 numbers. In Phone, check that the phone confirmation is not turned off. If it is, registering an email that already has an account shows an error, which tells who is a customer.
 6. In Authentication, Sign In / Providers, Email, turn on "Confirm email". Do it last, because nobody can confirm an account if the emails do not arrive.
@@ -98,7 +98,7 @@ Supabase starts with 30 account emails per hour, and 30 attempts to enter a code
 
 Use an account with an email of yours that accepts the news.
 
-1. Register a new account. The email arrives in Spanish with a code, which confirms the account and signs in. If the email does not arrive or the code does not work, turn off "Confirm email" until it is solved, so people can register. Whoever registered meanwhile has to register again, and keeps their first password.
+1. Register a new account. The email arrives in Spanish with a code, which confirms the account and signs in. If the email does not arrive or the code does not work, turn off "Confirm email" until it is solved, so people can register. The reason is in the Auth logs of Supabase: `535 Authentication failed` means that the username or the key of Brevo is wrong. Whoever registered meanwhile has to register again, and keeps their first password.
 2. In "Novedades", check how many people will get the message, because it goes to all of them. Send it, and open the link to unsubscribe. The profile then shows that the account does not accept news.
 3. Accept the news again. As an admin, in "Usuarios", change the birth date of that account to today's day and month. In Vercel, open Cron Jobs in the project settings and run `/api/cron/birthday`. It greets everyone whose birthday is today, once.
 

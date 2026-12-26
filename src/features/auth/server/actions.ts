@@ -6,6 +6,7 @@ import { readFields, type FormState } from "@/shared/lib/form-state";
 import { createClient } from "@/shared/lib/supabase/server";
 import { codeSchema } from "../domain/confirmation";
 import { homePath, readNextPath } from "../domain/next-path";
+import { registerErrorMessage } from "../domain/register-error";
 import { registrationSchema } from "../domain/registration";
 
 export type AuthState = FormState & {
@@ -49,10 +50,9 @@ export async function register({ codeSentTo }: AuthState, formData: FormData): P
     const tooSoon = error.code === "over_email_send_rate_limit";
     // They came back to check the email, and it was right. The code that they have still works.
     if (tooSoon && codeSentTo === email) return { confirmEmail: email, codeSentTo, values };
-    const message = tooSoon
-      ? "No pudimos enviar el código ahora. Espera unos minutos e intenta de nuevo."
-      : "No pudimos crear la cuenta. Si ya tienes una, inicia sesión.";
-    return { message, values, codeSentTo };
+    // The reason, such as a wrong SMTP key, is in the Auth logs of Supabase.
+    console.error("Could not register", error.status, error.code);
+    return { message: registerErrorMessage(error.code), values, codeSentTo };
   }
   if (!data.session) return { confirmEmail: email, codeSentTo: email, values };
   redirect(readNextPath(formData.get("next")) ?? "/profile");
@@ -126,6 +126,7 @@ export async function sendCode(email: string): Promise<FormState> {
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({ type: "signup", email });
   if (error && error.status !== 429) {
+    console.error("Could not send another code", error.status, error.code);
     return { message: "No pudimos enviar el código. Intenta de nuevo." };
   }
   // Supabase only asks to wait when the account is not confirmed. Both answers get the same message,
