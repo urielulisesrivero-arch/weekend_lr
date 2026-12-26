@@ -1,6 +1,13 @@
+import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { createAccount, loginAsCustomer } from "./accounts";
+import {
+  createAccount,
+  givePoints,
+  loginAsAdmin,
+  loginAsCustomer,
+  serviceClient,
+} from "./accounts";
 
 const NOTICE = "No tienes conexión. Podrás enviar tus cambios cuando vuelva.";
 
@@ -95,6 +102,52 @@ test("a form without a connection is not sent, and keeps what the person wrote",
   await expect(page.getByText("Guardamos tus datos.")).toBeVisible();
   await page.reload();
   await expect(name).toHaveValue("Ana Sin Conexión");
+});
+
+test("the buttons of points and missions wait for the connection", async ({ page, browser }) => {
+  /** Without a connection it only warns. When it comes back, the same page works. */
+  async function clickAfterOffline(on: Page, name: string) {
+    const button = on.getByRole("button", { name });
+    await on.context().setOffline(true);
+    await expect(on.getByText(NOTICE)).toBeVisible();
+    let warning = "";
+    on.once("dialog", (dialog) => {
+      warning = dialog.message();
+      return dialog.accept();
+    });
+    await button.click();
+    expect(warning, name).toContain("no se envió");
+    await expect(button).toBeEnabled();
+    await on.context().setOffline(false);
+    await expect(on.getByText(NOTICE)).toBeHidden();
+    await button.click();
+  }
+
+  const mission = `Reseña ${randomUUID().slice(0, 8)}`;
+  const missions = serviceClient().from("missions");
+  expect((await missions.insert({ name: mission, points: 100, period: "once" })).error).toBeNull();
+  const person = await createAccount();
+  await givePoints(person, 400);
+  await loginAsCustomer(page, person);
+  await page.goto("/points");
+  await clickAfterOffline(page, "Canjear 20% de descuento");
+  await expect(page.getByText("Tienes 0 puntos.")).toBeVisible();
+
+  const admin = await (await browser.newContext()).newPage();
+  await loginAsAdmin(admin, await createAccount("admin"));
+  for (const answer of ["Rechazar", "Aprobar"]) {
+    await clickAfterOffline(page, `Ya la cumplí: ${mission}`);
+    await expect(page.getByText("El local la está revisando.")).toBeVisible();
+    await admin.goto("/admin/missions");
+    const name = `${answer} a ${person.fullName}: ${mission}`;
+    await clickAfterOffline(admin, name);
+    await expect(admin.getByRole("button", { name })).toBeHidden();
+    await page.reload();
+  }
+  await expect(page.getByText("Tienes 100 puntos.")).toBeVisible();
+
+  // Other tests use the same database, so the mission does not stay in their pages.
+  expect((await missions.update({ active: false }).eq("name", mission)).error).toBeNull();
 });
 
 test("an error while sending a form explains what to do", async ({ page }) => {
