@@ -85,7 +85,8 @@ Supabase sends the email that confirms a new account. Its own service only write
 2. In Brevo, in SMTP & API, SMTP, create an SMTP key. It is not the API key that Vercel uses. In Settings, Security, Authorized IPs, check that unknown addresses are not blocked for SMTP keys, because Supabase does not send from a fixed one.
 3. In Supabase, in Authentication, SMTP Settings, turn on custom SMTP. The host is `smtp-relay.brevo.com` and the port `587`. The username is the login that Brevo shows next to the key, and the password is the key. The sender is `cuentas@weekendclub.com.ar`, with the name `Weekend`.
 4. In Authentication, Email Templates, "Confirm signup", paste `supabase/templates/confirmation.html`. The subject is in `supabase/config.jsonc`.
-5. In Authentication, Sign In / Providers, Email, turn on "Confirm email". Do it last, because nobody can confirm an account if the emails do not arrive.
+5. In Authentication, Sign In / Providers, Email, check that the length of the email OTP is 6, because the page only accepts codes of 6 numbers. In Phone, check that the phone confirmation is not turned off. If it is, registering an email that already has an account shows an error, which tells who is a customer.
+6. In Authentication, Sign In / Providers, Email, turn on "Confirm email". Do it last, because nobody can confirm an account if the emails do not arrive.
 
 The email has a code instead of a link, because Brevo changes the links to count the clicks, and [Supabase says that its links do not work like that](https://supabase.com/docs/guides/auth/auth-email-templates).
 
