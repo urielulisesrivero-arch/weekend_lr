@@ -10,14 +10,8 @@ export const REVIEW_VIEWS = [
 ] as const;
 export type ReviewView = (typeof REVIEW_VIEWS)[number]["id"];
 
-type Param = string | string[] | undefined;
-
-export function parseView(value: Param): ReviewView {
+export function parseView(value: string | string[] | undefined): ReviewView {
   return REVIEW_VIEWS.find((view) => view.id === value)?.id ?? "pending";
-}
-
-export function parsePage(value: Param) {
-  return typeof value === "string" && /^[1-9]\d{0,3}$/.test(value) ? Number(value) : 1;
 }
 
 export type ReviewStatus = Exclude<BookingStatus, "pending">;

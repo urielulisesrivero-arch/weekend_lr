@@ -145,7 +145,10 @@ test("an admin writes to a customer on WhatsApp from the panel", async ({ page }
     /^Hola, te escribimos de Weekend por tu turno del [a-záé]+ [0-9/]{10} \(Corte\)\.$/,
   );
 
-  for (const path of ["/admin/users", `/admin/users/${booking.customer_id}`]) {
+  for (const path of [
+    `/admin/users?search=${customer.email}`,
+    `/admin/users/${booking.customer_id}`,
+  ]) {
     await page.goto(path);
     await expect(phone).toHaveAttribute("href", chat);
   }

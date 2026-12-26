@@ -57,6 +57,7 @@ test("an admin deactivates and reactivates a customer", async ({ page, browser }
   await loginAsCustomer(customerPage, customer);
 
   await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto(`/admin/users?search=${customer.email}`);
   const row = page.getByRole("row", { name: customer.email });
   await row.getByRole("button", { name: "Dar de baja" }).click();
   await expect(row).toContainText("De baja");
