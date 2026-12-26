@@ -11,7 +11,7 @@ import { registrationSchema } from "../domain/registration";
 /** `confirmEmail` is the address that got a code, when the account has to be confirmed. */
 export type AuthState = FormState & { confirmEmail?: string };
 
-export async function register(_previous: AuthState, formData: FormData): Promise<AuthState> {
+export async function register(previous: AuthState, formData: FormData): Promise<AuthState> {
   const fields = readFields(formData, [
     "fullName",
     "phone",
@@ -42,10 +42,12 @@ export async function register(_previous: AuthState, formData: FormData): Promis
     },
   });
   if (error) {
-    const message =
-      error.code === "over_email_send_rate_limit"
-        ? "No pudimos enviar el código ahora. Espera unos minutos e intenta de nuevo."
-        : "No pudimos crear la cuenta. Si ya tienes una, inicia sesión.";
+    const tooSoon = error.code === "over_email_send_rate_limit";
+    // They came back to check the email, and it was right. The code that they have still works.
+    if (tooSoon && previous.confirmEmail === email) return { confirmEmail: email, values };
+    const message = tooSoon
+      ? "No pudimos enviar el código ahora. Espera unos minutos e intenta de nuevo."
+      : "No pudimos crear la cuenta. Si ya tienes una, inicia sesión.";
     return { message, values };
   }
   if (!data.session) return { confirmEmail: email, values };

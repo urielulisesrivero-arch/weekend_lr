@@ -138,6 +138,20 @@ test("a mistake in the email can be corrected before confirming", async ({ page 
   await expect(page.getByRole("heading", { name: "Mi perfil" })).toBeVisible();
 });
 
+test("someone whose email was right can go back to the code that they already have", async ({
+  page,
+}) => {
+  const person = newPerson();
+  await register(page, person);
+  await page.getByRole("button", { name: "Cambiar el correo" }).click();
+  await page.getByLabel("Contraseña").fill(person.password);
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await page.getByRole("button", { name: "Sí, es correcto" }).click();
+  await expect(page.getByRole("heading", { name: "Confirma tu correo" })).toBeVisible();
+  await submitCode(page, await readCode(person));
+  await expect(page.getByRole("heading", { name: "Mi perfil" })).toBeVisible();
+});
+
 test("registering with the email of a customer changes nothing", async ({ page }) => {
   const customer = await createAccount();
   await register(page, { ...newPerson(), email: customer.email });
