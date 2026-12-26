@@ -34,7 +34,9 @@ test("a customer books with the money in favor, and an admin settles the differe
   await useBalance.uncheck();
   await expect(page.getByText("Total a transferir: $10.000")).toBeVisible();
   await expect(receipt).toBeVisible();
+  await expect(page.getByText("Para reservar falta: el día y el comprobante.")).toBeVisible();
   await useBalance.check();
+  await expect(page.getByText("Para reservar falta: el día.")).toBeVisible();
 
   await page.getByRole("radio", { name: "Corte y barba: $17.000" }).check();
   await expect(page.getByText("Pagas los $2.000 que faltan en la barbería.")).toBeVisible();
