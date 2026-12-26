@@ -9,7 +9,7 @@ import {
   type Person,
 } from "./accounts";
 
-type Email = { to: string; subject: string; text: string; html: string };
+type Email = { to: string; subject: string; html: string };
 
 async function inbox(person: Person): Promise<Email[]> {
   const url = `http://127.0.0.1:3199/?to=${encodeURIComponent(person.email)}`;
@@ -68,7 +68,7 @@ test("an admin previews a message and sends it to the customers who accepted", a
   // The link of the email unsubscribes that person.
   const context = await browser.newContext();
   const visitor = await context.newPage();
-  await visitor.goto(new URL(/http\S+unsubscribe\S+/.exec(mine[0]!.text)![0]).toString());
+  await visitor.goto(new URL(/http[^"]+unsubscribe[^"]+/.exec(mine[0]!.html)![0]).toString());
   await visitor.getByRole("button", { name: "Dejar de recibir novedades" }).click();
   await expect(visitor.getByText("Ya no vas a recibir novedades")).toBeVisible();
   await context.close();
@@ -77,6 +77,9 @@ test("an admin previews a message and sends it to the customers who accepted", a
 test("a message that the email service refuses can continue later", async ({ page }) => {
   const reader = await createReader();
   const subject = `Límite ${randomUUID().slice(0, 8)}`;
+  const limit = (method: "PUT" | "DELETE") =>
+    fetch(`http://127.0.0.1:3199/?limit=${encodeURIComponent(subject)}`, { method });
+  await limit("PUT");
   const received = async () =>
     (await inbox(reader)).filter((email) => email.subject === subject).length;
   await loginAsAdmin(page, await createAccount("admin"));
@@ -88,6 +91,7 @@ test("a message that the email service refuses can continue later", async ({ pag
   );
   expect(await received()).toBe(0);
   const resume = page.getByRole("button", { name: `Seguir enviando: ${subject}` });
+  await limit("DELETE");
   await resume.click();
   await expect(resume).toHaveCount(0);
   expect(await received()).toBe(1);
@@ -108,7 +112,7 @@ test("the birthday email goes once, only with the secret of the server", async (
   const emails = await inbox(reader);
   expect(emails).toHaveLength(1);
   expect(emails[0]!.subject).toBe("¡Feliz cumpleaños, Ana!");
-  expect(emails[0]!.text).toContain("/unsubscribe?token=");
+  expect(emails[0]!.html).toContain("/unsubscribe?token=");
 });
 
 test("a customer cannot open the news page", async ({ page }) => {
