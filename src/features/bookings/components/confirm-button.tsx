@@ -9,7 +9,7 @@ type Props = {
   warning: string;
   action: (formData: FormData) => void;
   disabled: boolean;
-  /** The hidden fields to send. */
+  /** The fields to send. */
   children: ReactNode;
 };
 

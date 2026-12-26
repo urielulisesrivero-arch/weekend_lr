@@ -6,6 +6,7 @@ import { readFields, type FormState } from "@/shared/lib/form-state";
 import { createClient } from "@/shared/lib/supabase/server";
 import { bookingErrorMessage, bookingSchema } from "../domain/booking";
 import { cancelErrorMessage } from "../domain/cancel";
+import { parseRejectionReason } from "../domain/rejection";
 import { REVIEW_ACTIONS, reviewErrorMessage, type ReviewStatus } from "../domain/review";
 
 /** The database checks the person, the day, the service, the price, the discount, and the payment. */
@@ -44,11 +45,20 @@ export async function createBooking(_previous: FormState, formData: FormData): P
 
 /** The database checks that the person is an admin, and adjusts the points. */
 export async function reviewBooking(_previous: FormState, formData: FormData): Promise<FormState> {
-  const { id, status } = readFields(formData, ["id", "status"]);
+  const { id, status, ...fields } = readFields(formData, [
+    "id",
+    "status",
+    "reason",
+    "other_reason",
+  ]);
+  const reason = status === "rejected" ? parseRejectionReason(fields) : undefined;
+  if (reason?.error) return { message: reason.error.issues[0]?.message };
+
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_booking_status", {
     p_booking_id: id,
     p_status: status,
+    p_rejection_reason: reason?.data ?? null,
   });
   // Also after an error, because another admin may have changed the booking.
   revalidatePath("/admin/bookings");

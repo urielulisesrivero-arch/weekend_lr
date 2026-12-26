@@ -46,6 +46,7 @@ export function BookingsReview({
                 </span>
                 {isPaymentInFavor(booking) && " El pago quedó a favor del cliente."}
               </p>
+              {booking.rejection_reason && <p>Motivo: {booking.rejection_reason}</p>}
               {booking.birthday_year !== null && (
                 <p>
                   Descuento de cumpleaños.
@@ -88,6 +89,7 @@ export function BookingsReview({
                     bookingId={booking.id}
                     status={status}
                     title={title}
+                    paidWithBalance={booking.paid_with_balance}
                     action={action}
                     disabled={pending}
                   />
