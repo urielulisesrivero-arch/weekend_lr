@@ -11,8 +11,8 @@ type Props = {
   canUndo?: boolean;
   action: (formData: FormData) => void;
   disabled: boolean;
-  /** The fields to send. */
-  children: ReactNode;
+  /** The fields to send, if any. */
+  children?: ReactNode;
 };
 
 /** Asks before a change that matters. */

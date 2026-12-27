@@ -1,13 +1,20 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { createAccount, givePoints, loginAsAdmin, loginAsCustomer, type Person } from "./accounts";
+import {
+  createAccount,
+  givePoints,
+  loginAsAdmin,
+  loginAsCustomer,
+  redeemPoints,
+  type Person,
+} from "./accounts";
 
 /** Redeems points from the page of the customer, and returns the code. */
 async function redeem(page: Page, person: Person) {
   await givePoints(person, 400);
   await loginAsCustomer(page, person);
   await page.goto("/points");
-  await page.getByRole("button", { name: "Canjear 20% de descuento" }).click();
+  await redeemPoints(page, 20);
   const message = await page.getByRole("status").filter({ hasText: "Tu código es" }).innerText();
   return /[A-Z0-9]{5}(?=\.)/.exec(message)![0];
 }
