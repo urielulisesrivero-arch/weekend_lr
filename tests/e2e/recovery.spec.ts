@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import {
+  accountEmails,
   createAccount,
   loginAsCustomer,
   newPerson,
@@ -61,6 +62,9 @@ test("a customer who forgot their password chooses another one", async ({ page }
   await changePassword(page, code, changed.password);
   await expect(page.getByRole("heading", { name: "Mi perfil" })).toBeVisible();
   await expect(page.getByLabel("Nombre y apellido")).toHaveValue(person.fullName);
+  await expect
+    .poll(async () => (await accountEmails(person))[0]?.Subject)
+    .toBe("Cambió tu contraseña de Weekend");
   // Whoever had entered with the previous password is out.
   expect((await other.auth.refreshSession()).error).not.toBeNull();
 
@@ -170,4 +174,28 @@ test("whoever registered the email of another person loses the account", async (
   await changePassword(page, await readCode(owner, first), renewed(owner).password);
   await expect(page.getByRole("heading", { name: "Mi perfil" })).toBeVisible();
   expect((await stranger.auth.signInWithPassword(owner)).error?.code).toBe("invalid_credentials");
+});
+
+test("an open session is not enough to change the password without the page", async () => {
+  const person = await createAccount();
+  const { password } = renewed(person);
+  const { auth } = otherDevice();
+  expect((await auth.signInWithPassword(person)).error).toBeNull();
+  const change = async (current_password?: string) =>
+    (await auth.updateUser({ password, current_password })).error?.code;
+  expect(await change()).toBe("current_password_required");
+  expect(await change(password)).toBe("current_password_invalid");
+  expect((await otherDevice().auth.signInWithPassword(person)).error).toBeNull();
+  expect(await change(person.password)).toBeUndefined();
+});
+
+test("the profile follows the email of the account", async () => {
+  const person = await createAccount();
+  const supabase = serviceClient();
+  const profile = await supabase.from("profiles").select("id").eq("email", person.email).single();
+  const email = `new-${person.email}`;
+  const change = await supabase.auth.admin.updateUserById(profile.data!.id, { email });
+  expect(change.error).toBeNull();
+  const { data } = await supabase.from("profiles").select("email").eq("id", profile.data!.id);
+  expect(data).toEqual([{ email }]);
 });

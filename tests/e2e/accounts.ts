@@ -47,19 +47,25 @@ export async function createAccount(role: "customer" | "admin" = "customer") {
   return person;
 }
 
+const MAILBOX = "http://127.0.0.1:54324/api/v1";
+
+type AccountEmail = { ID: string; Subject: string; To: { Address: string }[] };
+
+/** The emails that Supabase sent to a person, the newest first. */
+export async function accountEmails({ email }: Person): Promise<AccountEmail[]> {
+  const query = encodeURIComponent(`to:"${email}"`);
+  const { messages } = await (await fetch(`${MAILBOX}/search?query=${query}`)).json();
+  // The search also finds addresses that contain this one.
+  return messages.filter(({ To }: AccountEmail) => To[0]?.Address === email);
+}
+
 /** The code of the last email to confirm an account. Waits until one that is not `previous` arrives. */
 export async function readCode(person: Person, previous?: string) {
-  const mailbox = "http://127.0.0.1:54324/api/v1";
   let code = "";
   await expect(async () => {
-    const query = encodeURIComponent(`to:"${person.email}"`);
-    const { messages } = await (await fetch(`${mailbox}/search?query=${query}`)).json();
-    // The search also finds addresses that contain this one.
-    const last = messages.find(
-      ({ To }: { To: { Address: string }[] }) => To[0]?.Address === person.email,
-    );
+    const [last] = await accountEmails(person);
     expect(last, "the email with the code").toBeDefined();
-    const { HTML } = await (await fetch(`${mailbox}/message/${last.ID}`)).json();
+    const { HTML } = await (await fetch(`${MAILBOX}/message/${last!.ID}`)).json();
     // A link would not work, because Brevo changes it to count the clicks.
     expect(HTML).not.toContain("href");
     code = HTML.match(/>(\d{6})</)?.[1] ?? "";

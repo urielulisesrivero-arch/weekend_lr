@@ -185,15 +185,18 @@ Supabase sends the email that confirms a new account and the one that recovers a
 1. In Brevo, add `cuentas@weekendclub.com.ar` as a sender. It is not the one of the news, because whoever unsubscribes from a sender with the link of Brevo stops getting all its emails.
 2. In Brevo, in SMTP & API, SMTP, create an SMTP key. It is not the API key that Vercel uses. In Settings, Security, Authorized IPs, check that unknown addresses are not blocked for SMTP keys, because Supabase does not send from a fixed one.
 3. In Supabase, in Authentication, SMTP Settings, turn on custom SMTP. The host is `smtp-relay.brevo.com` and the port `587`. The username is the whole login that Brevo shows next to the key, with its `@smtp-brevo.com`, and the password is the key. The sender is `cuentas@weekendclub.com.ar`, with the name `Weekend`.
-4. In Authentication, Email Templates, "Confirm signup", paste `supabase/templates/confirmation.html`, and in "Reset password", `supabase/templates/recovery.html`. The subjects are in `supabase/config.jsonc`.
+4. In Authentication, Email Templates, "Confirm signup", paste `supabase/templates/confirmation.html`, and in "Reset password", `supabase/templates/recovery.html`. In the emails about security, turn on "Password changed" and paste `supabase/templates/password_changed.html`. The subjects are in `supabase/config.jsonc`.
 5. In Authentication, Sign In / Providers, Email, check that the length of the email OTP is 6, because the page only accepts codes of 6 numbers. In Phone, check that the phone confirmation is not turned off. If it is, registering an email that already has an account shows an error, which tells who is a customer.
-6. In Authentication, Sign In / Providers, Email, turn on "Confirm email". Do it last, because nobody can confirm an account if the emails do not arrive.
+6. In Authentication, Sign In / Providers, Email, turn on "Secure email change", "Secure password change", and "Require current password when updating". They need each other: the last one skips the sessions that were opened with a code.
+7. There too, turn on "Confirm email". Do it last, because nobody can confirm an account if the emails do not arrive.
 
 The emails have a code instead of a link, because Brevo changes the links to count the clicks, and [Supabase says that its links do not work like that](https://supabase.com/docs/guides/auth/auth-email-templates).
 
 The code has 6 numbers and lasts one hour by default. The page can send another one, after a minute. Whoever closes the page can sign in with their password to enter the code, or register again if the password is not accepted.
 
 Whoever forgot their password asks for a code in `/recover`, and writes it there with the new password. The answer is the same if the email has no account. The change closes the sessions of the other devices, which can take up to one hour.
+
+Anyone with an open session can call the API of Supabase without the page, so a borrowed phone must not be enough to take the account. With the settings above, a new password needs the current one, and also a code from the email if the session is older than 24 hours. A session opened with a code can change it during its first 24 hours, which is what `/recover` does. Each change sends an email to the person. If the email of an account changes, in the API or in the dashboard, a trigger copies it to the profile.
 
 Supabase starts with 30 account emails per hour, and 30 attempts to enter a code every 5 minutes from the same address. Customers may share the addresses of Vercel, so raise the second one if many register at once. Both can be changed in Authentication, Rate Limits. They also count for the daily limit of the Brevo plan, which is 300 emails on the free one. If the news use it up, nobody can confirm a new account or recover a password until the next day, so choose [another plan](https://www.brevo.com/pricing/) before more than about 250 customers accept the news.
 
@@ -202,7 +205,7 @@ Supabase starts with 30 account emails per hour, and 30 attempts to enter a code
 Use an account with an email of yours that accepts the news.
 
 1. Register a new account. The email arrives in Spanish with a code, which confirms the account and signs in. If the email does not arrive or the code does not work, turn off "Confirm email" until it is solved, so people can register. The reason is in the Auth logs of Supabase: `535 Authentication failed` means that the username or the key of Brevo is wrong. Whoever registered meanwhile has to register again, and keeps their first password.
-2. Sign out and use "Olvidé mi contraseña". The code changes the password, and the previous one stops working.
+2. Sign out and use "Olvidé mi contraseña". The code changes the password, the previous one stops working, and another email says that it changed.
 3. In "Novedades", write a message with a photo and check how many people will get it, because it goes to all of them. Send it, check that the photo is below the text, and open the link to unsubscribe. The profile then shows that the account does not accept news.
 4. Accept the news again. As an admin, in "Usuarios", change the birth date of that account to today's day and month. In Vercel, open Cron Jobs in the project settings and run `/api/cron/birthday`. It greets everyone whose birthday is today, once.
 

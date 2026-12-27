@@ -34,6 +34,17 @@ describe("sign-up", () => {
   });
 });
 
+describe("another email in the account", () => {
+  it("is copied to the profile of that person only", async () => {
+    const id = await db.createUser();
+    const other = await db.createUser();
+    const before = await profile(other);
+    await db.query("update auth.users set email = 'nuevo@example.com' where id = $1", [id]);
+    expect(await profile(id)).toMatchObject({ email: "nuevo@example.com" });
+    expect(await profile(other)).toEqual(before);
+  });
+});
+
 describe("profile access", () => {
   it("shows customers only their own profile", async () => {
     const id = await db.createUser();
