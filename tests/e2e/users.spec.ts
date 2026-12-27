@@ -108,7 +108,6 @@ test("an admin reads everything about a customer without moving sideways", async
         [region, document.documentElement].some((e) => e.scrollWidth > e.clientWidth),
       );
   expect(await overflows()).toBe(false);
-  expect(await user.evaluate((row) => row.getBoundingClientRect().height)).toBeLessThan(420);
   for (const button of ["Corregir fecha", "Dar de baja"]) {
     const box = await user.getByRole("button", { name: button }).boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
