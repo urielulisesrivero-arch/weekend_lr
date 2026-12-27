@@ -9,7 +9,7 @@ import { PhoneLink } from "@/features/users/components/phone-link";
 import { Link } from "@/shared/components/link";
 import { ResultMessage } from "@/shared/components/result-message";
 import { isActive, isPaymentInFavor } from "../domain/booking";
-import { bookingMessage, REVIEW_STATUS_LABELS, reviewOptions } from "../domain/review";
+import { bookingMessage, describeStatusToAdmin, reviewOptions } from "../domain/review";
 import { reviewBooking } from "../server/actions";
 import type { BookingToReview } from "../server/list-bookings-to-review";
 import { ReviewButton } from "./review-button";
@@ -46,9 +46,7 @@ export function BookingsReview({
                 />
               </p>
               <p>
-                <span className={`badge ${booking.status}`}>
-                  {REVIEW_STATUS_LABELS[booking.status]}.
-                </span>
+                <span className={`badge ${booking.status}`}>{describeStatusToAdmin(booking)}.</span>
                 {isPaymentInFavor(booking) && " El pago quedó a favor del cliente."}
               </p>
               {booking.rejection_reason && <p>Motivo: {booking.rejection_reason}</p>}
