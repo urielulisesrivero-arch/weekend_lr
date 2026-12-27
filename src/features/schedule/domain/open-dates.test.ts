@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listOpenDates } from "./open-dates";
+import { hoursOn, listOpenDates } from "./open-dates";
 import type { OpeningDay } from "./opening-day";
 
 const closedDay = {
@@ -42,6 +42,13 @@ it("offers today until the shop closes for the day", () => {
 
 it("uses the date of the shop, not the date in UTC", () => {
   expect(dates(new Date("2026-12-25T00:30:00Z"))[0]).toBe("2026-12-24");
+});
+
+it("finds the hours of any date, also after the ones that can be booked", () => {
+  // A Thursday and a Saturday.
+  expect(hoursOn("2027-03-04", days, [], [])).toMatchObject({ first_opens: "10:30:00" });
+  expect(hoursOn("2027-03-06", days, [], [])).toBeUndefined();
+  expect(hoursOn("2027-03-04", days, ["2027-03-04"], [])).toBeUndefined();
 });
 
 describe("special dates", () => {

@@ -14,7 +14,7 @@ test("a customer books a day after uploading the receipt, and sees it pending", 
   await loginAsCustomer(page, await createAccount());
   await page.getByRole("link", { name: "Mis turnos" }).click();
   await expect(page.getByText("Todavía no tienes turnos.")).toBeVisible();
-  await page.getByRole("link", { name: "Reservar un turno" }).click();
+  await page.locator("p").getByRole("link", { name: "Reservar un turno" }).click();
 
   const reserve = page.getByRole("button", { name: "Reservar" });
   await expect(reserve).toBeDisabled();
@@ -122,7 +122,7 @@ test("the notice of a new booking is shown only once", async ({ page }) => {
   await loginAsCustomer(page, await createAccount());
   const notice = page.getByText("Reservamos tu turno.");
   const book = async () => {
-    await page.getByRole("link", { name: "Reservar un turno" }).click();
+    await page.getByRole("navigation").getByRole("link", { name: "Reservar un turno" }).click();
     await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
     // Not today, because it could not be cancelled.
     await page.getByLabel("Día").selectOption({ index: 3 });

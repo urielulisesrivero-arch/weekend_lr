@@ -1,11 +1,11 @@
-const PLACE_URL = "https://www.google.com/maps?cid=12978566814233638943";
+import { PLACE_URL, SHOP_ADDRESS } from "../domain/place";
 
 /** The address of the shop, on a map that also opens in Google Maps. */
 export function ShopLocation() {
   return (
     <section aria-labelledby="location">
       <h2 id="location">Dónde estamos</h2>
-      <p>Oncativo 2417, esquina Paso de la Patria, La Rioja.</p>
+      <p>{SHOP_ADDRESS}, La Rioja.</p>
       <iframe
         title="Mapa del local"
         src={`${PLACE_URL}&hl=es&output=embed`}
