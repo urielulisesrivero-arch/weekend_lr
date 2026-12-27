@@ -16,7 +16,7 @@ jobs:
   backup:
     name: Copy the data to a private place
     # Until someone sets it up, as the README explains.
-    if: ${{ vars.BACKUP_BUCKET != '' }}
+    if: ${{ vars.BACKUP_REPOSITORY != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Its secrets are only for main, so a branch cannot read them.
@@ -34,11 +34,9 @@ jobs:
           SUPABASE_DB_CERTIFICATE: ${{ vars.SUPABASE_DB_CERTIFICATE }}
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          BACKUP_ENDPOINT: ${{ vars.BACKUP_ENDPOINT }}
-          BACKUP_BUCKET: ${{ vars.BACKUP_BUCKET }}
+          BACKUP_REPOSITORY: ${{ vars.BACKUP_REPOSITORY }}
           BACKUP_PUBLIC_KEY: ${{ vars.BACKUP_PUBLIC_KEY }}
-          BACKUP_ACCESS_KEY_ID: ${{ secrets.BACKUP_ACCESS_KEY_ID }}
-          BACKUP_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_SECRET_ACCESS_KEY }}
+          BACKUP_TOKEN: ${{ secrets.BACKUP_TOKEN }}
       - name: Tell the monitor how it went
         # The monitor writes to us when it fails, and also when it does not hear from here.
         if: ${{ always() }}

@@ -19,7 +19,8 @@
     "test:backup": "vitest run --config vitest.backup.config.ts",
     "backup": "node scripts/backup/backup.ts",
     "backup:key": "node scripts/backup/create-key.ts",
-    "backup:restore": "node scripts/backup/restore.ts",
+    "backup:download": "node --env-file-if-exists=.env.backup scripts/backup/download.ts",
+    "backup:restore": "node --env-file-if-exists=.env.backup scripts/backup/restore.ts",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "db:stop": "supabase stop"
@@ -34,7 +35,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@aws-sdk/client-s3": "^3.1197.0",
     "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "^0.6.4",
     "@playwright/test": "^1.66.1",

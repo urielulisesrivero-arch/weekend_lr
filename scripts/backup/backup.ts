@@ -4,21 +4,21 @@ import { Encrypter } from "age-encryption";
 import type { Client } from "pg";
 import {
   backupName,
-  databaseKey,
+  dataKey,
+  DAYS_KEPT,
   fileKey,
-  finishedBackups,
-  manifestKey,
-  oldBackupKeys,
-  unneededFileKeys,
-  type Manifest,
+  indexKey,
+  type Data,
+  type Index,
   type StoredFile,
 } from "./layout.ts";
-import { connect, connectStorage, databaseCertificate, env, openBackups } from "./services.ts";
+import { connect, connectStorage, databaseCertificate, env } from "./services.ts";
+import { deleteOld, openRepository } from "./stores.ts";
 
 // GitHub shows to everyone what this prints. Never print data, names of files, or keys.
 
 const databaseUrl = env("SUPABASE_DB_URL");
-const backups = openBackups();
+const backups = await openRepository();
 const encrypter = new Encrypter();
 encrypter.addRecipient(env("BACKUP_PUBLIC_KEY"));
 
@@ -54,13 +54,13 @@ async function dumpDatabase(snapshot: string) {
   return stdout;
 }
 
-async function describe(database: Client): Promise<Manifest> {
+async function describe(database: Client): Promise<Omit<Data, "sql">> {
   const list = async <Row extends object>(sql: string) => (await database.query<Row>(sql)).rows;
   const tables = await list<{ name: string }>(
     `select format('public.%I', tablename) as name from pg_tables where schemaname = 'public'
      union all values ('auth.users'), ('auth.identities')`,
   );
-  const rows: Manifest["rows"] = {};
+  const rows: Data["rows"] = {};
   for (const { name } of tables) {
     const [count] = await list<{ rows: number }>(`select count(*)::integer as rows from ${name}`);
     rows[name] = count!.rows;
@@ -76,12 +76,12 @@ async function describe(database: Client): Promise<Manifest> {
 }
 
 /** Everything is read as it was at the same moment, even if someone books meanwhile. */
-async function readDatabase() {
+async function readDatabase(): Promise<Data> {
   const database = await connect(databaseUrl);
   try {
     await database.query("begin isolation level repeatable read read only");
     const { rows } = await database.query<{ id: string }>("select pg_export_snapshot() as id");
-    return { manifest: await describe(database), dump: await dumpDatabase(rows[0]!.id) };
+    return { ...(await describe(database)), sql: await dumpDatabase(rows[0]!.id) };
   } finally {
     await database.end();
   }
@@ -90,7 +90,7 @@ async function readDatabase() {
 /** Copies the ones that are not there yet, and returns how many. */
 async function copyFiles(files: StoredFile[]) {
   const storage = connectStorage();
-  const copied = new Set(await backups.list("files/"));
+  const copied = new Set(await backups.list());
   const missing = files.filter((file) => !copied.has(fileKey(file)));
   for (const file of missing) {
     const { data, error } = await storage.from(file.bucket).download(file.name);
@@ -101,30 +101,14 @@ async function copyFiles(files: StoredFile[]) {
   return missing.length;
 }
 
-async function readManifest(name: string) {
-  return JSON.parse(new TextDecoder().decode(await backups.read(manifestKey(name)))) as Manifest;
-}
-
-/** Only runs after a backup that worked, so there is always one. Returns how many things it deleted. */
-async function deleteOld() {
-  const keys = await backups.list("backups/");
-  const old = oldBackupKeys(keys, now);
-  for (const key of old) await backups.remove(key);
-  const kept = finishedBackups(keys.filter((key) => !old.includes(key)));
-  const files = unneededFileKeys(
-    await backups.list("files/"),
-    await Promise.all(kept.map(readManifest)),
-  );
-  for (const key of files) await backups.remove(key);
-  return old.length + files.length;
-}
-
 const now = new Date();
 const name = backupName(now);
-const { manifest, dump } = await readDatabase();
-await backups.write(databaseKey(name), await encrypter.encrypt(dump));
-const copied = await copyFiles(manifest.files);
-await backups.write(manifestKey(name), JSON.stringify(manifest));
-const deleted = await deleteOld();
-console.log(`Backup ${name}: ${manifest.files.length} files, ${copied} of them new.`);
+const data = await readDatabase();
+await backups.write(dataKey(name), await encrypter.encrypt(JSON.stringify(data)));
+const copied = await copyFiles(data.files);
+const index: Index = { files: data.files.map(fileKey) };
+// The last thing, so a backup that stops in the middle does not count.
+await backups.write(indexKey(name), JSON.stringify(index));
+const deleted = await deleteOld(backups, now, DAYS_KEPT);
+console.log(`Backup ${name}: ${data.files.length} files, ${copied} of them new.`);
 console.log(`Deleted ${deleted} things that are not needed anymore.`);

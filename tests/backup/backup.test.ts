@@ -1,23 +1,23 @@
 import { randomUUID } from "node:crypto";
 import { exec, execFile } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { promisify } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 import { generateIdentity, identityToRecipient } from "age-encryption";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import {
-  databaseKey,
-  fileKey,
-  finishedBackups,
-  manifestKey,
-  type Manifest,
-} from "../../scripts/backup/layout.ts";
-import { connect, connectStorage, env, openBackups } from "../../scripts/backup/services.ts";
+import { dataKey, fileKey, finishedBackups, indexKey } from "../../scripts/backup/layout.ts";
+import { connect, connectStorage, env } from "../../scripts/backup/services.ts";
+import { openFolder, openRepository } from "../../scripts/backup/stores.ts";
+import { startFakeGitHub } from "./fake-github.ts";
 
-// This deletes everything in the local Supabase. The backups go to a bucket there, which works like S3.
+// This deletes everything in the local Supabase. The backups go to a GitHub that is not real.
 
-const BUCKET = "test-backups";
 const RECEIPT = "%PDF-1.4 backup";
 const PERSON = { email: `ana-${randomUUID()}@example.com`, password: "test-password" };
+let github: Awaited<ReturnType<typeof startFakeGitHub>>;
+let folder: string;
 let database: Awaited<ReturnType<typeof connect>>;
 let storage: ReturnType<typeof connectStorage>;
 let customer: string;
@@ -56,23 +56,21 @@ beforeAll(async () => {
   // Never the settings of the shell, which could be the ones of a real project.
   const { stdout } = await promisify(exec)("npx supabase status -o json");
   const local = JSON.parse(stdout) as Record<string, string>;
+  github = await startFakeGitHub("owner/backups", "token");
+  folder = await mkdtemp(join(tmpdir(), "backups-"));
   const privateKey = await generateIdentity();
   Object.assign(process.env, {
     SUPABASE_DB_URL: local.DB_URL,
     SUPABASE_URL: local.API_URL,
     SUPABASE_SECRET_KEY: local.SECRET_KEY,
-    BACKUP_ENDPOINT: local.STORAGE_S3_URL,
-    BACKUP_REGION: local.S3_PROTOCOL_REGION,
-    BACKUP_ACCESS_KEY_ID: local.S3_PROTOCOL_ACCESS_KEY_ID,
-    BACKUP_SECRET_ACCESS_KEY: local.S3_PROTOCOL_ACCESS_KEY_SECRET,
-    BACKUP_BUCKET: BUCKET,
+    GITHUB_API_URL: github.url,
+    BACKUP_REPOSITORY: "owner/backups",
+    BACKUP_TOKEN: "token",
     BACKUP_PRIVATE_KEY: privateKey,
     BACKUP_PUBLIC_KEY: await identityToRecipient(privateKey),
   });
   database = await connect(env("SUPABASE_DB_URL"));
   storage = connectStorage();
-  await storage.createBucket(BUCKET);
-  await deleteFiles(BUCKET);
 
   const account = await connectAuth().admin.createUser({
     ...PERSON,
@@ -99,38 +97,46 @@ beforeAll(async () => {
   if (error) throw error;
 });
 afterAll(async () => {
-  await deleteFiles(BUCKET);
-  await storage.deleteBucket(BUCKET);
+  await github.stop();
+  await rm(folder, { recursive: true });
   await database.end();
 });
 
-it("a backup is encrypted, and brings everything back to an empty project", async () => {
-  const backups = openBackups();
+it("a backup is encrypted, and brings everything back without GitHub", async () => {
   // An old day, with a file that nothing else has.
-  const old = { bucket: "receipts", name: "old.pdf", type: "application/pdf" };
-  const manifest: Manifest = { migrations: [], rows: {}, files: [old] };
-  await backups.write(manifestKey("2020-01-01"), JSON.stringify(manifest));
-  await backups.write(databaseKey("2020-01-01"), "old");
-  await backups.write(fileKey(old), "old");
+  const repository = await openRepository();
+  const oldName = "2020-01-01T07-23-00Z";
+  const oldFile = fileKey({ bucket: "receipts", name: "old.pdf" });
+  await repository.write(oldFile, "old");
+  await repository.write(dataKey(oldName), "old");
+  await repository.write(indexKey(oldName), JSON.stringify({ files: [oldFile] }));
 
   const before = await readEverything();
   const { stdout, stderr } = await run("backup");
   // GitHub shows it to everyone.
   expect(stdout + stderr).not.toContain(customer);
-  const keys = await backups.list("backups/");
-  const [name] = finishedBackups(keys);
-  expect(keys.sort()).toEqual([databaseKey(name!), manifestKey(name!)]);
-  const files = await backups.list("files/");
-  expect(files).toContain(fileKey({ bucket: "receipts", name: receipt }));
-  expect(files).not.toContain(fileKey(old));
-  for (const key of [databaseKey(name!), fileKey({ bucket: "receipts", name: receipt })]) {
-    const content = Buffer.from(await backups.read(key));
-    expect(content.toString("latin1")).toMatch(/^age-encryption\.org/);
-    expect(content.includes(customer) || content.includes(RECEIPT)).toBe(false);
-  }
   // The files are only copied once.
   expect((await run("backup")).stdout).toContain(" 0 of them new");
-  expect(finishedBackups(await backups.list("backups/"))).toHaveLength(2);
+
+  process.env.BACKUP_FOLDER = folder;
+  await run("download");
+  delete process.env.BACKUP_FOLDER;
+  const inGitHub = await (await openRepository()).list();
+  const disk = await openFolder(folder);
+  const onDisk = await disk.list();
+  const receiptKey = fileKey({ bucket: "receipts", name: receipt });
+  const [first, last] = finishedBackups(inGitHub);
+  expect(inGitHub).toContain(receiptKey);
+  expect(inGitHub).not.toContain(oldFile);
+  expect(finishedBackups(inGitHub)).toEqual([first, last]);
+  expect(onDisk.sort()).toEqual(
+    [...inGitHub.filter((key) => !key.startsWith(first!)), "code.zip"].sort(),
+  );
+  for (const key of onDisk) {
+    const content = Buffer.from(await disk.read(key));
+    if (key.endsWith(".age")) expect(content.toString("latin1")).toMatch(/^age-encryption\.org/);
+    expect(content.includes(customer) || content.includes(RECEIPT)).toBe(false);
+  }
 
   await expect(run("restore")).rejects.toThrow("already has accounts");
 
@@ -144,12 +150,12 @@ it("a backup is encrypted, and brings everything back to an empty project", asyn
 
   await expect(run("restore", "2020-01-01")).rejects.toThrow("There is no backup of that day");
   // It can run again after it stops in the middle.
-  const key = fileKey({ bucket: "receipts", name: receipt });
-  const content = await backups.read(key);
-  await backups.remove(key);
-  await expect(run("restore")).rejects.toThrow();
-  await backups.write(key, content);
-  await run("restore", name!.slice(0, 10));
+  await (await openRepository()).remove(receiptKey);
+  await expect(run("restore")).rejects.toThrow("do not have");
+
+  await github.stop();
+  process.env.BACKUP_FOLDER = folder;
+  await run("restore", last!.slice(0, 10));
   expect(await readEverything()).toEqual(before);
   const { data } = await storage.from("receipts").download(receipt);
   expect(await data!.text()).toBe(RECEIPT);
