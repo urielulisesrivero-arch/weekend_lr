@@ -142,6 +142,56 @@ test("an admin adds a photo, and it arrives in the email", async ({ page }) => {
   await expect(item.getByRole("img", { name: "Otro corte" })).toBeVisible();
 });
 
+test("the message waits until its photo is ready", async ({ page }) => {
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/news");
+  const photo = await phonePhoto(page);
+  // Like a slow phone: each photo is read when the test says so.
+  await page.evaluate(() => {
+    const read = window.createImageBitmap.bind(window) as (file: Blob) => Promise<ImageBitmap>;
+    const waiting: (() => void)[] = [];
+    Object.assign(window, {
+      createImageBitmap: async (file: Blob) => {
+        await new Promise<void>((resolve) => waiting.push(resolve));
+        return read(file);
+      },
+      readPhoto: (index: number) => waiting[index]!(),
+    });
+  });
+  const readPhoto = (index: number) =>
+    page.evaluate((i) => (window as unknown as { readPhoto(i: number): void }).readPhoto(i), index);
+  const next = page.getByRole("button", { name: "Ver vista previa" });
+  const chosen = page.getByRole("img", { name: "La foto que elegiste" });
+
+  await page.getByLabel("Elegir una foto").setInputFiles(photo);
+  await expect(page.getByText("Preparando la foto…")).toBeVisible();
+  await expect(next).toBeDisabled();
+  // Only the last one that the admin chose counts, even if the first one takes longer.
+  const broken = { name: "a.jpg", mimeType: "image/jpeg", buffer: Buffer.from("broken") };
+  await page.getByLabel("Elegir una foto").setInputFiles(broken);
+  await readPhoto(1);
+  await expect(page.getByText("No pudimos leer la foto.")).toBeVisible();
+  await expect(next).toBeEnabled();
+  await readPhoto(0);
+  await page.waitForTimeout(500);
+  await expect(chosen).toHaveCount(0);
+
+  await page.getByLabel("Elegir una foto").setInputFiles(photo);
+  await expect(page.getByText("No pudimos leer la foto.")).toHaveCount(0);
+  await readPhoto(2);
+  await expect(chosen).toBeVisible();
+  await expect(page.getByText("Preparando la foto…")).toHaveCount(0);
+  await expect(next).toBeEnabled();
+
+  // The problem of a file goes away with the photo.
+  const pdf = { name: "a.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF") };
+  await page.getByLabel("Cambiar la foto").setInputFiles(pdf);
+  await expect(page.getByText("El archivo no es una imagen.")).toBeVisible();
+  await page.getByRole("button", { name: "Quitar la foto" }).click();
+  await expect(chosen).toHaveCount(0);
+  await expect(page.getByText("El archivo no es una imagen.")).toHaveCount(0);
+});
+
 test("a message that the email service refuses can continue later", async ({ page }) => {
   const reader = await createReader();
   const subject = `Límite ${randomUUID().slice(0, 8)}`;
