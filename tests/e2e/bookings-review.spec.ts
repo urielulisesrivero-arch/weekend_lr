@@ -328,3 +328,62 @@ test("a customer is asked to write to cancel on the same day", async ({ page }) 
   await expect(page.getByRole("listitem")).toContainText("Es hoy: para cancelarlo, escríbenos.");
   await expect(page.getByRole("button", { name: "Cancelar: Corte" })).toHaveCount(0);
 });
+
+test("a customer sees the bookings to come first, with the hours of each day", async ({
+  page,
+}, testInfo) => {
+  const customer = await createAccount();
+  // After the days that customers can book, so other tests do not choose them.
+  const first = testInfo.project.name === "phone" ? 50 : 60;
+  const day = (daysFromToday: number) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(
+      Date.now() + daysFromToday * DAY_IN_MS,
+    );
+  const shown = (daysFromToday: number) => day(daysFromToday).split("-").reverse().join("/");
+  await createBooking(customer, first + 1);
+  await createBooking(customer, -3);
+  const cancelled = await createBooking(customer, first + 2);
+  await createBooking(customer, first);
+  const supabase = serviceClient();
+  const results = await Promise.all([
+    supabase.from("bookings").update({ status: "cancelled" }).eq("id", cancelled.id),
+    supabase.from("special_dates").upsert({
+      special_on: day(first),
+      first_opens: "09:05",
+      first_closes: "12:55",
+      second_opens: "17:05",
+      second_closes: "21:55",
+    }),
+    supabase.from("closed_dates").upsert({ closed_on: day(first + 1), reason: "Feriado" }),
+  ]);
+  for (const { error } of results) expect(error).toBeNull();
+
+  await loginAsCustomer(page, customer);
+  await page.goto("/bookings");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    "Próximos",
+    "Anteriores y cancelados",
+  ]);
+  const bookings = page.getByRole("listitem");
+  await expect(bookings).toContainText([
+    shown(first),
+    shown(first + 1),
+    shown(first + 2),
+    shown(-3),
+  ]);
+  await expect(bookings.nth(0)).toContainText(
+    "Ese día atendemos de 09:05 a 12:55 y de 17:05 a 21:55, en Oncativo 2417, esquina Paso de la Patria.",
+  );
+  await expect(bookings.nth(1)).toContainText("Ese día ahora está cerrado.");
+  await expect(bookings.nth(3)).not.toContainText("Ese día");
+
+  for (const next of [first, first + 1]) {
+    await page.getByRole("button", { name: shown(next) }).click();
+    await page.getByRole("button", { name: "Sí, continuar" }).click();
+    await expect(page.getByRole("button", { name: shown(next) })).toHaveCount(0);
+  }
+  await expect(page.getByText("Cancelamos tu turno.")).toBeVisible();
+  await expect(page.getByText("No tienes próximos turnos.")).toBeVisible();
+  await page.locator("p").getByRole("link", { name: "Reservar un turno" }).click();
+  await expect(page).toHaveURL(/\/bookings\/new$/);
+});

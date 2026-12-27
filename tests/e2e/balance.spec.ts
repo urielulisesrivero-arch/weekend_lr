@@ -24,7 +24,7 @@ test("a customer books with the money in favor, and an admin settles the differe
   await loginAsCustomer(page, customer);
   await page.goto("/bookings");
   await expect(page.getByText("Tienes $15.000 a favor.")).toBeVisible();
-  await page.getByRole("link", { name: "Reservar un turno" }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "Reservar un turno" }).click();
 
   const receipt = page.getByLabel("Comprobante");
   await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();

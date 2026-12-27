@@ -109,7 +109,7 @@ export function BookingForm(props: Props) {
           ))}
         </select>
       </p>
-      {day && <p>Ese día atendemos de {day.hours}. Puedes venir en cualquier momento.</p>}
+      {day && <p>Ese día atendemos {day.hours}. Puedes venir en cualquier momento.</p>}
       {discounts.length > 0 && (
         <p>
           <label htmlFor="discount">Descuento</label>
