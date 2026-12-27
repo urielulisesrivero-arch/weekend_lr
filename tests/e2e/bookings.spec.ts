@@ -1,6 +1,7 @@
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { createAccount, loginAsAdmin, loginAsCustomer } from "./accounts";
+import { createAccount, loginAsAdmin, loginAsCustomer, serviceClient } from "./accounts";
 
 const receipt = {
   name: "comprobante.pdf",
@@ -116,6 +117,63 @@ test("a customer can choose the same receipt again when the upload fails", async
   await page.unroute("**/storage/v1/object/**");
   await file.setInputFiles(receipt);
   await expect(page.getByText("Comprobante subido")).toBeVisible();
+});
+
+test("a receipt that no booking uses is deleted after a day", async ({ page, request }) => {
+  const customer = await createAccount();
+  await loginAsCustomer(page, customer);
+  const profile = await serviceClient()
+    .from("profiles")
+    .select("id")
+    .eq("email", customer.email)
+    .single();
+  const folder: string = profile.data!.id;
+  const count = async () => {
+    const { data, error } = await serviceClient().storage.from("receipts").list(folder);
+    if (error) throw error;
+    return data.length;
+  };
+  /** Makes the receipts of this customer look older. The API cannot change their date. */
+  const age = (time: string) =>
+    execFileSync("npx", [
+      "supabase",
+      "db",
+      "query",
+      `update storage.objects set created_at = now() - interval '${time}' where name like '${folder}/%'`,
+    ]);
+  const clean = (secret: string) =>
+    request.get("/api/cron/receipts", { headers: { Authorization: `Bearer ${secret}` } });
+  /** Like a person, who opens the window to choose a file. */
+  const choose = async () => {
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByLabel("Comprobante").click();
+    await (await chooser).setFiles(receipt);
+    await expect(page.getByText("Comprobante subido")).toBeVisible();
+  };
+  await page.goto("/bookings/new");
+  await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
+  await page.getByLabel("Día").selectOption({ index: 1 });
+  await choose();
+  await choose();
+  await expect.poll(count).toBe(2);
+
+  expect((await clean("wrong")).status()).toBe(401);
+  expect((await request.get("/api/cron/receipts")).status()).toBe(401);
+  expect((await clean("test")).status()).toBe(200);
+  expect(await count()).toBe(2);
+  age("26 hours");
+  expect((await clean("test")).status()).toBe(200);
+  expect(await count()).toBe(0);
+
+  // The page was open all that time, so it asks for the receipt again. The same file works.
+  await page.getByRole("button", { name: "Reservar" }).click();
+  await expect(page.getByText("No encontramos el comprobante.")).toBeVisible();
+  await choose();
+  await page.getByRole("button", { name: "Reservar" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  age("1 year");
+  expect((await clean("test")).status()).toBe(200);
+  expect(await count()).toBe(1);
 });
 
 test("the notice of a new booking is shown only once", async ({ page }) => {

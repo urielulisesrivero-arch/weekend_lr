@@ -30,7 +30,6 @@ export function ReceiptUpload({ customerId, onChange }: Props) {
       .storage.from("receipts")
       .upload(path, file, { contentType: file.type });
     if (failure) {
-      // Browsers ignore choosing the same file again unless the field is empty.
       input.value = "";
       setStatus("empty");
       setError("No pudimos subir el comprobante. Intenta de nuevo.");
@@ -48,6 +47,10 @@ export function ReceiptUpload({ customerId, onChange }: Props) {
         id="receipt"
         type="file"
         accept={RECEIPT_TYPES}
+        // Browsers ignore choosing the same file again unless the field is empty.
+        onClick={(event) => {
+          event.currentTarget.value = "";
+        }}
         onChange={upload}
         disabled={status === "uploading"}
         aria-invalid={error ? true : undefined}

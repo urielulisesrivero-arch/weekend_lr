@@ -292,6 +292,61 @@ describe("redeeming points", () => {
   });
 });
 
+describe("the receipts that no booking uses", () => {
+  const age = (path: string, time: string) =>
+    db.query("update storage.objects set created_at = now() - $2::interval where name = $1", [
+      path,
+      time,
+    ]);
+  const unused = async () =>
+    (await db.query<{ path: string }>("select path from public.list_unused_receipts()")).map(
+      ({ path }) => path,
+    );
+
+  it("are listed after a day", async () => {
+    const old = await upload(customer);
+    const recent = await upload(customer);
+    await age(old, "26 hours");
+    await age(recent, "24 hours");
+    expect(await unused()).toContain(old);
+    expect(await unused()).not.toContain(recent);
+  });
+
+  it.each(["pending", "confirmed", "rejected", "cancelled", "no_show"])(
+    "never include the one of a %s booking",
+    async (status) => {
+      const receipt = await upload(customer);
+      const id = await book({ receipt });
+      await db.query("update public.bookings set status = $2 where id = $1", [id, status]);
+      await age(receipt, "1 year");
+      expect(await unused()).not.toContain(receipt);
+    },
+  );
+
+  it("cannot be booked when they are about to be deleted", async () => {
+    const receipt = await upload(customer);
+    await age(receipt, "24 hours 1 minute");
+    await expect(book({ receipt })).rejects.toThrow("receipt_required");
+    await age(receipt, "23 hours");
+    await book({ receipt });
+  });
+
+  it("can only be listed by the server, and nobody else deletes files", async () => {
+    const receipt = await upload(customer);
+    const other = await db.createUser();
+    for (const user of [customer, other, admin, null]) {
+      await expect(db.as(user, "select public.list_unused_receipts()")).rejects.toThrow(
+        /permission denied/,
+      );
+      const deleted = await db.as(user, "delete from storage.objects returning name");
+      expect(deleted).toEqual([]);
+    }
+    expect(await db.query("select 1 from storage.objects where name = $1", [receipt])).toHaveLength(
+      1,
+    );
+  });
+});
+
 describe("data access", () => {
   it("hides bookings, points, codes, and receipts from other customers", async () => {
     await earnPoints();
