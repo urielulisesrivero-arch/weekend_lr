@@ -53,6 +53,12 @@ test("an admin changes the payment and contact details, and customers see them",
   await visitor.getByRole("button", { name: "Copiar alias" }).click();
   await expect(visitor.getByText("Copiado.")).toBeVisible();
   expect(await visitor.evaluate(() => navigator.clipboard.readText())).toBe("alias.de.prueba");
+  const copyCvu = visitor.getByRole("button", { name: "Copiar CVU" });
+  await copyCvu.click();
+  await expect(visitor.getByText("Copiado.")).toHaveCount(2);
+  expect(await visitor.evaluate(() => navigator.clipboard.readText())).toBe(
+    "0000003100012345678907",
+  );
   await expect(visitor.getByText("Este link solo funciona con Mercado Pago.")).toBeVisible();
   await expect(visitor.getByText("CVU: 0000003100012345678907")).toBeVisible();
   await expect(visitor.getByText("Titular: Ana Prueba")).toBeVisible();

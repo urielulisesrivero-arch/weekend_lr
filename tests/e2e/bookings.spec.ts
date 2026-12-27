@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { createAccount, loginAsAdmin, loginAsCustomer, serviceClient } from "./accounts";
 import { openAdminSection } from "./admin-section";
@@ -112,12 +113,81 @@ test("a customer can choose the same receipt again when the upload fails", async
   await page.route("**/storage/v1/object/**", (route) => route.abort());
   await file.setInputFiles(receipt);
   await expect(page.getByText("No pudimos subir el comprobante")).toBeVisible();
-  // Browsers only report a change when the field does not already hold that file.
-  await expect(file).toHaveValue("");
 
   await page.unroute("**/storage/v1/object/**");
-  await file.setInputFiles(receipt);
+  // Browsers only report a change when the field does not already hold that file.
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Subir comprobante" }).click();
+  await expect(file).toHaveValue("");
+  await (await chooser).setFiles(receipt);
   await expect(page.getByText("Comprobante subido")).toBeVisible();
+});
+
+test("a customer always sees which receipt is uploaded, and can change it", async ({ page }) => {
+  await loginAsCustomer(page, await createAccount());
+  await page.goto("/bookings/new");
+  await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
+  await page.getByLabel("Día").selectOption({ index: 1 });
+  const file = page.getByLabel("Comprobante");
+  const preview = page.getByRole("img", { name: "Vista previa del comprobante" });
+  const reserve = page.getByRole("button", { name: "Reservar" });
+  const image = { name: "captura.png", mimeType: "image/png", buffer: await page.screenshot() };
+
+  await file.setInputFiles(image);
+  await expect(page.getByText("Comprobante subido: captura.png")).toBeVisible();
+  await expect
+    .poll(() => preview.evaluate((element: HTMLImageElement) => element.naturalWidth))
+    .toBeGreaterThan(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  // Opening the window and closing it changes nothing.
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Cambiar comprobante" }).click();
+  await (await chooser).setFiles([]);
+  await expect(page.getByText("Comprobante subido: captura.png")).toBeVisible();
+  await expect(preview).toBeVisible();
+  await expect(reserve).toBeEnabled();
+
+  // Neither does a file that cannot be used, nor an upload that fails.
+  await file.setInputFiles({ ...receipt, name: "nota.txt", mimeType: "text/plain" });
+  await expect(page.getByText("Sube una imagen o un PDF. Sigue el comprobante")).toBeVisible();
+  await expect(page.getByText("Comprobante subido: captura.png")).toBeVisible();
+  await expect(reserve).toBeEnabled();
+  await page.route("**/storage/v1/object/**", (route) => route.abort());
+  await file.setInputFiles(receipt);
+  await expect(page.getByText("No pudimos subir el comprobante.")).toBeVisible();
+  await expect(page.getByText("Comprobante subido: captura.png")).toBeVisible();
+  await expect(reserve).toBeEnabled();
+  await page.unroute("**/storage/v1/object/**");
+
+  await file.setInputFiles(receipt);
+  await expect(page.getByText("Comprobante subido: comprobante.pdf")).toBeVisible();
+  await expect(page.getByText("No pudimos subir el comprobante.")).toBeHidden();
+  await expect(preview).toBeHidden();
+  await reserve.click();
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+});
+
+test("a customer copies the total, which changes with the service", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await loginAsCustomer(page, await createAccount());
+  await page.goto("/bookings/new");
+  const copy = page.getByRole("button", { name: "Copiar total" });
+  await expect(page.getByRole("heading", { name: "Datos para transferir" })).toBeVisible();
+  await expect(copy).toHaveCount(0);
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  const notice = page.getByRole("status").filter({ hasText: "Copiado." });
+  await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
+  await copy.click();
+  await expect(notice).toBeVisible();
+  expect(await clipboard()).toBe("10000");
+
+  await page.getByRole("radio", { name: "Corte y barba: $17.000" }).check();
+  // The old total is the one that was copied.
+  await expect(notice).toHaveCount(0);
+  await copy.click();
+  await expect(notice).toBeVisible();
+  expect(await clipboard()).toBe("17000");
 });
 
 test("a receipt that no booking uses is deleted after a day", async ({ page, request }) => {
@@ -148,7 +218,7 @@ test("a receipt that no booking uses is deleted after a day", async ({ page, req
   /** Like a person, who opens the window to choose a file. */
   const choose = async () => {
     const chooser = page.waitForEvent("filechooser");
-    await page.getByLabel("Comprobante").click();
+    await page.getByRole("button", { name: /comprobante$/ }).click();
     await (await chooser).setFiles(receipt);
     await expect(page.getByText("Comprobante subido")).toBeVisible();
   };

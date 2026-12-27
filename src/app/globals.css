@@ -360,6 +360,17 @@ legend {
   margin-bottom: 0.5rem;
   padding: 0;
 }
+/* The whole receipt, small. Its proportions are not known. */
+.receipt {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 14rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
 .option {
   display: flex;
   align-items: center;
