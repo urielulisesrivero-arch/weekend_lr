@@ -49,6 +49,14 @@ it("does not show the token when it does not work", async () => {
   await expect(openRepository()).rejects.toThrow(/^GitHub answered 404 .*Not Found$/);
 });
 
+it("explains it when there is no connection", async () => {
+  const store = await openRepository();
+  await store.write("a", "1");
+  await github.stop();
+  await expect(store.read("a")).rejects.toThrow("Check the internet connection");
+  await expect(openRepository()).rejects.toThrow("Check the internet connection");
+});
+
 it("starts another release when one is full", async () => {
   await (await openRepository()).write("first", "1");
   const [release] = github.state.releases;

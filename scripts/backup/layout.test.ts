@@ -7,6 +7,8 @@ import {
   finishedBackups,
   indexKey,
   oldBackupKeys,
+  partKey,
+  unfinishedKeys,
   unneededFileKeys,
 } from "./layout.ts";
 
@@ -35,4 +37,10 @@ it("keeps a file while a backup has it", () => {
 it("does not show whose a file is", () => {
   const key = fileKey({ bucket: "receipts", name: "customer/receipt.pdf" });
   expect(key).toMatch(/^[\da-f]{64}\.file\.age$/);
+});
+
+it("finds what a copy that stopped left, and nothing else", () => {
+  const keys = [dataKey(first), indexKey(first), fileKey({ bucket: "news", name: "a" })];
+  const others = ["movie.part", "code.zip", ...keys];
+  expect(unfinishedKeys([...others, ...keys.map(partKey)])).toEqual(keys.map(partKey));
 });

@@ -6,6 +6,7 @@ import {
   finishedBackups,
   indexKey,
   oldBackupKeys,
+  partKey,
   unneededFileKeys,
   type Index,
 } from "./layout.ts";
@@ -25,6 +26,12 @@ const RELEASE_FILES = 1000;
 type Release = { id: number; tag_name: string; upload_url: string };
 type Asset = { id: number; name: string; state: string; digest?: string | null };
 
+const explainConnection = (cause: unknown): never => {
+  throw new Error("Could not connect to GitHub. Check the internet connection and run it again", {
+    cause,
+  });
+};
+
 /** The releases of a private repository, because they have no limit of total size. */
 export async function openRepository(): Promise<Store> {
   const api = process.env.GITHUB_API_URL || "https://api.github.com";
@@ -42,7 +49,7 @@ export async function openRepository(): Promise<Store> {
         ...options.headers,
         authorization: `Bearer ${token}`,
       },
-    });
+    }).catch(explainConnection);
     if (response.ok) return response;
     const seconds = Number(response.headers.get("retry-after") ?? 60);
     const isLimit =
@@ -107,7 +114,7 @@ export async function openRepository(): Promise<Store> {
       const response = await request(`${repository}/releases/assets/${asset.id}`, {
         headers: { accept: "application/octet-stream" },
       });
-      const content = new Uint8Array(await response.arrayBuffer());
+      const content = new Uint8Array(await response.arrayBuffer().catch(explainConnection));
       const digest = `sha256:${createHash("sha256").update(content).digest("hex")}`;
       if (asset.digest && asset.digest !== digest)
         throw new Error(`${key} did not arrive complete`);
@@ -140,7 +147,7 @@ export async function openFolder(folder: string): Promise<Store> {
     read: (key) => readFile(join(folder, key)),
     async write(key, content) {
       // If someone disconnects the disk in the middle, the file is not there with half of it.
-      const part = join(folder, `${key}.part`);
+      const part = join(folder, partKey(key));
       await writeFile(part, content, { flush: true });
       await rename(part, join(folder, key));
     },

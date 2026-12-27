@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { dataKey, DAYS_KEPT_ON_DISK, finishedBackups, indexKey } from "./layout.ts";
+import { dataKey, DAYS_KEPT_ON_DISK, finishedBackups, indexKey, unfinishedKeys } from "./layout.ts";
 import { env } from "./services.ts";
 import { deleteOld, openFolder, openRepository, readIndex } from "./stores.ts";
 
@@ -9,6 +9,8 @@ import { deleteOld, openFolder, openRepository, readIndex } from "./stores.ts";
 
 const folder = env("BACKUP_FOLDER");
 const disk = await openFolder(folder);
+// They could be from a backup that is not the last one anymore, so nothing would replace them.
+for (const key of unfinishedKeys(await disk.list())) await disk.remove(key);
 const repository = await openRepository();
 
 const name = finishedBackups(await repository.list()).at(-1);

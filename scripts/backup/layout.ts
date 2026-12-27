@@ -36,6 +36,7 @@ export const fileKey = ({ bucket, name }: Pick<StoredFile, "bucket" | "name">) =
   `${createHash("sha256").update(`${bucket}/${name}`).digest("hex")}.file.age`;
 
 const BACKUP_KEY = /^(\d{4}-\d\d-\d\dT[\d-]+Z)\.(?:data\.age|json)$/;
+const FILE_KEY = /^[\da-f]{64}\.file\.age$/;
 
 /** The ones that finished, the oldest first. The index is the last thing that is saved. */
 export const finishedBackups = (keys: string[]) =>
@@ -56,5 +57,15 @@ export function oldBackupKeys(keys: string[], now: Date, days: number) {
 /** The files that no backup needs. It ignores what is not from a backup. */
 export function unneededFileKeys(keys: string[], indexes: Index[]) {
   const needed = new Set(indexes.flatMap((index) => index.files));
-  return keys.filter((key) => /^[\da-f]{64}\.file\.age$/.test(key) && !needed.has(key));
+  return keys.filter((key) => FILE_KEY.test(key) && !needed.has(key));
 }
+
+/** The name that a file of a backup has on the disk while it is not complete. */
+export const partKey = (key: string) => `${key}.part`;
+
+/** What was left on the disk by a copy that stopped in the middle. */
+export const unfinishedKeys = (keys: string[]) =>
+  keys.filter((part) => {
+    const key = part.replace(/\.part$/, "");
+    return key !== part && (BACKUP_KEY.test(key) || FILE_KEY.test(key));
+  });

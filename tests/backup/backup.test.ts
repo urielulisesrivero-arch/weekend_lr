@@ -1,13 +1,19 @@
 import { randomUUID } from "node:crypto";
 import { exec, execFile } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 import { generateIdentity, identityToRecipient } from "age-encryption";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { dataKey, fileKey, finishedBackups, indexKey } from "../../scripts/backup/layout.ts";
+import {
+  dataKey,
+  fileKey,
+  finishedBackups,
+  indexKey,
+  partKey,
+} from "../../scripts/backup/layout.ts";
 import { connect, connectStorage, env } from "../../scripts/backup/services.ts";
 import { openFolder, openRepository } from "../../scripts/backup/stores.ts";
 import { startFakeGitHub } from "./fake-github.ts";
@@ -119,6 +125,9 @@ it("a backup is encrypted, and brings everything back without GitHub", async () 
   expect((await run("backup")).stdout).toContain(" 0 of them new");
 
   process.env.BACKUP_FOLDER = folder;
+  // A copy that stopped in the middle.
+  const part = partKey(dataKey(oldName));
+  await writeFile(join(folder, part), "half");
   await run("download");
   delete process.env.BACKUP_FOLDER;
   const inGitHub = await (await openRepository()).list();
