@@ -569,6 +569,9 @@ summary {
   font-weight: 600;
   cursor: pointer;
 }
+.week {
+  margin-bottom: 2rem;
+}
 .week details {
   border-bottom: 1px solid var(--line);
 }

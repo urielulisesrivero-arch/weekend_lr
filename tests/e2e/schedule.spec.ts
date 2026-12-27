@@ -54,6 +54,10 @@ test("an admin changes a day and closes a date, and the home page shows it", asy
   await line(page, day).click();
   // Closing a day ignores its hours, so one that is wrong and hidden does not stop it.
   await form.getByLabel("Cierra", { exact: true }).fill("09:00");
+  // Nor does one without its minutes, which the browser refuses.
+  const again = form.getByLabel("Vuelve a abrir");
+  await again.pressSequentially("10");
+  expect(await again.evaluate((input: HTMLInputElement) => input.validity.badInput)).toBe(true);
   await form.getByLabel("Abierto").uncheck();
   await save.click();
   await expect(form.getByRole("status")).toBeVisible();
@@ -62,6 +66,11 @@ test("an admin changes a day and closes a date, and the home page shows it", asy
   await expect(line(page, day)).toHaveText(`${day}: Cerrado`);
   await form.getByLabel("Abierto").check();
   await expect(form.getByLabel("Cierra", { exact: true })).toHaveValue("13:30");
+  // An open day does need its minutes, and the browser says so.
+  await again.pressSequentially("10");
+  await save.click();
+  await expect(again).toBeFocused();
+  await expect(line(page, day)).toHaveText(`${day}: Cerrado`);
   await page.goto("/");
   await expect(page.getByText(`${day}: Cerrado`)).toBeVisible();
 });
