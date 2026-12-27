@@ -7,7 +7,7 @@ import { PLACE_URL, SHOP_ADDRESS } from "@/features/settings/domain/place";
 import { ConfirmButton } from "@/shared/components/confirm-button";
 import { Link } from "@/shared/components/link";
 import { ResultMessage } from "@/shared/components/result-message";
-import { BOOKING_STATUS_LABELS, isActive, isPaymentInFavor } from "../domain/booking";
+import { describeStatus, isActive, isPaymentInFavor } from "../domain/booking";
 import { canCancel, cancelWarning } from "../domain/cancel";
 import { cancelBooking } from "../server/actions";
 import type { CustomerBooking } from "../server/list-bookings";
@@ -91,12 +91,7 @@ function BookingSummary({ booking, today }: { booking: CustomerBooking; today: s
       <p>
         <strong>{formatDay(booking.booking_date)}</strong>: {booking.services.name}, $
         {formatPesos(booking.price_cents)}.{" "}
-        <span className={`badge ${booking.status}`}>
-          {booking.status === "pending" && booking.paid_with_balance
-            ? "Pendiente: falta que lo confirmemos"
-            : BOOKING_STATUS_LABELS[booking.status]}
-          .
-        </span>
+        <span className={`badge ${booking.status}`}>{describeStatus(booking)}.</span>
         {isPaymentInFavor(booking) && " El pago quedó a tu favor."}
         {booking.birthday_year !== null &&
           isActive(booking.status) &&

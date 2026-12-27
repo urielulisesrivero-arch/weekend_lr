@@ -53,6 +53,7 @@ test("a customer books with the money in favor, and an admin settles the differe
   await loginAsAdmin(admin, await createAccount("admin"));
   await admin.goto("/admin/bookings");
   const booking = admin.getByRole("listitem").filter({ hasText: customer.fullName });
+  await expect(booking).toContainText("Pendiente: falta que lo confirmemos.");
   await expect(booking).toContainText("Pagado con su plata a favor, sin comprobante.");
   await expect(booking).toContainText("Debe $2.000");
   await expect(booking.getByRole("link", { name: "Ver comprobante" })).toHaveCount(0);

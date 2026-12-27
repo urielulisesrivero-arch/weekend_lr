@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export type BookingStatus = "pending" | "confirmed" | "rejected" | "cancelled" | "no_show";
 
-export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
+const STATUS_LABELS: Record<BookingStatus, string> = {
   pending: "Pendiente: falta que confirmemos el pago",
   confirmed: "Confirmado",
   rejected: "Rechazado",
@@ -18,6 +18,16 @@ export type BookingPayment = {
   /** Paid with money that the customer had in favor, so there is no receipt. */
   paid_with_balance: boolean;
 };
+
+/** The status as the customer reads it. A booking paid with the balance has no payment to confirm. */
+export function describeStatus({
+  status,
+  paid_with_balance,
+}: Pick<BookingPayment, "status" | "paid_with_balance">) {
+  return status === "pending" && paid_with_balance
+    ? "Pendiente: falta que lo confirmemos"
+    : STATUS_LABELS[status];
+}
 
 /** Whether the payment went to the balance of the customer. The database moves the money. */
 export function isPaymentInFavor({ status, was_confirmed, paid_with_balance }: BookingPayment) {

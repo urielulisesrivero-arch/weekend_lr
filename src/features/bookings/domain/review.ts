@@ -1,7 +1,9 @@
-import { BOOKING_STATUS_LABELS, type BookingStatus } from "./booking";
+import { describeStatus, type BookingStatus } from "./booking";
 
-/** The customer labels speak to the customer, so the admin needs another one here. */
-export const REVIEW_STATUS_LABELS = { ...BOOKING_STATUS_LABELS, no_show: "El cliente no vino" };
+/** The status as an admin reads it. The one of a missed booking speaks to the customer. */
+export function describeStatusToAdmin(booking: Parameters<typeof describeStatus>[0]) {
+  return booking.status === "no_show" ? "El cliente no vino" : describeStatus(booking);
+}
 
 export const REVIEW_VIEWS = [
   { id: "pending", label: "Pendientes" },
