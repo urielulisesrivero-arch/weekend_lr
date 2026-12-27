@@ -12,7 +12,6 @@ import {
 } from "@/features/schedule/server/schedule";
 import { listServices } from "@/features/services/server/list-services";
 import { PaymentDetails } from "@/features/settings/components/payment-details";
-import { WhatsappLink } from "@/features/settings/components/whatsapp-link";
 import { getSettings } from "@/features/settings/server/settings";
 
 export const metadata: Metadata = { title: "Reservar un turno" };
@@ -47,7 +46,6 @@ export default async function NewBookingPage() {
       >
         <PaymentDetails settings={settings} />
       </BookingForm>
-      <WhatsappLink number={settings.whatsapp} />
     </>
   );
 }

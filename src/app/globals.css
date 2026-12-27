@@ -1,5 +1,6 @@
 /* The design uses black, white, grey, and a bit of beige. Plain elements already look right, so
-   most components need no classes. Red is only for errors. Each color has its light and its dark
+   most components need no classes. Red is only for errors, green for
+   WhatsApp, and yellow for the stars of Google. Each color has its light and its dark
    version, so the rest of the file does not mention the modes. */
 :root {
   color-scheme: light dark;
@@ -12,6 +13,8 @@
   --ground: light-dark(#f5f4f2, #141414);
   --beige: light-dark(#e5d8c3, #51473a);
   --error: light-dark(#a3201d, #ffa8a1);
+  --whatsapp: #128c7e;
+  --star: light-dark(#b57b00, #f2bd2f);
   --error-ground: light-dark(#fbeceb, #451b19);
   --gutter: max(1rem, 4vw);
   --radius: 0.5rem;
@@ -614,6 +617,47 @@ iframe {
   gap: 0 3rem;
 }
 
+/* Asks for a review in Google. */
+.rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  width: fit-content;
+  margin-bottom: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.rating:hover {
+  background: var(--beige);
+}
+.stars {
+  display: flex;
+}
+.stars svg {
+  width: 1.75rem;
+  fill: var(--star);
+  stroke: var(--star);
+  stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stars[data-state="waiting"] svg {
+    fill: transparent;
+  }
+  .stars[data-state="lighting"] svg {
+    animation: light 0.5s ease-out backwards;
+  }
+  @keyframes light {
+    from {
+      fill: transparent;
+      scale: 1;
+    }
+    50% {
+      scale: 1.35;
+    }
+  }
+}
+
 /* Two haircuts per row on a phone, and the four together on a computer. */
 .haircuts {
   display: grid;
@@ -663,6 +707,34 @@ html:has(.panel) {
   }
 }
 
+/* The chat with the shop. It stays in the corner, and the page ends above it. */
+.whatsapp {
+  position: fixed;
+  z-index: 1;
+  inset: auto max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) auto;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: var(--whatsapp);
+  color: #fff;
+  box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 35%);
+}
+.whatsapp:hover {
+  background: color-mix(in srgb, var(--whatsapp), #000 20%);
+}
+.whatsapp svg {
+  width: 2rem;
+}
+main:has(.whatsapp) {
+  padding-bottom: 6rem;
+}
+/* Keeps what gets the focus above the button. */
+html:has(.whatsapp) {
+  scroll-padding-bottom: 5.5rem;
+}
+
 /* On a phone, the menu of the customer is at the bottom, like in an app. */
 @media (max-width: 40rem) {
   dl {
@@ -699,5 +771,14 @@ html:has(.panel) {
   /* Keeps what gets the focus above the menu. */
   html:has(.tabs) {
     scroll-padding-bottom: 5rem;
+  }
+  .tabs ~ .whatsapp {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  }
+  main:has(.tabs ~ .whatsapp) {
+    padding-bottom: 10rem;
+  }
+  html:has(.tabs ~ .whatsapp) {
+    scroll-padding-bottom: 9rem;
   }
 }

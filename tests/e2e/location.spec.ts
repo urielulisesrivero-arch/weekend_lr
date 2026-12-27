@@ -20,3 +20,30 @@ test("a visitor sees where the shop is", async ({ page }) => {
     true,
   );
 });
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`a visitor can rate the shop in Google, with motion: ${reducedMotion}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.route("https://www.google.com/**", (route) => route.fulfill({ body: "" }));
+    await page.goto("/");
+    const link = page.getByRole("link", { name: "Califícanos en Google" });
+    await expect(link).toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\/place\//);
+    // Google does not allow to ask for a number of stars.
+    await expect(link).toHaveAccessibleName("¿Ya viniste? Califícanos en Google");
+
+    const stars = link.locator(".stars");
+    const animations = () =>
+      stars.evaluate((element) => element.getAnimations({ subtree: true }).length);
+    await expect(stars).toHaveAttribute("data-state", "waiting");
+    expect(await animations()).toBe(0);
+    await link.scrollIntoViewIfNeeded();
+    await expect(stars).toHaveAttribute("data-state", "lighting");
+    if (reducedMotion === "reduce") expect(await animations()).toBe(0);
+    // They end lit, and stay that way.
+    await expect.poll(animations).toBe(0);
+    await expect(stars.locator("svg").last()).not.toHaveCSS("fill", "rgba(0, 0, 0, 0)");
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect(link).not.toBeInViewport();
+    await expect(stars).toHaveAttribute("data-state", "lighting");
+  });
+}

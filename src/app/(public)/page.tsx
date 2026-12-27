@@ -11,8 +11,6 @@ import { Haircuts } from "@/features/services/components/haircuts";
 import { ServicePrices } from "@/features/services/components/service-prices";
 import { listServices } from "@/features/services/server/list-services";
 import { ShopLocation } from "@/features/settings/components/shop-location";
-import { WhatsappLink } from "@/features/settings/components/whatsapp-link";
-import { getWhatsapp } from "@/features/settings/server/settings";
 import { Link } from "@/shared/components/link";
 import { Logo } from "@/shared/components/logo";
 import shop from "./shop.jpg";
@@ -20,13 +18,12 @@ import shop from "./shop.jpg";
 export const metadata: Metadata = { robots: { index: true } };
 
 export default async function HomePage() {
-  const [profile, days, closed, special, services, whatsapp] = await Promise.all([
+  const [profile, days, closed, special, services] = await Promise.all([
     getProfile(),
     listOpeningDays(),
     listClosedDates(),
     listSpecialDates(),
     listServices(),
-    getWhatsapp(),
   ]);
   return (
     <>
@@ -71,7 +68,6 @@ export default async function HomePage() {
           <p>
             Instagram: <a href="https://www.instagram.com/weekend_lr/">weekend_lr</a>
           </p>
-          <WhatsappLink number={whatsapp} />
         </div>
       </div>
     </>
