@@ -241,12 +241,13 @@ describe("reviewing a booking", () => {
 });
 
 describe("redeeming points", () => {
-  it("creates unique five-character alphanumeric codes", async () => {
+  it("creates unique codes of five characters that are not mistaken for others", async () => {
     await earnPoints();
     const codes = new Set<string>();
     for (let i = 0; i < 50; i++) codes.add(await redeem(1));
     expect(codes.size).toBe(50);
-    for (const code of codes) expect(code).toMatch(/^[A-Z0-9]{5}$/);
+    // Said out loud or written by hand, O is like 0, and B is like V and 8.
+    for (const code of codes) expect(code).toMatch(/^[AC-HJKMNP-RTUWXY34679]{5}$/);
     expect(await balance()).toBe(50);
   });
 
