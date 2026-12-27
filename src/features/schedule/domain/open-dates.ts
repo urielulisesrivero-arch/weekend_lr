@@ -9,7 +9,8 @@ export type OpenDate = {
   hours: string;
 };
 
-const DAYS_AHEAD = 30;
+/** Counting today. `create_booking` has the same number, and a test compares them. */
+export const DAYS_AHEAD = 30;
 const DAY_IN_MS = 86_400_000;
 
 /** The current time in the shop, as HH:MM:SS. */
