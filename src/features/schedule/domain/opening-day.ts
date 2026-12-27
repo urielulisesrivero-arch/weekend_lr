@@ -38,6 +38,11 @@ export function describeShifts(hours: Hours) {
   return `${first} y ${shortTime(hours.second_opens)} a ${shortTime(hours.second_closes)}`;
 }
 
+/** The same, to go on after a verb: "atendemos de 10:30 a 13:30 y de 17:00 a 22:00". */
+export function describeShiftsInSentence(hours: Hours) {
+  return `de ${describeShifts(hours).replace(" y ", " y de ")}`;
+}
+
 export function describeHours(day: OpeningDay) {
   return day.open ? describeShifts(day) : "Cerrado";
 }

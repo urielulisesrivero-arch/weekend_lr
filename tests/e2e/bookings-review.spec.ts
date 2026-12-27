@@ -347,9 +347,13 @@ test("a customer sees the bookings to come first, with the hours of each day", a
   const supabase = serviceClient();
   const results = await Promise.all([
     supabase.from("bookings").update({ status: "cancelled" }).eq("id", cancelled.id),
-    supabase
-      .from("special_dates")
-      .upsert({ special_on: day(first), first_opens: "09:05", first_closes: "12:55" }),
+    supabase.from("special_dates").upsert({
+      special_on: day(first),
+      first_opens: "09:05",
+      first_closes: "12:55",
+      second_opens: "17:05",
+      second_closes: "21:55",
+    }),
     supabase.from("closed_dates").upsert({ closed_on: day(first + 1), reason: "Feriado" }),
   ]);
   for (const { error } of results) expect(error).toBeNull();
@@ -368,7 +372,7 @@ test("a customer sees the bookings to come first, with the hours of each day", a
     shown(-3),
   ]);
   await expect(bookings.nth(0)).toContainText(
-    "Ese día atendemos de 09:05 a 12:55, en Oncativo 2417, esquina Paso de la Patria.",
+    "Ese día atendemos de 09:05 a 12:55 y de 17:05 a 21:55, en Oncativo 2417, esquina Paso de la Patria.",
   );
   await expect(bookings.nth(1)).toContainText("Ese día ahora está cerrado.");
   await expect(bookings.nth(3)).not.toContainText("Ese día");

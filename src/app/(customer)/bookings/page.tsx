@@ -7,7 +7,7 @@ import { describeMyBalance } from "@/features/payments/domain/balance";
 import { getMyBalance } from "@/features/payments/server/balance";
 import { shopToday } from "@/features/schedule/domain/closed-date";
 import { hoursOn } from "@/features/schedule/domain/open-dates";
-import { describeShifts } from "@/features/schedule/domain/opening-day";
+import { describeShiftsInSentence } from "@/features/schedule/domain/opening-day";
 import {
   listClosedDates,
   listOpeningDays,
@@ -33,7 +33,7 @@ export default async function BookingsPage() {
   const closedDates = closed.map((date) => date.closed_on);
   const withHours = upcoming.map((booking) => {
     const hours = hoursOn(booking.booking_date, days, closedDates, special);
-    return { ...booking, hours: hours && describeShifts(hours) };
+    return { ...booking, hours: hours && describeShiftsInSentence(hours) };
   });
   return (
     <>

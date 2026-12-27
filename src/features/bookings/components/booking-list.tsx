@@ -13,7 +13,7 @@ import { cancelBooking } from "../server/actions";
 import type { CustomerBooking } from "../server/list-bookings";
 import { ReservedNotice } from "./reserved-notice";
 
-/** `hours` is empty when the shop closed that day after the booking. */
+/** `hours` is like "de 10:30 a 13:30", or empty when the shop closed that day after the booking. */
 type UpcomingBooking = CustomerBooking & { hours?: string };
 
 type Props = { upcoming: UpcomingBooking[]; past: CustomerBooking[]; today: string };
@@ -34,7 +34,7 @@ export function BookingList({ upcoming, past, today }: Props) {
                 <p>
                   {booking.hours ? (
                     <>
-                      Ese día atendemos de {booking.hours}, en{" "}
+                      Ese día atendemos {booking.hours}, en{" "}
                       <a href={PLACE_URL} target="_blank" rel="noreferrer">
                         {SHOP_ADDRESS}
                       </a>

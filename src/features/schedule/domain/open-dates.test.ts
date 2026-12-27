@@ -24,8 +24,12 @@ const dates = (now: Date, closed: string[] = []) =>
 
 it("lists only the open days of the next 30 days, with their hours", () => {
   expect(listOpenDates(days, [], [], at("09:00")).slice(0, 2)).toEqual([
-    { date: "2026-12-24", label: "Jueves 24/12/2026", hours: "10:30 a 13:30 y 17:00 a 22:00" },
-    { date: "2026-12-25", label: "Viernes 25/12/2026", hours: "10:30 a 13:30" },
+    {
+      date: "2026-12-24",
+      label: "Jueves 24/12/2026",
+      hours: "de 10:30 a 13:30 y de 17:00 a 22:00",
+    },
+    { date: "2026-12-25", label: "Viernes 25/12/2026", hours: "de 10:30 a 13:30" },
   ]);
   expect(dates(at("09:00"))).toHaveLength(10);
   expect(dates(at("09:00")).at(-1)).toBe("2027-01-22");
@@ -59,14 +63,14 @@ describe("special dates", () => {
   it("opens only that date, with its own hours", () => {
     const list = listOpenDates(days, [], [sunday], at("09:00"));
     expect(list.filter(({ label }) => label.startsWith("Domingo"))).toEqual([
-      { date: "2026-12-27", label: "Domingo 27/12/2026", hours: "10:00 a 13:00" },
+      { date: "2026-12-27", label: "Domingo 27/12/2026", hours: "de 10:00 a 13:00" },
     ]);
   });
 
   it("replaces the usual hours, also to know when today ends", () => {
     const today = { ...hours, special_on: "2026-12-24" };
     const first = (time: string) => listOpenDates(days, [], [today], at(time))[0];
-    expect(first("12:59")).toMatchObject({ date: "2026-12-24", hours: "10:00 a 13:00" });
+    expect(first("12:59")).toMatchObject({ date: "2026-12-24", hours: "de 10:00 a 13:00" });
     expect(first("13:00")).toMatchObject({ date: "2026-12-25" });
   });
 

@@ -1,8 +1,13 @@
 import { shopToday } from "./closed-date";
-import { describeShifts, formatDay, type Hours, type OpeningDay } from "./opening-day";
+import { describeShiftsInSentence, formatDay, type Hours, type OpeningDay } from "./opening-day";
 import type { SpecialDate } from "./special-date";
 
-export type OpenDate = { date: string; label: string; hours: string };
+export type OpenDate = {
+  date: string;
+  label: string;
+  /** For example "de 10:30 a 13:30". */
+  hours: string;
+};
 
 const DAYS_AHEAD = 30;
 const DAY_IN_MS = 86_400_000;
@@ -46,6 +51,6 @@ export function listOpenDates(
     if (!hours) return [];
     const closes = hours.second_closes ?? hours.first_closes ?? "";
     if (date === today && closes <= time) return [];
-    return [{ date, label: formatDay(date), hours: describeShifts(hours) }];
+    return [{ date, label: formatDay(date), hours: describeShiftsInSentence(hours) }];
   });
 }
