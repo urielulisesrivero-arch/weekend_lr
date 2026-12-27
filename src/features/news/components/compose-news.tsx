@@ -9,6 +9,7 @@ import { PhotoField, type ChosenPhoto } from "./photo-field";
 
 export function ComposeNews({ ready }: { ready: boolean }) {
   const [photo, setPhoto] = useState<ChosenPhoto | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const [state, action, pending] = useActionState(
     async (previous: ComposeState, formData: FormData) => {
       if (photo && formData.get("intent") === "send") formData.set("photo", photo.file);
@@ -87,8 +88,15 @@ export function ComposeNews({ ready }: { ready: boolean }) {
           </span>
         )}
       </p>
-      <PhotoField photo={photo} onChange={setPhoto} altErrors={errors?.photoAlt} />
-      <button disabled={pending}>Ver vista previa</button>
+      <PhotoField
+        photo={photo}
+        onChange={setPhoto}
+        preparing={preparing}
+        onPreparing={setPreparing}
+        disabled={pending}
+        altErrors={errors?.photoAlt}
+      />
+      <button disabled={pending || preparing}>Ver vista previa</button>
       {state.message && <p role={state.success ? "status" : "alert"}>{state.message}</p>}
     </form>
   );

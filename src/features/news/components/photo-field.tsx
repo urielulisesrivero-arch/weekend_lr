@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 import { Field } from "@/shared/components/field";
 import {
   checkPhotoFile,
@@ -42,24 +42,42 @@ async function preparePhoto(file: File): Promise<Blob | string> {
 type Props = {
   photo: ChosenPhoto | null;
   onChange: (photo: ChosenPhoto | null) => void;
+  /** While the browser makes the photo smaller. The message cannot continue without it. */
+  preparing: boolean;
+  onPreparing: (preparing: boolean) => void;
+  /** While the form is being sent. */
+  disabled: boolean;
   altErrors?: string[];
 };
 
 /** Nothing leaves the browser until the admin sends the message. */
-export function PhotoField({ photo, onChange, altErrors }: Props) {
+export function PhotoField({
+  photo,
+  onChange,
+  preparing,
+  onPreparing,
+  disabled,
+  altErrors,
+}: Props) {
   const [error, setError] = useState<string | null>(null);
+  const lastChoice = useRef(0);
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {
     const input = event.target;
     const file = input.files?.[0];
     if (!file) return;
-    let problem = checkPhotoFile(file);
-    if (!problem) {
-      const prepared = await preparePhoto(file);
-      if (typeof prepared === "string") problem = prepared;
-      else onChange({ file: prepared, url: URL.createObjectURL(prepared), alt: "" });
-    }
+    const choice = ++lastChoice.current;
+    const problem = checkPhotoFile(file);
     setError(problem);
+    onPreparing(!problem);
+    if (!problem) {
+      const prepared = await preparePhoto(file).catch(() => UNREADABLE_PHOTO);
+      // The admin chose another one in the meantime.
+      if (choice !== lastChoice.current) return;
+      if (typeof prepared === "string") setError(prepared);
+      else onChange({ file: prepared, url: URL.createObjectURL(prepared), alt: "" });
+      onPreparing(false);
+    }
     // Browsers ignore choosing the same file again unless the field is empty.
     input.value = "";
   }
@@ -80,6 +98,7 @@ export function PhotoField({ photo, onChange, altErrors }: Props) {
           type="file"
           accept="image/*"
           onChange={choose}
+          disabled={disabled}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "photo-help photo-error" : "photo-help"}
         />
@@ -88,6 +107,7 @@ export function PhotoField({ photo, onChange, altErrors }: Props) {
             {error}
           </span>
         )}
+        {preparing && <span role="status">Preparando la foto…</span>}
       </p>
       {photo && (
         <>
@@ -103,7 +123,15 @@ export function PhotoField({ photo, onChange, altErrors }: Props) {
             errors={altErrors}
           />
           <p>Lo leen las personas que no ven la foto, o que no cargan las imágenes del correo.</p>
-          <button type="button" className="secondary" onClick={() => onChange(null)}>
+          <button
+            type="button"
+            className="secondary"
+            disabled={preparing}
+            onClick={() => {
+              onChange(null);
+              setError(null);
+            }}
+          >
             Quitar la foto
           </button>
         </>
