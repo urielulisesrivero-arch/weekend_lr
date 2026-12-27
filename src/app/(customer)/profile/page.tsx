@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LogoutButton } from "@/features/auth/components/logout-button";
+import { homePath } from "@/features/auth/domain/next-path";
 import { requireProfile } from "@/features/auth/server/session";
 import { NewsForm } from "@/features/news/components/news-form";
 import { formatDate } from "@/features/schedule/domain/closed-date";
@@ -17,7 +18,7 @@ export default async function ProfilePage() {
       <h1>Mi perfil</h1>
       {profile.role === "admin" && (
         <p>
-          <Link className="button" href="/admin/users">
+          <Link className="button" href={homePath("admin")}>
             Panel de admin
           </Link>
         </p>

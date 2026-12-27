@@ -35,7 +35,7 @@ test("every page has its own title", async ({ page }) => {
   await check([...customer, ...admin]);
   expect(titles.size).toBe(open.length + customer.length + admin.length);
 
-  await page.getByRole("link", { name: "Turnos", exact: true }).click();
+  await page.getByRole("link", { name: /^Turnos/ }).click();
   await expect(page).toHaveTitle("Turnos - Weekend");
 });
 

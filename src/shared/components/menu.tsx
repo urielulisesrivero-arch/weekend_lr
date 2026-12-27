@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
-type Props = { label: string; className?: string; links: { href: string; label: string }[] };
+type MenuLink = { href: string; label: string; count?: ReactNode };
+
+type Props = { label: string; className?: string; links: MenuLink[] };
 
 /** Marks the page that is open. A page inside a section marks the most specific link. */
 export function Menu({ label, className, links }: Props) {
@@ -25,7 +27,7 @@ export function Menu({ label, className, links }: Props) {
     <nav ref={nav} aria-label={label} className={className}>
       {links.map((link) => (
         <Link key={link.href} href={link.href} aria-current={link === current ? "page" : undefined}>
-          {link.label}
+          {link.label} {link.count}
         </Link>
       ))}
     </nav>

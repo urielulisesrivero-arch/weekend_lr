@@ -18,5 +18,5 @@ export function withNext(path: "/login" | "/register" | "/recover", next: string
 }
 
 export function homePath(role: "customer" | "admin") {
-  return role === "admin" ? "/admin/users" : "/profile";
+  return role === "admin" ? "/admin/bookings" : "/profile";
 }

@@ -82,7 +82,7 @@ test("an admin recovers their password and enters their panel", async ({ page })
   await page.goto("/login");
   await askForCode(page, admin.email);
   await changePassword(page, await readCode(admin), renewed(admin).password);
-  await expect(page.getByRole("heading", { name: "Usuarios registrados" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Turnos", exact: true })).toBeVisible();
 });
 
 test("a mistake does not use up the code", async ({ page }) => {
