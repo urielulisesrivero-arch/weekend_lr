@@ -36,6 +36,7 @@ update public.profiles set role = 'admin' where email = 'you@example.com';
 |---|---|---|
 | `npm run test:unit` | Business rules, next to their code | Nothing |
 | `npm run test:integration` | Migrations, permissions, bookings, and points on an embedded Postgres | Nothing |
+| `npm run test:backup` | A backup that is restored. It deletes everything in the local Supabase | Local Supabase and Docker |
 | `npm run test:e2e` | Full flows and accessibility on desktop and phone sizes | Local Supabase, `npx playwright install chromium`, and the variables above plus `SUPABASE_SECRET_KEY` set in the shell |
 
 GitHub Actions runs all of them, plus lint, type checks, and a CodeQL security analysis, on every pull request and on `main`. Dependabot proposes dependency updates weekly.
@@ -68,7 +69,81 @@ The receipt of a booking is only deleted with the [data of its customer](#person
 
 When a customer asks to delete their data, an admin does it in "Usuarios", "Saldo y notas". The account, points, balance, and notes are deleted at once, and the [daily task](#daily-tasks) deletes the receipts. The bookings and the codes stay without a customer, so the statistics do not change. Do not delete the account in Supabase, because that deletes its bookings too.
 
+The [backups](#backups) keep the data for up to 30 days.
+
 Brevo keeps its own log of the emails. Delete the contact and its logs there if the customer asks for it.
+
+## Backups
+
+`.github/workflows/backup.yml` copies the data every day, between 4:00 and 5:00 in Argentina, from the project that the site uses. The copy has the database, the accounts with their passwords, the receipts, and the photos of the news. It is encrypted before it is saved in the releases of another repository, which is private. Nothing stays in this one, which is public. Once a week, someone also [copies the last backup to a disk](#copy-one-to-a-disk).
+
+What a customer asks to delete has to be gone from the backups in 30 days, counting the two that the receipts can take, as the [privacy page](#personal-data) says. So GitHub keeps each backup for 26 days, and the disk for 14, because it is only cleaned when someone uses it. If you change those numbers in `scripts/backup/layout.ts`, change that page too. A file that was deleted from the site stays until no backup has it.
+
+Each new backup deletes the old ones of the same place, and nothing else. If the backups stop for good, delete by hand the releases of the private repository, and the folder of the disk.
+
+### Set them up
+
+1. In GitHub, create a **private** repository only for the backups, with a README so it is not empty. The backups refuse to use a public one. Only give access to who needs it.
+2. In the GitHub settings of its owner, in Developer settings, create two fine-grained tokens that can only use that repository, and choose when they expire:
+   - One with "Contents: Read and write", for the daily backup.
+   - One with "Contents: Read-only", for the disk.
+
+   Write here when they expire: _not created yet_. When the first one expires, the backups fail until someone changes it.
+3. On your computer, run `npm run backup:key`. Save the private key in two safe places outside GitHub, such as the password managers of two people, and never on the disk of the backups. **Without it, nobody can open the backups.**
+4. In [Healthchecks](https://healthchecks.io), create a check that expects a signal every day, with some hours of margin, and choose who gets the emails. It writes when a backup fails, and also when there is none. GitHub stops the schedule of a public repository after 60 days without activity. If that happens, turn it on again in Actions, Backup.
+5. In the settings of this repository, in Environments, create `backup`, and allow only the `main` branch. Add these secrets there:
+
+   | Secret | Value |
+   |---|---|
+   | `SUPABASE_DB_URL` | In Supabase, in Connect, the "Session pooler" address with the password of the database. GitHub cannot use the direct one. Encode the symbols of the password: `#` is `%23`, `@` is `%40`, and `/` is `%2F` |
+   | `SUPABASE_SECRET_KEY` | The secret key of the Supabase project |
+   | `BACKUP_TOKEN` | The token that can write |
+   | `BACKUP_PING_URL` | The address of the check, without a slash at the end |
+
+6. In Secrets and variables, Actions, Variables, add these variables. `BACKUP_REPOSITORY` goes last, because it turns on the backups:
+
+   | Variable | Value |
+   |---|---|
+   | `SUPABASE_URL` | The address of the Supabase project |
+   | `SUPABASE_DB_CERTIFICATE` | The content of the certificate that Supabase gives in the database settings, in SSL Configuration |
+   | `BACKUP_PUBLIC_KEY` | The public key of step 3 |
+   | `BACKUP_REPOSITORY` | The private repository, such as `owner/backups` |
+
+7. In Actions, Backup, choose "Run workflow". GitHub limits how many files can be uploaded in an hour, so the first backup can fail if there are more than about 400. Run it again an hour later, and it continues.
+8. Copy that backup to a disk, restore it in an empty project, as below, and delete the project.
+
+### Copy one to a disk
+
+Someone does it once a week, on a computer with this project. It works on Windows, without Docker and without the private key, and needs Node.js 22.18 or later. The token of GitHub can also delete the backups, so this copy is the one that is left if someone steals it. Keep the disk disconnected the rest of the time.
+
+The first time, create a folder on the disk, and a file `.env.backup` in this project. Git ignores it.
+
+```
+BACKUP_REPOSITORY=owner/backups
+BACKUP_TOKEN=the token that can only read
+BACKUP_FOLDER=E:/weekend-backups
+```
+
+Then, each week, connect the disk and run:
+
+```bash
+npm run backup:download
+```
+
+It copies what is missing, and says the date of the backup, which has to be from today or yesterday. It also saves the code of the site in `code.zip`, to restore the backup if GitHub is not available. If two weeks go by without doing it, delete the folder, or the disk keeps data for longer than the privacy page says.
+
+### Restore one
+
+It needs a Supabase project without accounts. It never writes on one that has them.
+
+1. Create the project, and apply the migrations that the backup had with `npx supabase link` and `npx supabase db push`. If `main` has newer ones, use the commit of that day. Without GitHub, unzip `code.zip`, run `npm ci`, and take out of `supabase/migrations` the ones after the backup. The next step says which one is the last.
+2. Write in `.env.backup` the `SUPABASE_URL`, `SUPABASE_DB_URL`, `SUPABASE_SECRET_KEY`, and `SUPABASE_DB_CERTIFICATE` of the **new** project, with the values in double quotes, and `BACKUP_PRIVATE_KEY` with the private key. With `BACKUP_FOLDER`, it reads the disk. Without it, it reads GitHub, with `BACKUP_REPOSITORY` and `BACKUP_TOKEN`.
+3. Run `npm run backup:restore`, or `npm run backup:restore -- 2026-12-28` for another day. It checks that every row and file is there. If it stops in the middle, run it again.
+4. Delete those lines from `.env.backup`, above all the private key.
+5. Set up the [account emails](#account-emails) in the new project, and change the keys of Supabase in Vercel and in the backups. People keep their password, but have to sign in again.
+6. Delete again the data of the customers who asked for it after that day.
+
+`npm run test:backup` tries all of this on the local Supabase, with a GitHub that is not real, and deletes what the database has.
 
 ## Emails
 
@@ -182,11 +257,13 @@ src/
     lib/                 Supabase client and utilities
     types/               Shared types
 supabase/migrations/     Database schema changes
+scripts/backup/          Daily backup, and how it is restored
 public/                  Icons, service worker, and offline page of the installed app
   cortes-360/            Viewer and images of the haircuts
 tests/
   integration/           Database and server tests
   e2e/                   Full user flow tests
+  backup/                A backup that is restored
 ```
 
 Each feature has the same three folders:

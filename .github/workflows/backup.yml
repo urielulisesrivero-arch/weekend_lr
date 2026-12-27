@@ -1,0 +1,46 @@
+name: Backup
+
+on:
+  schedule:
+    # Before the daily task that deletes the receipts that are not used.
+    - cron: "23 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+
+jobs:
+  backup:
+    name: Copy the data to a private place
+    # Until someone sets it up, as the README explains.
+    if: ${{ vars.BACKUP_REPOSITORY != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Its secrets are only for main, so a branch cannot read them.
+    environment: backup
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run backup
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_DB_CERTIFICATE: ${{ vars.SUPABASE_DB_CERTIFICATE }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          BACKUP_REPOSITORY: ${{ vars.BACKUP_REPOSITORY }}
+          BACKUP_PUBLIC_KEY: ${{ vars.BACKUP_PUBLIC_KEY }}
+          BACKUP_TOKEN: ${{ secrets.BACKUP_TOKEN }}
+      - name: Tell the monitor how it went
+        # The monitor writes to us when it fails, and also when it does not hear from here.
+        if: ${{ always() }}
+        run: curl -fsS -m 10 --retry 5 -o /dev/null "$PING_URL/$FAILED"
+        env:
+          PING_URL: ${{ secrets.BACKUP_PING_URL }}
+          FAILED: ${{ job.status == 'success' && '0' || '1' }}
