@@ -658,25 +658,67 @@ iframe {
   }
 }
 
-/* Two haircuts per row on a phone, and the four together on a computer. */
+/* The four haircuts to choose from, and the chosen one. On a phone, it takes the whole width. */
 .haircuts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 45%), 1fr));
   gap: 1rem;
 }
-.haircuts figure {
-  margin: 0;
+.haircut-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  align-content: start;
 }
-/* Keeps its place while the script that draws it loads. */
+.haircut-choices label {
+  position: relative;
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--paper);
+  font-size: 0.875rem;
+  line-height: 1.2;
+  text-align: center;
+  padding-bottom: 0.375rem;
+  cursor: pointer;
+}
+.haircut-choices label:has(:checked) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.haircut-choices label:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+.haircut-choices img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 0.375rem;
+  background-size: cover;
+}
+/* Keeps its place while the script that draws it loads. All of it fits on the screen. */
 haircut-360 {
   display: block;
+  width: min(100%, 100dvh - 2rem);
   aspect-ratio: 1;
   border-radius: var(--radius);
 }
-.haircuts figcaption {
-  margin-top: 0.5rem;
-  font-weight: 700;
-  text-align: center;
+@media (min-width: 60rem) {
+  .haircuts {
+    /* The title fits on the screen too. */
+    grid-template-columns: max(16rem, min(100% - 23rem, 100dvh - 8rem)) 22rem;
+  }
+  .haircuts haircut-360 {
+    order: -1;
+    width: 100%;
+  }
+  .haircut-choices {
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    font-size: 1rem;
+  }
 }
 
 /* The admin panel has its menu on the side when there is space, and uses a wider page. */
