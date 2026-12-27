@@ -66,11 +66,11 @@ export async function composeNews(
   if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors, values };
 
   if (intent !== "send") {
-    const { subject, body, photoAlt = "" } = parsed.data;
+    const { subject, body } = parsed.data;
     const email = writeEmail(parsed.data, "Ana", "(enlace personal de cada cliente)");
     const recipients = await countNewsRecipients();
     return {
-      values: { subject, body, photoAlt },
+      values: { subject, body },
       preview: {
         id: randomUUID(),
         recipients,

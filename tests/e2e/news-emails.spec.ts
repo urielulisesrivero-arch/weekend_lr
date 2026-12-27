@@ -124,6 +124,10 @@ test("an admin adds a photo, and it arrives in the email", async ({ page }) => {
   await page.getByRole("button", { name: "Cambiar el mensaje" }).click();
   await expect(page.getByRole("img", { name: "La foto que elegiste" })).toBeVisible();
   await expect(page.getByLabel("Qué se ve en la foto")).toHaveValue("Un corte nuevo");
+  // Another photo needs its own description.
+  await page.getByLabel("Cambiar la foto").setInputFiles(photo);
+  await expect(page.getByLabel("Qué se ve en la foto")).toHaveValue("");
+  await page.getByLabel("Qué se ve en la foto").fill("Otro corte");
   await page.getByRole("button", { name: "Ver vista previa" }).click();
 
   // Whoever gets the message later sees the same photo.
@@ -139,7 +143,7 @@ test("an admin adds a photo, and it arrives in the email", async ({ page }) => {
 
   const email = (await inbox(reader)).find((item) => item.subject === subject)!;
   const [, url, alt] = /<img src="([^"]+)" alt="([^"]+)"/.exec(email.html)!;
-  expect(alt).toBe("Un corte nuevo");
+  expect(alt).toBe("Otro corte");
   // Without a session, like an email app.
   const response = await fetch(url!);
   expect(response.headers.get("content-type")).toBe("image/jpeg");
@@ -149,7 +153,7 @@ test("an admin adds a photo, and it arrives in the email", async ({ page }) => {
   expect(saved.length).toBeLessThan(photo.buffer.length);
   const item = page.getByRole("listitem").filter({ hasText: subject });
   await item.getByText("Ver el mensaje").click();
-  await expect(item.getByRole("img", { name: "Un corte nuevo" })).toBeVisible();
+  await expect(item.getByRole("img", { name: "Otro corte" })).toBeVisible();
 });
 
 test("a message that the email service refuses can continue later", async ({ page }) => {

@@ -7,6 +7,7 @@ export const PHOTO_WIDTH = 576;
 export const PHOTO_MAX_BYTES = 800 * 1024;
 
 const FILE_MAX_BYTES = 20 * 1024 * 1024;
+export const HEAVY_PHOTO = "La foto es demasiado pesada. Elige otra.";
 export const UNREADABLE_PHOTO = "No pudimos leer la foto. Prueba con otra, en formato JPG o PNG.";
 
 /** Returns what is wrong with the file that the admin chose, or null. */

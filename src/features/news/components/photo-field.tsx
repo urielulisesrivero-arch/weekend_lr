@@ -2,23 +2,29 @@
 
 import { useState, type ChangeEvent } from "react";
 import { Field } from "@/shared/components/field";
-import { checkPhotoFile, fitPhoto, PHOTO_MAX_BYTES, UNREADABLE_PHOTO } from "../domain/photo";
+import {
+  checkPhotoFile,
+  fitPhoto,
+  HEAVY_PHOTO,
+  PHOTO_MAX_BYTES,
+  UNREADABLE_PHOTO,
+} from "../domain/photo";
 import { NewsPhoto } from "./news-photo";
 
-/** A photo that is ready to send, and its address in this browser. */
-export type ChosenPhoto = { file: Blob; url: string };
+/** A photo that is ready to send, its address in this browser, and what it shows. */
+export type ChosenPhoto = { file: Blob; url: string; alt: string };
 
 /**
  * Makes the photo smaller. Drawing it again also leaves out what phones save in the file, such as
- * the place where it was taken. Returns null if the browser cannot read it.
+ * the place where it was taken. Returns what is wrong when it cannot.
  */
-async function preparePhoto(file: File): Promise<Blob | null> {
+async function preparePhoto(file: File): Promise<Blob | string> {
   const image = await createImageBitmap(file).catch(() => null);
-  if (!image) return null;
+  if (!image) return UNREADABLE_PHOTO;
   const canvas = document.createElement("canvas");
   Object.assign(canvas, fitPhoto(image));
   const context = canvas.getContext("2d");
-  if (!context) return null;
+  if (!context) return UNREADABLE_PHOTO;
   // JPEG has no transparency, and would show it in black.
   context.fillStyle = "white";
   context.fillRect(0, 0, canvas.width, canvas.height);
@@ -30,18 +36,17 @@ async function preparePhoto(file: File): Promise<Blob | null> {
     );
     if (blob && blob.size <= PHOTO_MAX_BYTES) return blob;
   }
-  return null;
+  return HEAVY_PHOTO;
 }
 
 type Props = {
   photo: ChosenPhoto | null;
   onChange: (photo: ChosenPhoto | null) => void;
-  alt?: string;
   altErrors?: string[];
 };
 
 /** Nothing leaves the browser until the admin sends the message. */
-export function PhotoField({ photo, onChange, alt, altErrors }: Props) {
+export function PhotoField({ photo, onChange, altErrors }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {
@@ -51,8 +56,8 @@ export function PhotoField({ photo, onChange, alt, altErrors }: Props) {
     let problem = checkPhotoFile(file);
     if (!problem) {
       const prepared = await preparePhoto(file);
-      if (prepared) onChange({ file: prepared, url: URL.createObjectURL(prepared) });
-      else problem = UNREADABLE_PHOTO;
+      if (typeof prepared === "string") problem = prepared;
+      else onChange({ file: prepared, url: URL.createObjectURL(prepared), alt: "" });
     }
     setError(problem);
     // Browsers ignore choosing the same file again unless the field is empty.
@@ -93,7 +98,8 @@ export function PhotoField({ photo, onChange, alt, altErrors }: Props) {
             maxLength={200}
             autoComplete="off"
             placeholder="Por ejemplo: un corte degradado visto de costado"
-            defaultValue={alt}
+            value={photo.alt}
+            onChange={(event) => onChange({ ...photo, alt: event.target.value })}
             errors={altErrors}
           />
           <p>Lo leen las personas que no ven la foto, o que no cargan las imágenes del correo.</p>
