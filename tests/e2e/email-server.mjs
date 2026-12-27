@@ -16,14 +16,21 @@ createServer(async (request, response) => {
       emails.filter((email) => email.to === url.searchParams.get("to")),
     );
   }
-  // The tests turn on and off the daily limit for the emails with a subject.
-  const subject = url.searchParams.get("limit");
-  if (request.method === "PUT") return answer(200, limited.add(subject).size);
-  if (request.method === "DELETE") return answer(200, limited.delete(subject));
+  // The tests turn on and off the daily limit for the emails with a subject, or to a person.
+  const limit = url.searchParams.get("limit");
+  if (request.method === "PUT") return answer(200, limited.add(limit).size);
+  if (request.method === "DELETE") return answer(200, limited.delete(limit));
   let text = "";
   for await (const chunk of request) text += chunk;
   const email = JSON.parse(text);
-  if (limited.has(email.subject)) return answer(402, { code: "not_enough_credits" });
-  emails.push({ to: email.to[0].email, subject: email.subject, html: email.htmlContent });
+  const to = email.to[0].email;
+  if (limited.has(email.subject) || limited.has(to))
+    return answer(402, { code: "not_enough_credits" });
+  emails.push({
+    to,
+    from: email.sender.email,
+    subject: email.subject,
+    html: email.htmlContent,
+  });
   answer(201, { messageId: String(emails.length) });
 }).listen(3199, "127.0.0.1");

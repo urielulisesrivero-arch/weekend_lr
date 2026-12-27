@@ -65,6 +65,7 @@ News and birthday emails go through [Brevo](https://www.brevo.com). Until it is 
 |---|---|
 | `BREVO_API_KEY` | The API key from Brevo, not the SMTP key |
 | `EMAIL_FROM` | The sender, such as `Weekend LR <novedades@weekendclub.com.ar>` |
+| `EMAIL_FROM_BOOKINGS` | The sender of the emails about a booking, such as `Weekend <cuentas@weekendclub.com.ar>`. Without it, they use `EMAIL_FROM` |
 | `SITE_URL` | The address of the site, such as `https://prueba.weekendclub.com.ar`. The preview of a shared link also uses it |
 | `CRON_SECRET` | A long random text. Vercel sends it when it starts the birthday emails |
 | `SUPABASE_SECRET_KEY` | The secret key of the Supabase project. Only the birthday emails use it |
@@ -76,6 +77,12 @@ If Brevo refuses a message, for example because the daily limit is over, the pan
 Brevo adds its own link to unsubscribe in the header of each email, which some email apps show next to the sender. Whoever uses it stops getting the emails of that sender, but the site does not know, so the profile still says that they accept news. The link at the end of the email does change the profile.
 
 News and birthday emails share the limits of the Brevo plan. The free plan allows 300 emails per day and adds the Brevo logo. If news use up the daily limit before the birthday emails start, the greetings of that day are lost, because they are not sent later. Send long lists after 11:00, or choose a plan with a higher limit.
+
+### Booking emails
+
+Customers get an email when an admin confirms, rejects, or cancels their booking, even if they do not accept news. Give it a sender that is not the one of the news, because whoever unsubscribes from a sender with the link of Brevo stops getting all its emails. The one of the account emails works.
+
+The booking changes even if the email fails. The email is not sent again, and the panel tells the admin to write on WhatsApp. These emails count for the daily limit of the Brevo plan too.
 
 ### Account emails
 

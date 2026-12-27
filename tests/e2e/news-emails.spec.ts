@@ -1,20 +1,8 @@
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import {
-  createAccount,
-  loginAsAdmin,
-  loginAsCustomer,
-  serviceClient,
-  type Person,
-} from "./accounts";
-
-type Email = { to: string; subject: string; html: string };
-
-async function inbox(person: Person): Promise<Email[]> {
-  const url = `http://127.0.0.1:3199/?to=${encodeURIComponent(person.email)}`;
-  return (await fetch(url)).json() as Promise<Email[]>;
-}
+import { createAccount, loginAsAdmin, loginAsCustomer, serviceClient } from "./accounts";
+import { inbox, limitEmails } from "./inbox";
 
 async function createReader(changes: Record<string, unknown> = {}) {
   const person = await createAccount();
@@ -77,9 +65,7 @@ test("an admin previews a message and sends it to the customers who accepted", a
 test("a message that the email service refuses can continue later", async ({ page }) => {
   const reader = await createReader();
   const subject = `Límite ${randomUUID().slice(0, 8)}`;
-  const limit = (method: "PUT" | "DELETE") =>
-    fetch(`http://127.0.0.1:3199/?limit=${encodeURIComponent(subject)}`, { method });
-  await limit("PUT");
+  await limitEmails(subject, true);
   const received = async () =>
     (await inbox(reader)).filter((email) => email.subject === subject).length;
   await loginAsAdmin(page, await createAccount("admin"));
@@ -91,7 +77,7 @@ test("a message that the email service refuses can continue later", async ({ pag
   );
   expect(await received()).toBe(0);
   const resume = page.getByRole("button", { name: `Seguir enviando: ${subject}` });
-  await limit("DELETE");
+  await limitEmails(subject, false);
   await resume.click();
   await expect(resume).toHaveCount(0);
   expect(await received()).toBe(1);

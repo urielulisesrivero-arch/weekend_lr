@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { writeStatusEmail, type BookingToNotify, type NotifiedStatus } from "./status-email";
+
+const booking: BookingToNotify = {
+  booking_date: "2026-12-24",
+  birthday_year: null,
+  paid_with_balance: false,
+  was_confirmed: false,
+  rejection_reason: null,
+  services: { name: "Corte" },
+  customer: { full_name: " Ana María Pérez" },
+};
+const write = (
+  status: NotifiedStatus,
+  changes: Partial<BookingToNotify> = {},
+  today = "2026-12-20",
+) => writeStatusEmail({ ...booking, ...changes }, status, "https://example.com", today);
+const IN_FAVOR = "El pago quedó a tu favor.";
+
+describe("the email about a booking", () => {
+  it.each([
+    ["confirmed", "confirmado", "Confirmamos"],
+    ["rejected", "rechazado", "Rechazamos"],
+    ["cancelled", "cancelado", "Cancelamos"],
+  ] as const)("says that it was %s", (status, subject, verb) => {
+    const email = write(status);
+    expect(email.subject).toBe(`Tu turno del jueves 24/12/2026 fue ${subject}`);
+    expect(email.html).toContain("<p>Hola, Ana:</p>");
+    expect(email.html).toContain(`<p>${verb} tu turno del jueves 24/12/2026 (Corte).</p>`);
+    expect(email.html).toContain('href="https://example.com/bookings"');
+    expect(email.html).not.toContain("Motivo");
+    expect(email.html).not.toContain(IN_FAVOR);
+  });
+
+  it("has the reason of a rejection as text, not as HTML", () => {
+    const { html } = write("rejected", { rejection_reason: "No <b>llegó</b> el dinero." });
+    expect(html).toContain("<p>Motivo: No &#60;b&#62;llegó&#60;/b&#62; el dinero.</p>");
+  });
+
+  it("says when the payment is in favor of the customer", () => {
+    expect(write("cancelled", { was_confirmed: true }).html).toContain(IN_FAVOR);
+    expect(write("rejected", { paid_with_balance: true }).html).toContain(IN_FAVOR);
+    expect(write("confirmed", { paid_with_balance: true }).html).not.toContain(IN_FAVOR);
+  });
+
+  it("gives the address only when the customer is still expected", () => {
+    expect(write("confirmed", {}, "2026-12-24").html).toContain("Te esperamos en Oncativo");
+    expect(write("confirmed", {}, "2026-12-25").html).not.toContain("Te esperamos");
+    expect(write("cancelled").html).not.toContain("Te esperamos");
+  });
+
+  it("reminds of the ID for the birthday discount", () => {
+    expect(write("confirmed", { birthday_year: 2026 }).html).toContain("trae tu DNI físico");
+    expect(write("rejected", { birthday_year: 2026 }).html).not.toContain("DNI");
+  });
+});
