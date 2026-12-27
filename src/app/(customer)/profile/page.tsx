@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { LogoutButton } from "@/features/auth/components/logout-button";
 import { homePath } from "@/features/auth/domain/next-path";
 import { requireProfile } from "@/features/auth/server/session";
@@ -8,6 +7,7 @@ import { formatDate } from "@/features/schedule/domain/closed-date";
 import { WhatsappLink } from "@/features/settings/components/whatsapp-link";
 import { getWhatsapp } from "@/features/settings/server/settings";
 import { ContactForm } from "@/features/users/components/contact-form";
+import { Link } from "@/shared/components/link";
 
 export const metadata: Metadata = { title: "Mi perfil" };
 

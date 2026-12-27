@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/shared/components/link";
 
 export const metadata: Metadata = { title: "No encontramos esta página" };
 

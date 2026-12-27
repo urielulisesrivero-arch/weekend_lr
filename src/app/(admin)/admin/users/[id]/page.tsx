@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/features/auth/server/session";
 import { BalanceHistory } from "@/features/payments/components/balance-history";
@@ -7,6 +6,7 @@ import { NoteForm } from "@/features/payments/components/note-form";
 import { describeBalance } from "@/features/payments/domain/balance";
 import { getAccount } from "@/features/payments/server/balance";
 import { PhoneLink } from "@/features/users/components/phone-link";
+import { Link } from "@/shared/components/link";
 
 export const metadata: Metadata = { title: "Saldo y notas" };
 

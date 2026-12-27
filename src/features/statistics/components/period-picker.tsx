@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Field } from "@/shared/components/field";
+import { Link } from "@/shared/components/link";
 import { FIRST_DAY, presetPeriods, type Period } from "../domain/period";
 
 export function PeriodPicker({ period, today }: { period: Period; today: string }) {

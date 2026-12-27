@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import Link from "next/link";
+import { Link } from "@/shared/components/link";
 import { ResultMessage } from "@/shared/components/result-message";
 import { setUserActive } from "../server/actions";
 import type { UserRow } from "../server/list-users";
