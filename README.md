@@ -51,6 +51,17 @@ If a pull request has migrations, apply them to the test project right before yo
 1. From the branch of the pull request, run `npx supabase db push --remote --dry-run` and check the list.
 2. Run the same command without `--dry-run`.
 
+## Daily tasks
+
+`vercel.json` starts them once a day, only on the published site. They need the `CRON_SECRET` and `SUPABASE_SECRET_KEY` of the [emails](#emails). To run one by hand, open Cron Jobs in the project settings of Vercel.
+
+| Task | When, in Argentina | What it does |
+|---|---|---|
+| `/api/cron/receipts` | Between 5:00 and 6:00 | Deletes the receipts that no booking uses, a day after they were uploaded |
+| `/api/cron/birthday` | Between 10:00 and 11:00 | Sends the birthday emails |
+
+The receipt of a booking is never deleted, whatever its status. If a customer takes more than a day to book after uploading a receipt, the page asks for it again.
+
 ## Emails
 
 News and birthday emails go through [Brevo](https://www.brevo.com). Until it is set up, admins can write a message and see its preview, but not send it.
@@ -67,10 +78,8 @@ News and birthday emails go through [Brevo](https://www.brevo.com). Until it is 
 | `EMAIL_FROM` | The sender, such as `Weekend LR <novedades@weekendclub.com.ar>` |
 | `EMAIL_FROM_BOOKINGS` | The sender of the emails about a booking, such as `Weekend <cuentas@weekendclub.com.ar>`. Without it, they use `EMAIL_FROM` |
 | `SITE_URL` | The address of the site, such as `https://prueba.weekendclub.com.ar`. The preview of a shared link also uses it |
-| `CRON_SECRET` | A long random text. Vercel sends it when it starts the birthday emails |
-| `SUPABASE_SECRET_KEY` | The secret key of the Supabase project. Only the birthday emails use it |
-
-`vercel.json` starts the birthday emails once a day, between 10:00 and 11:00 in Argentina.
+| `CRON_SECRET` | A long random text. Vercel sends it when it starts the [daily tasks](#daily-tasks) |
+| `SUPABASE_SECRET_KEY` | The secret key of the Supabase project. Only the daily tasks use it |
 
 If Brevo refuses a message, for example because the daily limit is over, the panel says how many people are missing and lets the admin continue during the next 7 days. Nobody gets the same message twice. Only the customers who confirmed their email get news and birthday emails.
 

@@ -1,16 +1,14 @@
 import { birthdayMessage } from "@/features/news/domain/message";
 import { deliver } from "@/features/news/server/deliver";
+import { isFromCron } from "@/shared/lib/cron";
 import { emailConfig } from "@/shared/lib/email";
 import { createServiceClient } from "@/shared/lib/supabase/service";
 
 export const maxDuration = 60;
 
-/** Vercel calls it once a day, as `vercel.json` says, with CRON_SECRET in the header. */
+/** Runs once a day, as `vercel.json` says. */
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  if (!isFromCron(request)) return new Response("Unauthorized", { status: 401 });
   const config = emailConfig();
   const supabase = createServiceClient();
   if (!config || !supabase) return new Response("Email is not set up", { status: 503 });
