@@ -62,6 +62,86 @@ test("an admin previews a message and sends it to the customers who accepted", a
   await context.close();
 });
 
+/** A photo from a phone: large, and with the place where it was taken. */
+async function phonePhoto(page: Page) {
+  const base64 = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement("canvas"), { width: 3000, height: 2000 });
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "teal";
+    context.fillRect(0, 0, 3000, 2000);
+    return canvas.toDataURL("image/jpeg").split(",")[1]!;
+  });
+  const image = Buffer.from(base64, "base64");
+  const place = Buffer.from("GPS -29.41,-66.85");
+  const comment = Buffer.from([0xff, 0xfe, 0, place.length + 2, ...place]);
+  // After the two bytes that start every JPEG.
+  const buffer = Buffer.concat([image.subarray(0, 2), comment, image.subarray(2)]);
+  return { name: "corte.jpg", mimeType: "image/jpeg", buffer };
+}
+
+test("an admin adds a photo, and it arrives in the email", async ({ page }) => {
+  const reader = await createReader();
+  const subject = `Foto ${randomUUID().slice(0, 8)}`;
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/news");
+  await page
+    .getByLabel("Elegir una foto")
+    .setInputFiles({ name: "a.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF") });
+  await expect(page.getByText("El archivo no es una imagen.")).toBeVisible();
+  await page
+    .getByLabel("Elegir una foto")
+    .setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: Buffer.from("broken") });
+  await expect(page.getByText("No pudimos leer la foto.")).toBeVisible();
+
+  const photo = await phonePhoto(page);
+  await page.getByLabel("Elegir una foto").setInputFiles(photo);
+  await expect(page.getByRole("img", { name: "La foto que elegiste" })).toBeVisible();
+  await page.getByRole("button", { name: "Quitar la foto" }).click();
+  await expect(page.getByLabel("Qué se ve en la foto")).toHaveCount(0);
+  await page.getByLabel("Elegir una foto").setInputFiles(photo);
+  await page.getByLabel("Qué se ve en la foto").fill("Un corte nuevo");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await preview(page, subject, "Mira este corte:");
+  const shown = page.getByRole("form", { name: "Vista previa" });
+  await expect(shown.getByRole("img", { name: "Un corte nuevo" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  // Going back keeps the photo and its description.
+  await page.getByRole("button", { name: "Cambiar el mensaje" }).click();
+  await expect(page.getByRole("img", { name: "La foto que elegiste" })).toBeVisible();
+  await expect(page.getByLabel("Qué se ve en la foto")).toHaveValue("Un corte nuevo");
+  // Another photo needs its own description.
+  await page.getByLabel("Cambiar la foto").setInputFiles(photo);
+  await expect(page.getByLabel("Qué se ve en la foto")).toHaveValue("");
+  await page.getByLabel("Qué se ve en la foto").fill("Otro corte");
+  await page.getByRole("button", { name: "Ver vista previa" }).click();
+
+  // Whoever gets the message later sees the same photo.
+  await limitEmails(subject, true);
+  await send(page).click();
+  const resume = page.getByRole("button", { name: `Seguir enviando: ${subject}` });
+  await expect(resume).toBeVisible();
+  // The next message starts without the photo.
+  await expect(page.getByLabel("Elegir una foto")).toBeVisible();
+  await limitEmails(subject, false);
+  await resume.click();
+  await expect(resume).toHaveCount(0);
+
+  const email = (await inbox(reader)).find((item) => item.subject === subject)!;
+  const [, url, alt] = /<img src="([^"]+)" alt="([^"]+)"/.exec(email.html)!;
+  expect(alt).toBe("Otro corte");
+  // Without a session, like an email app.
+  const response = await fetch(url!);
+  expect(response.headers.get("content-type")).toBe("image/jpeg");
+  const saved = Buffer.from(await response.arrayBuffer());
+  expect(saved.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
+  expect(saved.includes("GPS")).toBe(false);
+  expect(saved.length).toBeLessThan(photo.buffer.length);
+  const item = page.getByRole("listitem").filter({ hasText: subject });
+  await item.getByText("Ver el mensaje").click();
+  await expect(item.getByRole("img", { name: "Otro corte" })).toBeVisible();
+});
+
 test("a message that the email service refuses can continue later", async ({ page }) => {
   const reader = await createReader();
   const subject = `Límite ${randomUUID().slice(0, 8)}`;

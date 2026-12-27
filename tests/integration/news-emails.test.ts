@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { PHOTO_MAX_BYTES } from "@/features/news/domain/photo";
 import { createDatabase, type TestDatabase } from "./database";
 
 type Claimed = { delivery_id: string; batch_id: string; email: string; unsubscribe_token: string };
@@ -239,6 +240,65 @@ describe("the birthday email", () => {
     } finally {
       await db.query(`${shopNow} $$ select now() at time zone 'America/Argentina/Buenos_Aires' $$`);
     }
+  });
+});
+
+describe("the photo of a message", () => {
+  const upload = (user: string | null, name: string) =>
+    db.as(user, "insert into storage.objects (bucket_id, name) values ('news', $1)", [name]);
+  const newName = () => `${crypto.randomUUID()}.jpg`;
+
+  it("is optional, and needs a description", async () => {
+    const id = await write();
+    const insert = (photo_alt: string) =>
+      db.as(
+        admin,
+        "insert into public.news_messages (id, subject, body, photo_alt) values ($1, 'Hola', 'Texto', $2)",
+        [crypto.randomUUID(), photo_alt],
+      );
+    await insert("Un corte");
+    await expect(insert(" ")).rejects.toThrow("photo_alt");
+    await expect(insert("a".repeat(201))).rejects.toThrow("photo_alt");
+    const messages = await db.as<{ id: string; photo_alt: string | null }>(
+      admin,
+      "select id, photo_alt from public.list_news_messages()",
+    );
+    expect(messages.find((message) => message.id === id)?.photo_alt).toBeNull();
+    expect(messages.map((message) => message.photo_alt)).toContain("Un corte");
+  });
+
+  it("only comes from admins, with the name of a message", async () => {
+    await expect(upload(admin, newName())).resolves.toEqual([]);
+    for (const name of ["foto.jpg", `a/${newName()}`, `${crypto.randomUUID()}.html`]) {
+      await expect(upload(admin, name)).rejects.toThrow("row-level security");
+    }
+    for (const user of [await db.createUser(ACCEPTED), null]) {
+      await expect(upload(user, newName())).rejects.toThrow("row-level security");
+    }
+  });
+
+  it("cannot be replaced, deleted, or listed", async () => {
+    const name = newName();
+    await upload(admin, name);
+    await expect(upload(admin, name)).rejects.toThrow("duplicate key");
+    for (const user of [admin, await db.createUser(ACCEPTED), null]) {
+      const run = (sql: string) => db.as(user, `${sql} returning id`);
+      expect(await db.as(user, "select id from storage.objects")).toEqual([]);
+      expect(await run("update storage.objects set name = 'x'")).toEqual([]);
+      expect(await run("delete from storage.objects")).toEqual([]);
+    }
+  });
+
+  it("is public, small, and always a JPEG", async () => {
+    expect(await db.query("select * from storage.buckets where id = 'news'")).toEqual([
+      {
+        id: "news",
+        name: "news",
+        public: true,
+        file_size_limit: PHOTO_MAX_BYTES,
+        allowed_mime_types: ["image/jpeg"],
+      },
+    ]);
   });
 });
 

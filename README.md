@@ -74,6 +74,8 @@ News and birthday emails go through [Brevo](https://www.brevo.com). Until it is 
 
 If Brevo refuses a message, for example because the daily limit is over, the panel says how many people are missing and lets the admin continue during the next 7 days. Nobody gets the same message twice. Only the customers who confirmed their email get news and birthday emails.
 
+A message can have one photo. The browser of the admin makes it smaller and removes the data that phones add, such as the place, and it is uploaded only when the message is sent. It stays in the public `news` bucket of Supabase, because emails load it from there without a session. Nobody can replace or delete it from the site. If someone asks to remove a photo, delete the file in Supabase, in Storage. It then disappears from the emails that were already sent, except where an email app keeps a copy.
+
 Brevo adds its own link to unsubscribe in the header of each email, which some email apps show next to the sender. Whoever uses it stops getting the emails of that sender, but the site does not know, so the profile still says that they accept news. The link at the end of the email does change the profile.
 
 News and birthday emails share the limits of the Brevo plan. The free plan allows 300 emails per day and adds the Brevo logo. If news use up the daily limit before the birthday emails start, the greetings of that day are lost, because they are not sent later. Send long lists after 11:00, or choose a plan with a higher limit.
@@ -109,7 +111,7 @@ Use an account with an email of yours that accepts the news.
 
 1. Register a new account. The email arrives in Spanish with a code, which confirms the account and signs in. If the email does not arrive or the code does not work, turn off "Confirm email" until it is solved, so people can register. The reason is in the Auth logs of Supabase: `535 Authentication failed` means that the username or the key of Brevo is wrong. Whoever registered meanwhile has to register again, and keeps their first password.
 2. Sign out and use "Olvidé mi contraseña". The code changes the password, and the previous one stops working.
-3. In "Novedades", check how many people will get the message, because it goes to all of them. Send it, and open the link to unsubscribe. The profile then shows that the account does not accept news.
+3. In "Novedades", write a message with a photo and check how many people will get it, because it goes to all of them. Send it, check that the photo is below the text, and open the link to unsubscribe. The profile then shows that the account does not accept news.
 4. Accept the news again. As an admin, in "Usuarios", change the birth date of that account to today's day and month. In Vercel, open Cron Jobs in the project settings and run `/api/cron/birthday`. It greets everyone whose birthday is today, once.
 
 If an email does not arrive, look for it in the transactional logs of Brevo, and in the spam folder.
