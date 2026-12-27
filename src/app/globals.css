@@ -695,6 +695,15 @@ html:has(.panel) {
     display: none;
   }
 }
+/* A browser that cannot open the rest of the menu shows all of it, also on a phone. */
+@supports not selector(:popover-open) {
+  .panel > nav:not(.tabs) {
+    display: flex;
+  }
+  .panel > .tabs {
+    display: none;
+  }
+}
 @media (min-width: 60rem) {
   .panel {
     display: grid;

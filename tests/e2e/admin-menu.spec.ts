@@ -173,3 +173,26 @@ for (const width of [768, 1280]) {
     }
   });
 }
+
+test("on a phone that cannot open the rest of the menu, all of it is in view", async ({ page }) => {
+  // Safari 16 and Chrome 113 do not have popovers, in the scripts nor in the styles.
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, "hidePopover");
+  });
+  await page.route(/\.css/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replaceAll(":popover-open", ":not-supported");
+    await route.fulfill({ response, body });
+  });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/bookings");
+  const menu = page.getByRole("navigation", { name: "Panel de admin" });
+  await expect(menu.getByRole("link")).toHaveCount(11);
+  await expect(menu.getByRole("button", { name: "Más" })).toBeHidden();
+  for (const link of await menu.getByRole("link").all()) {
+    await expect(link).toBeInViewport({ ratio: 1 });
+  }
+  await menu.getByRole("link", { name: "Usuarios" }).click();
+  await expect(page.getByRole("heading", { name: "Usuarios registrados" })).toBeVisible();
+});

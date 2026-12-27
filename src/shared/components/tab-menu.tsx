@@ -10,7 +10,8 @@ type Props = { label: string; links: (MenuLink & { daily?: boolean })[] };
 export function TabMenu({ label, links }: Props) {
   const id = useId();
   const more = useRef<HTMLDivElement>(null);
-  const close = () => more.current?.hidePopover();
+  // Browsers without popovers, such as Safari 16, get the other menu from the styles.
+  const close = () => more.current?.hidePopover?.();
   // The layout stays between pages, also when the browser goes back.
   const pathname = usePathname();
   useEffect(close, [pathname]);
