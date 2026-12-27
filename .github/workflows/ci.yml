@@ -59,6 +59,7 @@ jobs:
             | grep -E '^(NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY|SUPABASE_SECRET_KEY)=' \
             | tr -d '"' >> "$GITHUB_ENV"
       - run: npm run test:e2e
+      - run: npm run test:backup
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

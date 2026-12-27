@@ -36,6 +36,7 @@ update public.profiles set role = 'admin' where email = 'you@example.com';
 |---|---|---|
 | `npm run test:unit` | Business rules, next to their code | Nothing |
 | `npm run test:integration` | Migrations, permissions, bookings, and points on an embedded Postgres | Nothing |
+| `npm run test:backup` | A backup that is restored. It deletes everything in the local Supabase | Local Supabase and Docker |
 | `npm run test:e2e` | Full flows and accessibility on desktop and phone sizes | Local Supabase, `npx playwright install chromium`, and the variables above plus `SUPABASE_SECRET_KEY` set in the shell |
 
 GitHub Actions runs all of them, plus lint, type checks, and a CodeQL security analysis, on every pull request and on `main`. Dependabot proposes dependency updates weekly.
@@ -68,7 +69,53 @@ The receipt of a booking is only deleted with the [data of its customer](#person
 
 When a customer asks to delete their data, an admin does it in "Usuarios", "Saldo y notas". The account, points, balance, and notes are deleted at once, and the [daily task](#daily-tasks) deletes the receipts. The bookings and the codes stay without a customer, so the statistics do not change. Do not delete the account in Supabase, because that deletes its bookings too.
 
+The [backups](#backups) keep the data for up to 30 more days.
+
 Brevo keeps its own log of the emails. Delete the contact and its logs there if the customer asks for it.
+
+## Backups
+
+`.github/workflows/backup.yml` copies the data every day, between 4:00 and 5:00 in Argentina, from the project that the site uses. The copy has the database, the accounts with their passwords, the receipts, and the photos of the news. It is encrypted before it leaves GitHub, and goes to a private bucket. Nothing stays in this repository, which is public.
+
+Each day is kept for 30 days. A file that was deleted from the site stays until no day has it. The [privacy page](#personal-data) says it too, so change both together with `DAYS_KEPT` in `scripts/backup/layout.ts`.
+
+### Set them up
+
+1. In Cloudflare, in R2, create a bucket without public access. Create an API token that can only read and write objects in that bucket. R2 does not charge for the first 10 GB, but check [its prices](https://developers.cloudflare.com/r2/pricing/).
+2. On your computer, run `npm run backup:key`. Save the private key in two safe places outside GitHub, such as the password managers of two people. **Without it, nobody can open the backups.**
+3. In [Healthchecks](https://healthchecks.io), create a check that expects a signal every day, with some hours of margin, and choose who gets the emails. It writes when a backup fails, and also when there is none. GitHub stops the schedule of a public repository after 60 days without activity. If that happens, turn it on again in Actions, Backup.
+4. In the settings of this repository, in Environments, create `backup`, and allow only the `main` branch. Add these secrets there:
+
+   | Secret | Value |
+   |---|---|
+   | `SUPABASE_DB_URL` | In Supabase, in Connect, the "Session pooler" address with the password of the database. GitHub cannot use the direct one |
+   | `SUPABASE_SECRET_KEY` | The secret key of the Supabase project |
+   | `BACKUP_ACCESS_KEY_ID`, `BACKUP_SECRET_ACCESS_KEY` | The ones of the R2 token |
+   | `BACKUP_PING_URL` | The address of the check, without a slash at the end |
+
+5. In Secrets and variables, Actions, Variables, add these variables. `BACKUP_BUCKET` goes last, because it turns on the backups:
+
+   | Variable | Value |
+   |---|---|
+   | `SUPABASE_URL` | The address of the Supabase project |
+   | `SUPABASE_DB_CERTIFICATE` | The content of the certificate that Supabase gives in the database settings, in SSL Configuration |
+   | `BACKUP_ENDPOINT` | The S3 address of R2, without the name of the bucket |
+   | `BACKUP_PUBLIC_KEY` | The public key of step 2 |
+   | `BACKUP_BUCKET` | The name of the bucket |
+
+6. In Actions, Backup, choose "Run workflow". Then restore that backup in an empty project, as below, and delete the project.
+
+### Restore one
+
+It needs a Supabase project without accounts. It never writes on one that has them.
+
+1. Create the project, and apply the migrations that the backup had with `npx supabase link` and `npx supabase db push`. If `main` has newer ones, use the commit of that day.
+2. Set `SUPABASE_URL`, `SUPABASE_DB_URL`, `SUPABASE_SECRET_KEY`, and `SUPABASE_DB_CERTIFICATE` with the values of the **new** project, `BACKUP_ENDPOINT`, `BACKUP_BUCKET`, `BACKUP_ACCESS_KEY_ID`, and `BACKUP_SECRET_ACCESS_KEY` like above, and `BACKUP_PRIVATE_KEY` with the private key.
+3. Run `npm run backup:restore`, or `npm run backup:restore -- 2026-12-28` for another day. It checks that every row and file is there.
+4. Set up the [account emails](#account-emails) in the new project, and change the keys of Supabase in Vercel and in the backups. People keep their password, but have to sign in again.
+5. Delete again the data of the customers who asked for it after that day.
+
+`npm run test:backup` tries all of this on the local Supabase, and deletes what it has.
 
 ## Emails
 
@@ -182,11 +229,13 @@ src/
     lib/                 Supabase client and utilities
     types/               Shared types
 supabase/migrations/     Database schema changes
+scripts/backup/          Daily backup, and how it is restored
 public/                  Icons, service worker, and offline page of the installed app
   cortes-360/            Viewer and images of the haircuts
 tests/
   integration/           Database and server tests
   e2e/                   Full user flow tests
+  backup/                A backup that is restored
 ```
 
 Each feature has the same three folders:

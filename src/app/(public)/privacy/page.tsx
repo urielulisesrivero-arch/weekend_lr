@@ -32,7 +32,8 @@ export default async function PrivacyPage() {
           tu turno cambió.
         </li>
         <li>
-          <strong>Fecha de nacimiento:</strong> para el descuento de cumpleaños.
+          <strong>Fecha de nacimiento:</strong> para el descuento de cumpleaños, y para saludarte
+          ese día si aceptas novedades.
         </li>
         <li>
           <strong>Contraseña:</strong> se guarda cifrada. Nadie de la barbería puede verla.
@@ -79,6 +80,9 @@ export default async function PrivacyPage() {
         <li>
           <strong>Brevo:</strong> envía los correos.
         </li>
+        <li>
+          <strong>Cloudflare:</strong> guarda las copias de seguridad, cifradas.
+        </li>
       </ul>
       <p>
         El mapa del inicio es de Google, y si nos escribes por WhatsApp, el mensaje pasa por esa
@@ -95,6 +99,10 @@ export default async function PrivacyPage() {
         </li>
         <li>
           <strong>Un comprobante que subiste y no usaste para reservar:</strong> hasta dos días.
+        </li>
+        <li>
+          <strong>Las copias de seguridad:</strong> hasta 30 días. Sirven para recuperar los datos
+          si algo falla, y durante ese tiempo pueden tener datos que ya eliminamos.
         </li>
       </ul>
 
