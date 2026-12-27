@@ -31,6 +31,21 @@ export function BookingsReview({
         {bookings.map((booking) => {
           const { customer } = booking;
           const day = formatDay(booking.booking_date);
+          if (!customer) {
+            return (
+              <li key={booking.id}>
+                <h2>{day}: cliente eliminado</h2>
+                <p>
+                  {booking.services.name}, ${formatPesos(booking.price_cents)}.
+                </p>
+                <p>
+                  <span className={`badge ${booking.status}`}>
+                    {describeStatusToAdmin(booking)}.
+                  </span>
+                </p>
+              </li>
+            );
+          }
           const title = `el turno de ${customer.full_name} del ${day.toLowerCase()}`;
           return (
             <li key={booking.id}>

@@ -74,6 +74,8 @@ export async function getCode(code: string) {
        booking:bookings!redemptions_booking_id_fkey(booking_date)`,
     )
     .eq("code", code)
+    // Codes stay for the statistics when the data of their customer is deleted.
+    .not("customer_id", "is", null)
     .maybeSingle<CodeDetails>();
   if (error) throw new Error("Could not load the code", { cause: error });
   return data;

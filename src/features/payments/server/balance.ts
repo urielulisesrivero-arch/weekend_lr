@@ -39,9 +39,15 @@ export async function getAccount(customerId: string) {
   const [profile, movements, balances] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, full_name, phone")
+      .select("id, full_name, phone, email, role")
       .eq("id", customerId)
-      .maybeSingle<{ id: string; full_name: string; phone: string }>(),
+      .maybeSingle<{
+        id: string;
+        full_name: string;
+        phone: string;
+        email: string;
+        role: "customer" | "admin";
+      }>(),
     supabase
       .from("balance_movements")
       .select("id, kind, amount_cents, note, created_at, booking:bookings(booking_date)")

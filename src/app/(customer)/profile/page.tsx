@@ -31,6 +31,9 @@ export default async function ProfilePage() {
       <ContactForm fullName={profile.full_name} phone={profile.phone} />
       <NewsForm acceptedAt={profile.news_accepted_at} />
       <WhatsappLink number={await getWhatsapp()} />
+      <p>
+        <Link href="/privacy">Privacidad: qué guardamos y cómo pedir que lo eliminemos</Link>
+      </p>
       <LogoutButton />
     </>
   );

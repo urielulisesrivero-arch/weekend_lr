@@ -5,6 +5,7 @@ import { BalanceHistory } from "@/features/payments/components/balance-history";
 import { NoteForm } from "@/features/payments/components/note-form";
 import { describeBalance } from "@/features/payments/domain/balance";
 import { getAccount } from "@/features/payments/server/balance";
+import { EraseForm } from "@/features/users/components/erase-form";
 import { PhoneLink } from "@/features/users/components/phone-link";
 import { Link } from "@/shared/components/link";
 
@@ -32,7 +33,19 @@ export default async function CustomerAccountPage({ params }: PageProps<"/admin/
       <NoteForm customerId={account.id} />
       <h2>Historial</h2>
       <BalanceHistory movements={account.movements} />
-      <Link href="/admin/users">Usuarios</Link>
+      {account.role === "customer" && (
+        <>
+          <h2>Eliminar sus datos</h2>
+          <p>
+            Hazlo solo si te lo pide. Antes comprueba que la cuenta es suya, por ejemplo con un
+            mensaje a su teléfono, y arregla su saldo si tiene.
+          </p>
+          <EraseForm customer={account} />
+        </>
+      )}
+      <p>
+        <Link href="/admin/users">Usuarios</Link>
+      </p>
     </>
   );
 }
