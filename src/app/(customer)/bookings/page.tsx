@@ -13,17 +13,14 @@ import {
   listOpeningDays,
   listSpecialDates,
 } from "@/features/schedule/server/schedule";
-import { WhatsappLink } from "@/features/settings/components/whatsapp-link";
-import { getWhatsapp } from "@/features/settings/server/settings";
 
 export const metadata: Metadata = { title: "Mis turnos" };
 
 export default async function BookingsPage() {
   const profile = await requireProfile();
-  const [bookings, balance, whatsapp, days, closed, special] = await Promise.all([
+  const [bookings, balance, days, closed, special] = await Promise.all([
     listCustomerBookings(profile.id),
     getMyBalance(),
-    getWhatsapp(),
     listOpeningDays(),
     listClosedDates(),
     listSpecialDates(),
@@ -44,7 +41,6 @@ export default async function BookingsPage() {
         </p>
       )}
       <BookingList upcoming={withHours} past={past} today={today} />
-      <WhatsappLink number={whatsapp} />
     </>
   );
 }

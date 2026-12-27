@@ -1,4 +1,5 @@
-import { PLACE_URL, SHOP_ADDRESS } from "../domain/place";
+import { PLACE_URL, REVIEW_URL, SHOP_ADDRESS } from "../domain/place";
+import { RatingStars } from "./rating-stars";
 
 /** The address of the shop, on a map that also opens in Google Maps. */
 export function ShopLocation() {
@@ -19,6 +20,11 @@ export function ShopLocation() {
           Abrir en Google Maps
         </a>
       </p>
+      {/* Google does not allow to ask for five stars, only from happy customers, or for a prize. */}
+      <a className="card rating" href={REVIEW_URL} target="_blank" rel="noreferrer">
+        <RatingStars />
+        ¿Ya viniste? Califícanos en Google
+      </a>
     </section>
   );
 }

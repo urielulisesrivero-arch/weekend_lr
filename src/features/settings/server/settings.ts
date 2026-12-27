@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/shared/lib/supabase/server";
 import type { ShopSettings } from "../domain/settings";
 
@@ -12,8 +13,8 @@ export async function getSettings() {
   return data;
 }
 
-/** The WhatsApp number, or an empty string. Visitors can read it too. */
-export async function getWhatsapp() {
+/** The WhatsApp number, or an empty string. Visitors can read it too. Read once per request. */
+export const getWhatsapp = cache(async () => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("shop_settings")
@@ -21,4 +22,4 @@ export async function getWhatsapp() {
     .single<Pick<ShopSettings, "whatsapp">>();
   if (error) throw new Error("Could not load the WhatsApp number", { cause: error });
   return data.whatsapp;
-}
+});

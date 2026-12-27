@@ -30,10 +30,24 @@ test("an admin changes the payment and contact details, and customers see them",
   const whatsapp = visitor.getByRole("link", { name: "Escríbenos por WhatsApp" });
   await visitor.goto("/");
   await expect(whatsapp).toHaveAttribute("href", "https://wa.me/5491123456789");
+  // In view without scrolling, and still there at the end of the page.
+  await expect(whatsapp).toBeInViewport({ ratio: 1 });
+  await visitor.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect(whatsapp).toBeInViewport({ ratio: 1 });
+  // Admins have no one to write to in the panel.
+  await expect(page.getByRole("link", { name: "Escríbenos por WhatsApp" })).toHaveCount(0);
 
   await loginAsCustomer(visitor, await createAccount());
   await visitor.goto("/bookings/new");
   await expect(whatsapp).toBeVisible();
+  // On a phone, it stays above the menu at the bottom.
+  const size = visitor.viewportSize()!;
+  await visitor.setViewportSize({ width: 360, height: 640 });
+  const menu = await visitor.getByRole("navigation", { name: "Mi cuenta" }).boundingBox();
+  const button = await whatsapp.boundingBox();
+  expect(menu!.y).toBeGreaterThan(320);
+  expect(button!.y + button!.height).toBeLessThan(menu!.y);
+  await visitor.setViewportSize(size);
   await expect(visitor.getByText("Alias: alias.de.prueba")).toBeVisible();
   await visitor.getByRole("button", { name: "Copiar alias" }).click();
   await expect(visitor.getByText("Copiado.")).toBeVisible();

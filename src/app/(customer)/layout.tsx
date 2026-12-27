@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { WhatsappButton } from "@/features/settings/components/whatsapp-button";
 import { Menu } from "@/shared/components/menu";
 
 const LINKS = [
@@ -13,6 +14,7 @@ export default function CustomerLayout({ children }: { children: ReactNode }) {
     <>
       <Menu label="Mi cuenta" className="tabs" links={LINKS} />
       {children}
+      <WhatsappButton />
     </>
   );
 }
