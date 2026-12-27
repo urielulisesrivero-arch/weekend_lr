@@ -7,6 +7,7 @@ import {
   serviceClient,
   type Person,
 } from "./accounts";
+import { inbox, limitEmails } from "./inbox";
 
 const DAY_IN_MS = 86_400_000;
 const RECEIPT = "%PDF-1.4 test";
@@ -386,4 +387,85 @@ test("a customer sees the bookings to come first, with the hours of each day", a
   await expect(page.getByText("No tienes próximos turnos.")).toBeVisible();
   await page.locator("p").getByRole("link", { name: "Reservar un turno" }).click();
   await expect(page).toHaveURL(/\/bookings\/new$/);
+});
+
+test("a customer gets one email for each change of their booking", async ({ page }) => {
+  // It does not accept news, because these emails are about its own booking.
+  const customer = await createAccount();
+  await createBooking(customer, 1);
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/bookings");
+  // Another admin has the same list open.
+  const second = await page.context().newPage();
+  await second.goto("/admin/bookings");
+
+  await item(page, customer).getByRole("button", { name: "Confirmar: " }).click();
+  await expect(page.getByText("Le avisamos por correo.")).toBeVisible();
+  await item(second, customer).getByRole("button", { name: "Confirmar: " }).click();
+  await expect(second.getByText("Este turno ya había cambiado")).toBeVisible();
+  const [confirmed, ...others] = await inbox(customer);
+  expect(others).toEqual([]);
+  expect(confirmed!.from).toBe("turnos@example.com");
+  expect(confirmed!.subject).toMatch(/^Tu turno del .+ fue confirmado$/);
+  expect(confirmed!.html).toContain("Te esperamos en Oncativo 2417");
+
+  await openList(page, "Confirmados");
+  await changeWithWarning(page, customer, "Cancelar", "queda a favor del cliente");
+  await expect(page.getByText("Cancelamos el turno. Le avisamos por correo.")).toBeVisible();
+  const emails = await inbox(customer);
+  expect(emails).toHaveLength(2);
+  expect(emails[1]!.subject).toMatch(/fue cancelado$/);
+  expect(emails[1]!.html).toContain("El pago quedó a tu favor.");
+});
+
+test("the email about a rejection has its reason", async ({ page }) => {
+  const customer = await createAccount();
+  await createBooking(customer);
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/bookings");
+  await item(page, customer).getByRole("button", { name: "Rechazar: " }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("No llegó el dinero.").check();
+  await dialog.getByRole("button", { name: "Sí, continuar" }).click();
+  await expect(page.getByText("Rechazamos el turno. Le avisamos por correo.")).toBeVisible();
+  const emails = await inbox(customer);
+  expect(emails).toHaveLength(1);
+  expect(emails[0]!.subject).toMatch(/fue rechazado$/);
+  expect(emails[0]!.html).toContain("Motivo: No llegó el dinero.");
+});
+
+test("a booking changes even if its email fails, and the admin knows", async ({ page }) => {
+  const customer = await createAccount();
+  const booking = await createBooking(customer);
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/bookings");
+  await limitEmails(customer.email, true);
+  await item(page, customer).getByRole("button", { name: "Confirmar: " }).click();
+  await expect(page.getByRole("status")).toContainText("avísale por WhatsApp");
+  await limitEmails(customer.email, false);
+  expect(await inbox(customer)).toEqual([]);
+  expect(await points(booking.customer_id)).toBe(100);
+});
+
+test("nobody gets an email when the customer cancels or does not come", async ({ page }) => {
+  const [cancels, misses] = [await createAccount(), await createAccount()];
+  await createBooking(cancels, 2);
+  const missed = await createBooking(misses);
+  const { error } = await serviceClient()
+    .from("bookings")
+    .update({ status: "confirmed" })
+    .eq("id", missed.id);
+  expect(error).toBeNull();
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/bookings?view=upcoming");
+  await changeWithWarning(page, misses, "No vino", "queda a favor del cliente");
+  await expect(page.getByText("Marcamos que el cliente no vino.")).toBeVisible();
+
+  await page.context().clearCookies();
+  await loginAsCustomer(page, cancels);
+  await page.goto("/bookings");
+  await page.getByRole("button", { name: "Cancelar: Corte" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Sí, continuar" }).click();
+  await expect(page.getByText("Cancelamos tu turno.")).toBeVisible();
+  expect([...(await inbox(cancels)), ...(await inbox(misses))]).toEqual([]);
 });

@@ -20,6 +20,18 @@ export default defineConfig([
     },
   },
   {
+    files: ["src/app/**", "src/features/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          name: "next/link",
+          message: "Use Link from @/shared/components/link, which tells when a page is loading.",
+        },
+      ],
+    },
+  },
+  {
     files: ["src/features/*/domain/**"],
     rules: {
       "no-restricted-imports": ["error", { patterns: ["next", "next/*", "@supabase/*", "@/app/*"] }],

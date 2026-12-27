@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BIRTHDAY_DISCOUNT_PERCENT } from "@/features/birthday-discount/domain/birthday";
+import { emailHtml, escapeHtml } from "@/shared/lib/email-html";
 import { PHOTO_WIDTH, type Photo } from "./photo";
 
 /** Admins write this where the name of the customer goes. */
@@ -44,12 +45,9 @@ Si ya reservaste con tu descuento, ¡te esperamos!`,
   };
 }
 
-const escapeHtml = (text: string) =>
-  text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
-
 /** Some email apps only understand the width of the tag, and others the one of the style. */
 const photoHtml = ({ url, alt }: Photo) =>
-  `\n<p><img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" width="${PHOTO_WIDTH}" style="display: block; width: 100%; max-width: ${PHOTO_WIDTH}px; height: auto"></p>`;
+  `<p><img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" width="${PHOTO_WIDTH}" style="display: block; width: 100%; max-width: ${PHOTO_WIDTH}px; height: auto"></p>`;
 
 /** The email that one person gets. The name is the first word of the full name. */
 export function writeEmail(
@@ -62,22 +60,15 @@ export function writeEmail(
   const text = personal(body);
   const reason =
     "Recibes este correo porque aceptaste las novedades de Weekend Clothing and Barber.";
-  const paragraphs = text
-    .split(/\n{2,}/)
-    .map((paragraph) => `<p>${escapeHtml(paragraph).replaceAll("\n", "<br>")}</p>`)
-    .join("\n");
   return {
     subject: personal(subject),
     text,
     footer: `--\n${reason}\nPara dejar de recibirlas: ${unsubscribeUrl}`,
-    html: `<!doctype html>
-<html lang="es">
-<body style="font-family: sans-serif; line-height: 1.5; max-width: 36em; margin: 0 auto; padding: 1em">
-${paragraphs}${photo ? photoHtml(photo) : ""}
-<hr>
-<p style="font-size: 0.85em">${reason}<br><a href="${escapeHtml(unsubscribeUrl)}">Dejar de recibir novedades</a></p>
-</body>
-</html>`,
+    html: emailHtml(
+      text,
+      `${reason}<br><a href="${escapeHtml(unsubscribeUrl)}">Dejar de recibir novedades</a>`,
+      photo ? photoHtml(photo) : "",
+    ),
   };
 }
 
