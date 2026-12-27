@@ -162,6 +162,16 @@ describe("booking with a code", () => {
     await expect(redeem(400)).resolves.toMatch(/^[A-Z0-9]{5}$/);
   });
 
+  it("accepts the codes from before, which had any letter and number", async () => {
+    await db.query(
+      `insert into public.redemptions (customer_id, code, points, discount_percent)
+       values ($1, 'O0I1B', 400, 20)`,
+      [customer],
+    );
+    await book(1_200_000, "O0I1B");
+    expect(await codeRow("O0I1B")).toMatchObject({ status: "used" });
+  });
+
   it("uses each code once", async () => {
     await givePoints(400);
     const code = await redeem(400);

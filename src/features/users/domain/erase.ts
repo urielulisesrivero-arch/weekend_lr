@@ -1,3 +1,5 @@
+import { describeBalance } from "@/features/payments/domain/balance";
+
 const MESSAGES: Record<string, string> = {
   has_active_bookings:
     "Tiene un turno pendiente o confirmado. Resuélvelo en Turnos y después elimina sus datos.",
@@ -8,4 +10,10 @@ const MESSAGES: Record<string, string> = {
 /** Explains why the database refused to delete the data of a customer. */
 export function eraseErrorMessage(error: { message: string }) {
   return MESSAGES[error.message] ?? "No pudimos eliminar los datos. Intenta de nuevo.";
+}
+
+/** What is lost with the account. The balance is in cents. */
+export function eraseWarning(balance: number) {
+  const lost = balance === 0 ? "" : `${describeBalance(balance)}, y ese saldo se pierde. `;
+  return `${lost}Se borran su cuenta, sus puntos, las notas y sus comprobantes. Sus turnos quedan en el historial y en las estadísticas, sin su nombre.`;
 }

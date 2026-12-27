@@ -136,8 +136,9 @@ test("a receipt that no booking uses is deleted after a day", async ({ page, req
   };
   /** Makes the receipts of this customer look older. The API cannot change their date. */
   const age = (time: string) =>
-    execFileSync("npx", [
-      "supabase",
+    // Windows cannot run npx like this, so Node.js runs the CLI.
+    execFileSync(process.execPath, [
+      "node_modules/supabase/dist/supabase.js",
       "db",
       "query",
       `update storage.objects set created_at = now() - interval '${time}' where name like '${folder}/%'`,
