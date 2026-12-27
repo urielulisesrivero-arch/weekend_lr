@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createAccount, loginAsAdmin } from "./accounts";
+import { openAdminSection } from "./admin-section";
 
 test("an admin changes a day and closes a date, and the home page shows it", async ({
   page,
@@ -10,7 +11,7 @@ test("an admin changes a day and closes a date, and the home page shows it", asy
   const [date, shown] = isPhone ? ["2035-05-01", "01/05/2035"] : ["2035-12-25", "25/12/2035"];
 
   await loginAsAdmin(page, await createAccount("admin"));
-  await page.getByRole("link", { name: "Días y horarios" }).click();
+  await openAdminSection(page, "Días y horarios");
   const form = page.getByRole("form", { name: day });
   const save = form.getByRole("button", { name: "Guardar" });
   await form.getByLabel("Abierto").check();
@@ -57,7 +58,7 @@ test("an admin opens a single date, and customers can book it", async ({ page },
   const shown = date.split("-").reverse().join("/");
 
   await loginAsAdmin(page, await createAccount("admin"));
-  await page.getByRole("link", { name: "Días y horarios" }).click();
+  await openAdminSection(page, "Días y horarios");
   const form = page.getByRole("form", { name: "Abrir una fecha" });
   const save = form.getByRole("button", { name: "Abrir esta fecha" });
   await form.getByLabel("Fecha").fill(date);

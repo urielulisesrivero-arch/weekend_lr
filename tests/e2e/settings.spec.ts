@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createAccount, loginAsAdmin, loginAsCustomer } from "./accounts";
+import { openAdminSection } from "./admin-section";
 
 test("an admin changes the payment and contact details, and customers see them", async ({
   page,
@@ -9,7 +10,7 @@ test("an admin changes the payment and contact details, and customers see them",
   test.skip(testInfo.project.name === "phone", "Runs once, on desktop");
 
   await loginAsAdmin(page, await createAccount("admin"));
-  await page.getByRole("link", { name: "Pagos y contacto" }).click();
+  await openAdminSection(page, "Pagos y contacto");
   const form = page.getByRole("form", { name: "Datos de pago y contacto" });
   await form.getByLabel("Alias").fill("alias.de.prueba");
   await form.getByLabel("CVU").fill("0000003100012345678906");

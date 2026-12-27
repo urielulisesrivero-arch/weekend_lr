@@ -16,6 +16,8 @@ type Props = {
   empty: string;
 };
 
+const COLUMNS = ["Nombre", "Teléfono", "Correo", "Nacimiento", "Rol", "Estado", "Acciones"];
+
 export function UsersTable({ users, currentUserId, empty }: Props) {
   const [state, action, pending] = useActionState(setUserActive, {});
   if (users.length === 0) {
@@ -29,34 +31,38 @@ export function UsersTable({ users, currentUserId, empty }: Props) {
   return (
     <>
       <ResultMessage state={state} />
-      {/* Wide tables scroll on their own, so the page still fits on a phone. */}
+      {/* On a phone, each user is a card. The roles keep it a table for screen readers. */}
       <div role="region" aria-label="Usuarios" tabIndex={0} style={{ overflowX: "auto" }}>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Nombre</th>
-              <th scope="col">Teléfono</th>
-              <th scope="col">Correo</th>
-              <th scope="col">Nacimiento</th>
-              <th scope="col">Rol</th>
-              <th scope="col">Estado</th>
-              <th scope="col">Acciones</th>
+        <table className="cards" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              {COLUMNS.map((column) => (
+                <th key={column} scope="col" role="columnheader">
+                  {column}
+                </th>
+              ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {users.map((user) => (
-              <tr key={user.id}>
-                <td>{user.full_name}</td>
-                <td>
+              <tr key={user.id} role="row">
+                <td role="cell">{user.full_name}</td>
+                <td role="cell" data-label="Teléfono">
                   <PhoneLink customer={user} />
                 </td>
-                <td>{user.email}</td>
-                <td>
+                <td role="cell" data-label="Correo">
+                  {user.email}
+                </td>
+                <td role="cell">
                   <BirthDateForm userId={user.id} email={user.email} birthDate={user.birth_date} />
                 </td>
-                <td>{user.role === "admin" ? "Admin" : "Usuario"}</td>
-                <td>{user.active ? "Activo" : "De baja"}</td>
-                <td>
+                <td role="cell" data-label="Rol">
+                  {user.role === "admin" ? "Admin" : "Usuario"}
+                </td>
+                <td role="cell" data-label="Estado">
+                  {user.active ? "Activo" : "De baja"}
+                </td>
+                <td role="cell">
                   <Link
                     href={`/admin/users/${user.id}`}
                     aria-label={`Saldo y notas de ${user.email}`}

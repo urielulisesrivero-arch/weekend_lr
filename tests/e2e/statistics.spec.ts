@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { createAccount, loginAsAdmin, loginAsCustomer, serviceClient } from "./accounts";
+import { openAdminSection } from "./admin-section";
 
 test("an admin sees the sales and the redeemed points of a period", async ({ page }) => {
   const customer = await createAccount();
@@ -39,7 +40,7 @@ test("an admin sees the sales and the redeemed points of a period", async ({ pag
   if (redemption.error) throw redemption.error;
 
   await loginAsAdmin(page, await createAccount("admin"));
-  await page.getByRole("link", { name: "Estadísticas" }).click();
+  await openAdminSection(page, "Estadísticas");
   await expect(page.getByRole("link", { name: "Este mes" })).toHaveAttribute(
     "aria-current",
     "page",
