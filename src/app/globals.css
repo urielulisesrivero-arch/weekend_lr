@@ -684,11 +684,16 @@ html:has(.panel) {
   --width: 80rem;
   --side: max(var(--gutter), calc(50vw - 40rem));
 }
-.panel > nav {
-  flex-wrap: nowrap;
-  margin-inline: calc(-1 * var(--gutter));
-  padding: 0.25rem var(--gutter);
-  overflow-x: auto;
+/* A phone shows only the menu at the bottom, and wider screens only the other one. */
+@media (max-width: 40rem) {
+  .panel > nav:not(.tabs) {
+    display: none;
+  }
+}
+@media (width > 40rem) {
+  .panel > .tabs {
+    display: none;
+  }
 }
 @media (min-width: 60rem) {
   .panel {
@@ -702,8 +707,6 @@ html:has(.panel) {
     flex-direction: column;
     align-self: start;
     margin: 0;
-    padding: 0;
-    overflow: visible;
   }
 }
 
@@ -735,7 +738,7 @@ html:has(.whatsapp) {
   scroll-padding-bottom: 5.5rem;
 }
 
-/* On a phone, the menu of the customer is at the bottom, like in an app. */
+/* On a phone, the menu is at the bottom, like in an app. */
 @media (max-width: 40rem) {
   dl {
     grid-template-columns: 1fr;
@@ -764,6 +767,104 @@ html:has(.whatsapp) {
     font-size: 0.8125rem;
     line-height: 1.2;
     text-align: center;
+  }
+  .tabs button {
+    min-height: 3.25rem;
+    padding: 0.25rem;
+    border: 0;
+    font-size: 0.8125rem;
+  }
+  .tabs button[data-current] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  /* On a narrow phone, the number goes below the name. */
+  .tabs a:has(.count) {
+    flex-wrap: wrap;
+    align-content: center;
+  }
+  .tabs .count {
+    flex: none;
+    min-width: 1.25rem;
+    margin-inline-start: 0.25rem;
+    padding: 0 0.25rem;
+    font-size: 0.75rem;
+  }
+  /* The rest of the menu, above the links that are always in view. */
+  .tabs [popover] {
+    inset: auto 0 calc(3.75rem + 1px + env(safe-area-inset-bottom));
+    width: auto;
+    max-height: calc(100dvh - 5rem);
+    margin: 0;
+    padding: 0.5rem;
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 -0.5rem 1.5rem rgb(0 0 0 / 25%);
+  }
+  .tabs [popover]:popover-open {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.25rem;
+  }
+  .tabs [popover] a {
+    font-size: 1rem;
+  }
+  /* Each row of a table is a card, with the name of the column next to each fact. */
+  .cards,
+  .cards tbody {
+    display: block;
+    background: none;
+  }
+  /* Only for screen readers. */
+  .cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .cards tr {
+    display: block;
+    margin-bottom: 0.75rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper);
+  }
+  .cards td {
+    display: block;
+    padding: 0.125rem 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  .cards td:first-child {
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+  .cards td[data-label]::before {
+    color: var(--soft);
+    content: attr(data-label) ": ";
+    /* The screen reader already says the name of the column. */
+    content: attr(data-label) ": " / "";
+  }
+  .cards td form:has(input[type="date"]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0 0.5rem;
+    margin-block: 0.5rem;
+  }
+  .cards td:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding-top: 0.5rem;
+  }
+  .cards td:last-child form {
+    margin: 0;
   }
   main:has(.tabs) {
     padding-bottom: 7rem;

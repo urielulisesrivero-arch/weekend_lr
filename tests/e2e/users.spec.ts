@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { createAccount, loginAsAdmin, serviceClient } from "./accounts";
 
@@ -82,4 +83,41 @@ test("an admin is told when an account could not be deactivated", async ({ page 
   expect((await supabase.auth.admin.deleteUser(data!.id)).error).toBeNull();
   await page.getByRole("button", { name: "Sí, continuar" }).click();
   await expect(page.getByText(`No pudimos dar de baja a ${customer.fullName}.`)).toBeVisible();
+});
+
+test("an admin reads everything about a customer without moving sideways", async ({ page }) => {
+  const customer = await createAccount();
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto(`/admin/users?search=${customer.email}`);
+  const user = page.getByRole("row").filter({ hasText: customer.email });
+  await expect(user.getByRole("cell", { name: customer.email, exact: true })).toBeVisible();
+  // On a card, the names of the columns go next to each fact.
+  const label = (name: string) =>
+    user
+      .locator(`[data-label="${name}"]`)
+      .evaluate((cell) => getComputedStyle(cell, "::before").content);
+  for (const name of ["Teléfono", "Correo", "Rol", "Estado"]) {
+    expect(await label(name)).toContain(name);
+  }
+  // A long email continues on the next line.
+  const overflows = () =>
+    page
+      .getByRole("region", { name: "Usuarios" })
+      .evaluate((region) =>
+        [region, document.documentElement].some((e) => e.scrollWidth > e.clientWidth),
+      );
+  expect(await overflows()).toBe(false);
+  expect(await user.evaluate((row) => row.getBoundingClientRect().height)).toBeLessThan(420);
+  for (const button of ["Corregir fecha", "Dar de baja"]) {
+    const box = await user.getByRole("button", { name: button }).boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+  }
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  // On a computer, it is still a table.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.getByRole("columnheader", { name: "Correo" })).toBeInViewport();
+  expect(await label("Correo")).toBe("none");
 });

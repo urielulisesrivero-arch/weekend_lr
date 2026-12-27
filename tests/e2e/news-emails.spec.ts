@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { createAccount, loginAsAdmin, loginAsCustomer, serviceClient } from "./accounts";
+import { openAdminSection } from "./admin-section";
 import { inbox, limitEmails } from "./inbox";
 
 async function createReader(changes: Record<string, unknown> = {}) {
@@ -29,7 +30,7 @@ test("an admin previews a message and sends it to the customers who accepted", a
   const other = await createAccount();
   const id = randomUUID().slice(0, 8);
   await loginAsAdmin(page, await createAccount("admin"));
-  await page.getByRole("link", { name: "Novedades" }).click();
+  await openAdminSection(page, "Novedades");
 
   await preview(page, `Hola {nombre} ${id}`, "Hola {nombre}:\n\nEl sábado <hay> promo.");
   const shown = page.getByRole("form", { name: "Vista previa" });

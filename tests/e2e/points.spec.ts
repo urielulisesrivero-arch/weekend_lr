@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createAccount, givePoints, loginAsAdmin, loginAsCustomer } from "./accounts";
+import { openAdminSection } from "./admin-section";
 
 test("a customer redeems points and books with the discount", async ({ page }) => {
   const person = await createAccount();
@@ -44,7 +45,7 @@ test("an admin changes a reward", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === "phone", "Runs once, on desktop");
 
   await loginAsAdmin(page, await createAccount("admin"));
-  await page.getByRole("link", { name: "Beneficios" }).click();
+  await openAdminSection(page, "Beneficios");
   const form = page.getByRole("form", { name: "Beneficio 4" });
   await expect(form.getByLabel("Puntos")).toHaveValue("1000");
   await form.getByLabel("Puntos").fill("1200");

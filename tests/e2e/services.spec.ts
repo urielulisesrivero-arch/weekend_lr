@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { createAccount, loginAsAdmin, serviceClient } from "./accounts";
+import { openAdminSection } from "./admin-section";
 
 test("an admin adds, edits, and deactivates a service", async ({ page, isMobile }) => {
   const name = `Teñido ${randomUUID().slice(0, 8)}`;
   await loginAsAdmin(page, await createAccount("admin"));
-  await page.getByRole("link", { name: "Servicios" }).click();
+  await openAdminSection(page, "Servicios");
 
   const add = page.getByRole("form", { name: "Agregar servicio" });
   await add.getByLabel("Nombre").fill(name);
