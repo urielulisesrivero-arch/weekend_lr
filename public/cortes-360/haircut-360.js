@@ -102,7 +102,7 @@
       }
       var count = RINGS[ring];
       var saver = navigator.connection && navigator.connection.saveData;
-      var size = saver || this.clientWidth <= 480 ? "sm" : "lg";
+      var size = saver || this.clientWidth * devicePixelRatio <= 480 ? "sm" : "lg";
       var set = (this.sets[ring] = { frames: new Array(count), ready: false });
       var dir = (this.getAttribute("base") || "./img") + "/" + cut + "/" + size + "/" + ring + "/";
       var version = this.getAttribute("version");
@@ -128,6 +128,9 @@
           if (self.sets[ring] !== set) return;
           if (set.ready) return next(); /* a missing frame falls back to its neighbour */
           delete self.sets[ring];
+          /* Otherwise it would keep showing the previous cut. */
+          self.drawn = null;
+          self.ctx.clearRect(0, 0, self.canvas.width, self.canvas.height);
           self.emit("fail");
         };
         img.src = dir + (n < 10 ? "0" : "") + n + ".webp" + (version ? "?v=" + version : "");
