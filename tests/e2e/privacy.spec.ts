@@ -56,6 +56,22 @@ test("an admin deletes the data of a customer, and the booking stays", async ({
     await page.getByRole("button", { name: `Eliminar sus datos: ${customer.email}` }).click();
     await page.getByRole("button", { name: "Sí, continuar" }).click();
   };
+  const dialog = page.getByRole("dialog", { name: `Eliminar sus datos: ${customer.email}` });
+  await page.getByRole("button", { name: `Eliminar sus datos: ${customer.email}` }).click();
+  await expect(dialog).toContainText("Se borran su cuenta");
+  await expect(dialog).not.toContainText("saldo");
+  await dialog.getByRole("button", { name: "Volver" }).click();
+
+  // The amount is the one of the note that the admin has just added.
+  await page.getByLabel("Tiene plata a favor, o pagó lo que debía").check();
+  await page.getByLabel("Monto en pesos").fill("5.000");
+  await page.getByLabel("Nota", { exact: true }).fill("Pagó de más");
+  await page.getByRole("button", { name: "Guardar nota" }).click();
+  await expect(page.getByText("Tiene $5.000 a favor.")).toBeVisible();
+  await page.getByRole("button", { name: `Eliminar sus datos: ${customer.email}` }).click();
+  await expect(dialog).toContainText("Tiene $5.000 a favor, y ese saldo se pierde.");
+  await dialog.getByRole("button", { name: "Volver" }).click();
+
   await erase();
   await expect(page.getByText("Tiene un turno pendiente o confirmado.")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

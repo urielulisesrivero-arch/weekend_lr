@@ -2,10 +2,13 @@
 
 import { useActionState } from "react";
 import { ConfirmButton } from "@/shared/components/confirm-button";
+import { eraseWarning } from "../domain/erase";
 import { eraseCustomer } from "../server/actions";
 
+type Props = { customer: { id: string; email: string; balance: number } };
+
 /** Deletes the personal data of a customer who asked for it. */
-export function EraseForm({ customer }: { customer: { id: string; email: string } }) {
+export function EraseForm({ customer }: Props) {
   const [state, action, pending] = useActionState(eraseCustomer.bind(null, customer.id), {});
   return (
     <>
@@ -14,12 +17,10 @@ export function EraseForm({ customer }: { customer: { id: string; email: string 
         label="Eliminar sus datos"
         // Two customers can share a name, but not an email.
         name={`Eliminar sus datos: ${customer.email}`}
-        warning="Se borran su cuenta, sus puntos, su saldo con las notas y sus comprobantes. Sus turnos quedan en el historial y en las estadísticas, sin su nombre."
+        warning={eraseWarning(customer.balance)}
         action={action}
         disabled={pending}
-      >
-        {null}
-      </ConfirmButton>
+      />
     </>
   );
 }
