@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { createAccount, givePoints, loginAsAdmin, loginAsCustomer, redeemPoints } from "./accounts";
 
 test("a customer redeems points and books with the discount", async ({ page }) => {
@@ -78,6 +78,32 @@ test.describe("on a small screen", () => {
   test.use({
     viewport: { width: 360, height: 640 },
     permissions: ["clipboard-read", "clipboard-write"],
+  });
+
+  test("a double tap spends nothing", async ({ page }) => {
+    const person = await createAccount();
+    await givePoints(person, 500);
+    await loginAsCustomer(page, person);
+    await page.goto("/points");
+    const open = page.getByRole("button", { name: "Canjear 20% de descuento" });
+    const dialog = page.getByRole("dialog", { name: "Canjear 20% de descuento" });
+    const back = dialog.getByRole("button", { name: "Volver" });
+    const center = async (button: Locator) => {
+      const { x, y, width, height } = (await button.boundingBox())!;
+      return [x + width / 2, y + height / 2] as const;
+    };
+
+    await open.click();
+    await expect(back).toBeFocused();
+    const places = [await center(back), await center(dialog.getByText("Sí, continuar"))];
+    await back.click();
+    for (const place of places) {
+      // The first tap on the page, and the second one on the dialog that has just opened.
+      await open.click();
+      await page.mouse.click(...place);
+      await page.reload();
+      await expect(page.getByText("Tienes 500 puntos.")).toBeVisible();
+    }
   });
 
   test("the code is seen without scrolling, and can be copied", async ({ page }) => {
