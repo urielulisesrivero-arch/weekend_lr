@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { createAccount, loginAsAdmin, loginAsCustomer, serviceClient } from "./accounts";
+import { openAdminSection } from "./admin-section";
 
 const receipt = {
   name: "comprobante.pdf",
@@ -70,7 +71,7 @@ test("a customer is warned when the price changes before booking", async ({ page
   const context = await browser.newContext();
   const admin = await context.newPage();
   await loginAsAdmin(admin, await createAccount("admin"));
-  await admin.getByRole("link", { name: "Servicios" }).click();
+  await openAdminSection(admin, "Servicios");
   const add = admin.getByRole("form", { name: "Agregar servicio" });
   await add.getByLabel("Nombre").fill(name);
   await add.getByLabel("Precio").fill("15.000");

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { createAccount, loginAsAdmin, loginAsCustomer } from "./accounts";
+import { openAdminSection } from "./admin-section";
 
 const notice = (page: Page) => page.locator("[aria-live]").getByText("Cargando…");
 
@@ -42,7 +43,7 @@ test("a slow page says that it is loading", async ({ page }) => {
 test("the panel also says it", async ({ page }) => {
   await loginAsAdmin(page, await createAccount("admin"));
   const open = await hold(page, "/admin/services");
-  await page.getByRole("link", { name: "Servicios" }).click();
+  await openAdminSection(page, "Servicios");
   await expect(notice(page)).toBeInViewport({ ratio: 1 });
   open();
   await expect(page.getByRole("heading", { name: "Servicios y precios" })).toBeVisible();

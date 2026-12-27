@@ -91,3 +91,108 @@ test("the menu counts what waits for an answer", async ({ page }) => {
     .click();
   await expect.poll(() => readCount(page, "Turnos")).toBeLessThan(before + 20);
 });
+
+const SECTIONS = [
+  ["Servicios", "/admin/services"],
+  ["Beneficios", "/admin/points"],
+  ["Días y horarios", "/admin/schedule"],
+  ["Usuarios", "/admin/users"],
+  ["Novedades", "/admin/news"],
+  ["Estadísticas", "/admin/statistics"],
+  ["Pagos y contacto", "/admin/settings"],
+  ["Mi perfil", "/profile"],
+] as const;
+
+test("on a phone, every section is at most two taps away", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await loginAsAdmin(page, await createAccount("admin"));
+  const menu = page.getByRole("navigation", { name: "Panel de admin" });
+  const more = menu.getByRole("button", { name: "Más" });
+  for (const [name, path] of SECTIONS) {
+    await page.goto("/admin/schedule");
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    for (const daily of [/^Turnos/, /^Misiones/, "Códigos"]) {
+      await expect(menu.getByRole("link", { name: daily })).toBeInViewport({
+        ratio: 1,
+      });
+    }
+    await expect(menu.getByRole("link", { name })).toBeHidden();
+    await more.click();
+    await expect(menu.getByRole("link", { name })).toBeInViewport({ ratio: 1 });
+    await menu.getByRole("link", { name }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    // It does not cover the page that the admin chose.
+    await expect(page.getByRole("link", { name: "Estadísticas" })).toBeHidden();
+  }
+});
+
+test("on a phone, the menu shows the open section and works with the keyboard", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await loginAsAdmin(page, await createAccount("admin"));
+  const menu = page.getByRole("navigation", { name: "Panel de admin" });
+  const current = menu.locator('[aria-current="page"]:visible');
+  await expect(current).toHaveText(/^Turnos/);
+
+  await page.goto("/admin/users");
+  const more = menu.getByRole("button", { name: "Más" });
+  await expect(more).toHaveAccessibleName("Más, sección abierta: Usuarios");
+  await more.focus();
+  await page.keyboard.press("Enter");
+  await expect(current).toHaveText("Usuarios");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press("Tab");
+  await expect(menu.getByRole("link", { name: "Servicios" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu.getByRole("link", { name: "Servicios" })).toBeHidden();
+  await expect(more).toBeFocused();
+  // Going back changes the page without a click on the menu.
+  await more.click();
+  await menu.getByRole("link", { name: "Servicios" }).click();
+  await expect(page).toHaveURL(/services$/);
+  await more.click();
+  await page.goBack();
+  await expect(page).toHaveURL(/users$/);
+  await expect(menu.getByRole("link", { name: "Servicios" })).toBeHidden();
+  // Choosing the section that is already open closes the menu too.
+  await more.click();
+  await menu.getByRole("link", { name: "Usuarios" }).click();
+  await expect(current).toBeHidden();
+});
+
+for (const width of [768, 1280]) {
+  test(`every section is in view at ${width} pixels`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await loginAsAdmin(page, await createAccount("admin"));
+    const menu = page.getByRole("navigation", { name: "Panel de admin" });
+    await expect(menu.getByRole("button")).toHaveCount(0);
+    await expect(menu.getByRole("link")).toHaveCount(11);
+    for (const link of await menu.getByRole("link").all()) {
+      await expect(link).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
+
+test("on a phone that cannot open the rest of the menu, all of it is in view", async ({ page }) => {
+  // Safari 16 and Chrome 113 do not have popovers, in the scripts nor in the styles.
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, "hidePopover");
+  });
+  await page.route(/\.css/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replaceAll(":popover-open", ":not-supported");
+    await route.fulfill({ response, body });
+  });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/bookings");
+  const menu = page.getByRole("navigation", { name: "Panel de admin" });
+  await expect(menu.getByRole("link")).toHaveCount(11);
+  await expect(menu.getByRole("button", { name: "Más" })).toBeHidden();
+  for (const link of await menu.getByRole("link").all()) {
+    await expect(link).toBeInViewport({ ratio: 1 });
+  }
+  await menu.getByRole("link", { name: "Usuarios" }).click();
+  await expect(page.getByRole("heading", { name: "Usuarios registrados" })).toBeVisible();
+});
