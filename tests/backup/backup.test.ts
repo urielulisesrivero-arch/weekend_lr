@@ -4,7 +4,13 @@ import { promisify } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 import { generateIdentity, identityToRecipient } from "age-encryption";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { databaseKey, fileKey, manifestKey, type Manifest } from "../../scripts/backup/layout.ts";
+import {
+  databaseKey,
+  fileKey,
+  finishedBackups,
+  manifestKey,
+  type Manifest,
+} from "../../scripts/backup/layout.ts";
 import { connect, connectStorage, env, openBackups } from "../../scripts/backup/services.ts";
 
 // This deletes everything in the local Supabase. The backups go to a bucket there, which works like S3.
@@ -12,7 +18,6 @@ import { connect, connectStorage, env, openBackups } from "../../scripts/backup/
 const BUCKET = "test-backups";
 const RECEIPT = "%PDF-1.4 backup";
 const PERSON = { email: `ana-${randomUUID()}@example.com`, password: "test-password" };
-const today = new Date().toISOString().slice(0, 10);
 let database: Awaited<ReturnType<typeof connect>>;
 let storage: ReturnType<typeof connectStorage>;
 let customer: string;
@@ -112,17 +117,20 @@ it("a backup is encrypted, and brings everything back to an empty project", asyn
   const { stdout, stderr } = await run("backup");
   // GitHub shows it to everyone.
   expect(stdout + stderr).not.toContain(customer);
-  expect((await backups.list("days/")).sort()).toEqual([databaseKey(today), manifestKey(today)]);
+  const keys = await backups.list("backups/");
+  const [name] = finishedBackups(keys);
+  expect(keys.sort()).toEqual([databaseKey(name!), manifestKey(name!)]);
   const files = await backups.list("files/");
   expect(files).toContain(fileKey({ bucket: "receipts", name: receipt }));
   expect(files).not.toContain(fileKey(old));
-  for (const key of [databaseKey(today), fileKey({ bucket: "receipts", name: receipt })]) {
+  for (const key of [databaseKey(name!), fileKey({ bucket: "receipts", name: receipt })]) {
     const content = Buffer.from(await backups.read(key));
     expect(content.toString("latin1")).toMatch(/^age-encryption\.org/);
     expect(content.includes(customer) || content.includes(RECEIPT)).toBe(false);
   }
   // The files are only copied once.
   expect((await run("backup")).stdout).toContain(" 0 of them new");
+  expect(finishedBackups(await backups.list("backups/"))).toHaveLength(2);
 
   await expect(run("restore")).rejects.toThrow("already has accounts");
 
@@ -135,7 +143,13 @@ it("a backup is encrypted, and brings everything back to an empty project", asyn
   expect(await readEverything()).not.toEqual(before);
 
   await expect(run("restore", "2020-01-01")).rejects.toThrow("There is no backup of that day");
-  await run("restore");
+  // It can run again after it stops in the middle.
+  const key = fileKey({ bucket: "receipts", name: receipt });
+  const content = await backups.read(key);
+  await backups.remove(key);
+  await expect(run("restore")).rejects.toThrow();
+  await backups.write(key, content);
+  await run("restore", name!.slice(0, 10));
   expect(await readEverything()).toEqual(before);
   const { data } = await storage.from("receipts").download(receipt);
   expect(await data!.text()).toBe(RECEIPT);

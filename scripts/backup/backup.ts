@@ -3,11 +3,12 @@ import { promisify } from "node:util";
 import { Encrypter } from "age-encryption";
 import type { Client } from "pg";
 import {
+  backupName,
   databaseKey,
   fileKey,
-  finishedDays,
+  finishedBackups,
   manifestKey,
-  oldDayKeys,
+  oldBackupKeys,
   unneededFileKeys,
   type Manifest,
   type StoredFile,
@@ -74,6 +75,18 @@ async function describe(database: Client): Promise<Manifest> {
   return { migrations: migrations.map(({ version }) => version), rows, files };
 }
 
+/** Everything is read as it was at the same moment, even if someone books meanwhile. */
+async function readDatabase() {
+  const database = await connect(databaseUrl);
+  try {
+    await database.query("begin isolation level repeatable read read only");
+    const { rows } = await database.query<{ id: string }>("select pg_export_snapshot() as id");
+    return { manifest: await describe(database), dump: await dumpDatabase(rows[0]!.id) };
+  } finally {
+    await database.end();
+  }
+}
+
 /** Copies the ones that are not there yet, and returns how many. */
 async function copyFiles(files: StoredFile[]) {
   const storage = connectStorage();
@@ -88,16 +101,16 @@ async function copyFiles(files: StoredFile[]) {
   return missing.length;
 }
 
-async function readManifest(day: string) {
-  return JSON.parse(new TextDecoder().decode(await backups.read(manifestKey(day)))) as Manifest;
+async function readManifest(name: string) {
+  return JSON.parse(new TextDecoder().decode(await backups.read(manifestKey(name)))) as Manifest;
 }
 
 /** Only runs after a backup that worked, so there is always one. Returns how many things it deleted. */
-async function deleteOld(today: string) {
-  const days = await backups.list("days/");
-  const old = oldDayKeys(days, today);
+async function deleteOld() {
+  const keys = await backups.list("backups/");
+  const old = oldBackupKeys(keys, now);
   for (const key of old) await backups.remove(key);
-  const kept = finishedDays(days.filter((key) => !old.includes(key)));
+  const kept = finishedBackups(keys.filter((key) => !old.includes(key)));
   const files = unneededFileKeys(
     await backups.list("files/"),
     await Promise.all(kept.map(readManifest)),
@@ -106,20 +119,12 @@ async function deleteOld(today: string) {
   return old.length + files.length;
 }
 
-const today = new Date().toISOString().slice(0, 10);
-const database = await connect(databaseUrl);
-try {
-  // Everything is read as it was at the same moment, even if someone books meanwhile.
-  await database.query("begin isolation level repeatable read read only");
-  const { rows } = await database.query<{ id: string }>("select pg_export_snapshot() as id");
-  const manifest = await describe(database);
-  const dump = await dumpDatabase(rows[0]!.id);
-  await backups.write(databaseKey(today), await encrypter.encrypt(dump));
-  const copied = await copyFiles(manifest.files);
-  await backups.write(manifestKey(today), JSON.stringify(manifest));
-  const deleted = await deleteOld(today);
-  console.log(`Backup of ${today}: ${manifest.files.length} files, ${copied} of them new.`);
-  console.log(`Deleted ${deleted} things that are not needed anymore.`);
-} finally {
-  await database.end();
-}
+const now = new Date();
+const name = backupName(now);
+const { manifest, dump } = await readDatabase();
+await backups.write(databaseKey(name), await encrypter.encrypt(dump));
+const copied = await copyFiles(manifest.files);
+await backups.write(manifestKey(name), JSON.stringify(manifest));
+const deleted = await deleteOld();
+console.log(`Backup ${name}: ${manifest.files.length} files, ${copied} of them new.`);
+console.log(`Deleted ${deleted} things that are not needed anymore.`);
