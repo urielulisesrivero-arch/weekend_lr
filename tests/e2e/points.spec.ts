@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { createAccount, givePoints, loginAsAdmin, loginAsCustomer } from "./accounts";
+import { expect, test, type Locator } from "@playwright/test";
+import { createAccount, givePoints, loginAsAdmin, loginAsCustomer, redeemPoints } from "./accounts";
 import { openAdminSection } from "./admin-section";
 
 test("a customer redeems points and books with the discount", async ({ page }) => {
@@ -10,7 +10,16 @@ test("a customer redeems points and books with the discount", async ({ page }) =
   await expect(page.getByText("Tienes 500 puntos.")).toBeVisible();
   await expect(page.getByText("Te faltan 100 puntos")).toBeVisible();
 
+  // One tap spends nothing.
   await page.getByRole("button", { name: "Canjear 20% de descuento" }).click();
+  const dialog = page.getByRole("dialog", { name: "Canjear 20% de descuento" });
+  await expect(dialog).toContainText("Usas 400 puntos y te quedan 100.");
+  await dialog.getByRole("button", { name: "Volver" }).click();
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  await expect(page.getByText("Tienes 500 puntos.")).toBeVisible();
+
+  await redeemPoints(page, 20);
   await expect(page.getByText("Tienes 100 puntos.")).toBeVisible();
   const message = await page.getByRole("status").filter({ hasText: "Tu código es" }).innerText();
   const code = /[A-Z0-9]{5}(?=\.)/.exec(message)![0];
@@ -72,6 +81,32 @@ test.describe("on a small screen", () => {
     permissions: ["clipboard-read", "clipboard-write"],
   });
 
+  test("a double tap spends nothing", async ({ page }) => {
+    const person = await createAccount();
+    await givePoints(person, 500);
+    await loginAsCustomer(page, person);
+    await page.goto("/points");
+    const open = page.getByRole("button", { name: "Canjear 20% de descuento" });
+    const dialog = page.getByRole("dialog", { name: "Canjear 20% de descuento" });
+    const back = dialog.getByRole("button", { name: "Volver" });
+    const center = async (button: Locator) => {
+      const { x, y, width, height } = (await button.boundingBox())!;
+      return [x + width / 2, y + height / 2] as const;
+    };
+
+    await open.click();
+    await expect(back).toBeFocused();
+    const places = [await center(back), await center(dialog.getByText("Sí, continuar"))];
+    await back.click();
+    for (const place of places) {
+      // The first tap on the page, and the second one on the dialog that has just opened.
+      await open.click();
+      await page.mouse.click(...place);
+      await page.reload();
+      await expect(page.getByText("Tienes 500 puntos.")).toBeVisible();
+    }
+  });
+
   test("the code is seen without scrolling, and can be copied", async ({ page }) => {
     const person = await createAccount();
     await givePoints(person, 1400);
@@ -79,7 +114,7 @@ test.describe("on a small screen", () => {
     await page.goto("/points");
     // The first and the last of the list.
     for (const percent of [20, 80]) {
-      await page.getByRole("button", { name: `Canjear ${percent}% de descuento` }).click();
+      await redeemPoints(page, percent);
       const message = page.getByRole("status").filter({ hasText: "Tu código es" });
       const points = percent === 20 ? 400 : 1000;
       await expect(message).toContainText(`Canjeaste ${points} puntos.`);

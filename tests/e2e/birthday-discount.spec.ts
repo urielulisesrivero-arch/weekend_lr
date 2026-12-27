@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createAccount, givePoints, loginAsAdmin, loginAsCustomer } from "./accounts";
+import { createAccount, givePoints, loginAsAdmin, loginAsCustomer, redeemPoints } from "./accounts";
 
 test("an admin corrects a birth date, and the customer books with the birthday discount", async ({
   page,
@@ -30,7 +30,7 @@ test("an admin corrects a birth date, and the customer books with the birthday d
   await expect(form.getByRole("status")).toBeVisible();
 
   await page.goto("/points");
-  await page.getByRole("button", { name: "Canjear 20% de descuento" }).click();
+  await redeemPoints(page, 20);
   await expect(page.getByText("Tu código es")).toBeVisible();
   await page.goto("/bookings/new");
   await page.getByRole("radio", { name: "Corte: $15.000", exact: true }).check();

@@ -130,7 +130,8 @@ test("the buttons of points and missions wait for the connection", async ({ page
   await givePoints(person, 400);
   await loginAsCustomer(page, person);
   await page.goto("/points");
-  await clickAfterOffline(page, "Canjear 20% de descuento");
+  await page.getByRole("button", { name: "Canjear 20% de descuento" }).click();
+  await clickAfterOffline(page, "Sí, continuar");
   await expect(page.getByText("Tienes 0 puntos.")).toBeVisible();
 
   const admin = await (await browser.newContext()).newPage();

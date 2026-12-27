@@ -1,6 +1,9 @@
 "use client";
 
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
+
+/** Milliseconds. Enough for the second tap of a double tap, which can fall on the dialog. */
+const DOUBLE_TAP = 500;
 
 type Props = {
   label: string;
@@ -11,8 +14,8 @@ type Props = {
   canUndo?: boolean;
   action: (formData: FormData) => void;
   disabled: boolean;
-  /** The fields to send. */
-  children: ReactNode;
+  /** The fields to send, if any. */
+  children?: ReactNode;
 };
 
 /** Asks before a change that matters. */
@@ -27,14 +30,15 @@ export function ConfirmButton({
 }: Props) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const [ready, setReady] = useState(false);
+  function open() {
+    setReady(false);
+    dialog.current?.showModal();
+    setTimeout(() => setReady(true), DOUBLE_TAP);
+  }
   return (
     <>
-      <button
-        type="button"
-        disabled={disabled}
-        aria-label={name}
-        onClick={() => dialog.current?.showModal()}
-      >
+      <button type="button" disabled={disabled} aria-label={name} onClick={open}>
         {label}
       </button>{" "}
       <dialog ref={dialog} aria-labelledby={titleId}>
@@ -45,10 +49,11 @@ export function ConfirmButton({
         </p>
         <form action={action} onSubmit={() => dialog.current?.close()}>
           {children}
-          <button disabled={disabled}>Sí, continuar</button>{" "}
+          {/* The first button gets the focus, so it is the one that changes nothing. */}
           <button type="button" onClick={() => dialog.current?.close()}>
             Volver
-          </button>
+          </button>{" "}
+          <button disabled={disabled || !ready}>Sí, continuar</button>
         </form>
       </dialog>
     </>

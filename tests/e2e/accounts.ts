@@ -108,6 +108,12 @@ export async function givePoints(person: Person, points: number) {
   if (error) throw error;
 }
 
+/** Redeems points from "Mis puntos". */
+export async function redeemPoints(page: Page, percent: number) {
+  await page.getByRole("button", { name: `Canjear ${percent}% de descuento` }).click();
+  await page.getByRole("button", { name: "Sí, continuar" }).click();
+}
+
 export async function submitLogin(page: Page, person: Person) {
   await page.goto("/login");
   await page.getByLabel("Correo electrónico").fill(person.email);
