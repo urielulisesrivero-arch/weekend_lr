@@ -116,5 +116,5 @@ export async function loginAsCustomer(page: Page, person: Person) {
 
 export async function loginAsAdmin(page: Page, person: Person) {
   await submitLogin(page, person);
-  await expect(page.getByRole("heading", { name: "Usuarios registrados" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Turnos", exact: true })).toBeVisible();
 }

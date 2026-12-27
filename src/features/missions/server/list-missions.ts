@@ -62,3 +62,13 @@ export async function listMissionRequests() {
   if (error) throw new Error("Could not load the mission requests", { cause: error });
   return data;
 }
+
+/** How many of them there are. Zero if it fails, because the menu works without it. */
+export async function countMissionRequests() {
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("mission_requests")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "pending");
+  return count ?? 0;
+}

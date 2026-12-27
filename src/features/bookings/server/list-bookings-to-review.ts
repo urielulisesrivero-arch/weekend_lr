@@ -12,6 +12,16 @@ export type BookingToReview = CustomerBooking & {
 
 const PAGE_SIZE = 50;
 
+/** How many bookings wait for an answer. Zero if it fails, because the menu works without it. */
+export async function countPendingBookings() {
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("bookings")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "pending");
+  return count ?? 0;
+}
+
 /**
  * One page of bookings. Row-level security returns every booking only to admins.
  * Confirmed bookings move to the history the day after.

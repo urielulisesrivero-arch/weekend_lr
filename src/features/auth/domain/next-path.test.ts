@@ -41,6 +41,6 @@ describe("the page to open after signing in", () => {
 
   it("is the account when no other was asked for", () => {
     expect(homePath("customer")).toBe("/profile");
-    expect(homePath("admin")).toBe("/admin/users");
+    expect(homePath("admin")).toBe("/admin/bookings");
   });
 });

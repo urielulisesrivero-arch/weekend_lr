@@ -82,7 +82,7 @@ test("people with a session are not asked to sign in", async ({ page, browser })
     await page.goto(path);
     await expect(page).toHaveURL(/\/profile$/);
     await adminPage.goto(path);
-    await expect(adminPage).toHaveURL(/\/admin\/users$/);
+    await expect(adminPage).toHaveURL(/\/admin\/bookings$/);
   }
   await context.close();
 });

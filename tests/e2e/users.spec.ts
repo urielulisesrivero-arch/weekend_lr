@@ -15,6 +15,7 @@ test("an admin finds a customer and keeps the search after a change", async ({ p
   if (error) throw error;
   await loginAsAdmin(page, await createAccount("admin"));
 
+  await page.goto("/admin/users");
   const input = page.getByLabel("Buscar por nombre, teléfono o correo");
   const local = `11 ${phone.slice(6, 10)}-${phone.slice(10)}`;
   for (const text of [`${code} INIGO`, customer.email.toUpperCase(), local]) {
