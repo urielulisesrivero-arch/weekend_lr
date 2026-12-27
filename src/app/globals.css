@@ -569,6 +569,12 @@ summary {
   font-weight: 600;
   cursor: pointer;
 }
+.week details {
+  border-bottom: 1px solid var(--line);
+}
+.week form:has([name="open"]:not(:checked)) .fields {
+  display: none;
+}
 
 /* Home */
 .hero {

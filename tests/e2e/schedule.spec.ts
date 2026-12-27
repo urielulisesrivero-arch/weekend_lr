@@ -1,6 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { createAccount, loginAsAdmin } from "./accounts";
 import { openAdminSection } from "./admin-section";
+
+/** The line of a day, which opens its fields. */
+const line = (page: Page, day: string) =>
+  page.locator("summary").filter({ hasText: new RegExp(`^${day}:`) });
 
 test("an admin changes a day and closes a date, and the home page shows it", async ({
   page,
@@ -14,6 +18,11 @@ test("an admin changes a day and closes a date, and the home page shows it", asy
   await openAdminSection(page, "Días y horarios");
   const form = page.getByRole("form", { name: day });
   const save = form.getByRole("button", { name: "Guardar" });
+  await expect(line(page, day)).toHaveText(`${day}: Cerrado`);
+  await expect(form).toBeHidden();
+  await line(page, day).click();
+  // A closed day has no hours to write.
+  await expect(form.getByLabel("Abre", { exact: true })).toBeHidden();
   await form.getByLabel("Abierto").check();
   await form.getByLabel("Abre", { exact: true }).fill("10:30");
   await form.getByLabel("Cierra", { exact: true }).fill("09:00");
@@ -26,6 +35,7 @@ test("an admin changes a day and closes a date, and the home page shows it", asy
   await expect(form.getByRole("status")).toBeVisible();
   await expect(form.getByLabel("Abierto")).toBeChecked();
   await expect(form.getByLabel("Cierra", { exact: true })).toHaveValue("13:30");
+  await expect(line(page, day)).toHaveText(`${day}: 10:30 a 13:30`);
 
   const close = page.getByRole("form", { name: "Cerrar una fecha" });
   await close.getByLabel("Fecha").fill(date);
@@ -41,10 +51,17 @@ test("an admin changes a day and closes a date, and the home page shows it", asy
   await page.goto("/admin/schedule");
   await reopen.click();
   await expect(reopen).toBeHidden();
+  await line(page, day).click();
+  // Closing a day ignores its hours, so one that is wrong and hidden does not stop it.
+  await form.getByLabel("Cierra", { exact: true }).fill("09:00");
   await form.getByLabel("Abierto").uncheck();
   await save.click();
   await expect(form.getByRole("status")).toBeVisible();
   await expect(form.getByLabel("Abierto")).not.toBeChecked();
+  await expect(form.getByLabel("Abre", { exact: true })).toBeHidden();
+  await expect(line(page, day)).toHaveText(`${day}: Cerrado`);
+  await form.getByLabel("Abierto").check();
+  await expect(form.getByLabel("Cierra", { exact: true })).toHaveValue("13:30");
   await page.goto("/");
   await expect(page.getByText(`${day}: Cerrado`)).toBeVisible();
 });
@@ -92,4 +109,36 @@ test("an admin opens a single date, and customers can book it", async ({ page },
   await expect(remove).toBeHidden();
   await page.goto("/");
   await expect(page.getByText(`${shown}: 10:05 a 12:55`)).toHaveCount(0);
+});
+
+test("closing a date comes first, and saving a day keeps what is written in another", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "desktop", "The page is long only on a phone");
+
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/schedule");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    "Fechas cerradas",
+    "Fechas con horario especial",
+    "Horario de la semana",
+  ]);
+
+  // Saving the hours that a day already has changes nothing for the other tests.
+  await line(page, "Miércoles").click();
+  await line(page, "Viernes").click();
+  const friday = page.getByRole("form", { name: "Viernes" });
+  await friday.getByLabel("Abre", { exact: true }).fill("11:11");
+  await friday.getByLabel("Cierra", { exact: true }).fill("12:12");
+  const wednesday = page.getByRole("form", { name: "Miércoles" });
+  await wednesday.getByRole("button", { name: "Guardar" }).click();
+  await expect(wednesday.getByRole("status")).toBeVisible();
+  await expect(friday.getByLabel("Abre", { exact: true })).toHaveValue("11:11");
+  await expect(friday.getByLabel("Cierra", { exact: true })).toHaveValue("12:12");
+
+  // Closing a day hides its hours, and opening it again shows them.
+  await friday.getByLabel("Abierto").uncheck();
+  await expect(friday.getByLabel("Abre", { exact: true })).toBeHidden();
+  await friday.getByLabel("Abierto").check();
+  await expect(friday.getByLabel("Abre", { exact: true })).toHaveValue("11:11");
 });
