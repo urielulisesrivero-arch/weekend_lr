@@ -15,14 +15,22 @@ const chosen = (page: Page, name: string) =>
 
 /** How many images to turn a haircut the page asked for. */
 const downloads = (page: Page, cut: string) =>
-  page.evaluate(
-    // The still picture of the list is not one of them.
-    (path) =>
-      performance
-        .getEntriesByType("resource")
-        .filter(({ name }) => name.includes(path) && !name.includes("/sm/side/12.")).length,
-    `/${cut}/`,
-  );
+  page.evaluate((path) => {
+    const urls = performance
+      .getEntriesByType("resource")
+      .map(({ name }) => name)
+      // The still picture of the list is not one of them.
+      .filter((name) => name.includes(path) && !name.includes("/sm/side/12."));
+    // The route of beforeEach turns the cache off, so a haircut can be downloaded again.
+    return new Set(urls).size;
+  }, `/${cut}/`);
+
+/** Where the viewer is in the page, which does not change when the page scrolls. */
+const place = (viewer: Locator) =>
+  viewer.evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return { x: x + scrollX, y: Math.round(y + scrollY), width, height };
+  });
 
 /** The picture that the viewer shows now. */
 const picture = (viewer: Locator) =>
@@ -79,13 +87,13 @@ test("the chosen haircut is big, and the page does not move when it changes", as
     .getByRole("heading", { name: "Elige tu corte" })
     .evaluate((title) => title.scrollIntoView({ block: "start" }));
   await expect(viewer).toBeInViewport({ ratio: 1 });
-  const before = (await viewer.boundingBox())!;
+  const before = await place(viewer);
   expect(before.width).toBeGreaterThanOrEqual(isMobile ? 360 - 2 * 16 : 550);
   await page.getByText("Taper", { exact: true }).click();
   await expect(chosen(page, "Taper")).toBeVisible();
-  expect(await viewer.boundingBox()).toEqual(before);
+  expect(await place(viewer)).toEqual(before);
   await loaded(chosen(page, "Taper"), "taper");
-  expect(await viewer.boundingBox()).toEqual(before);
+  expect(await place(viewer)).toEqual(before);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
