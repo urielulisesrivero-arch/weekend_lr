@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
+import { Link } from "./link";
 
 type MenuLink = { href: string; label: string; count?: ReactNode };
 

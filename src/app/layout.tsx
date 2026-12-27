@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
 import { cookies } from "next/headers";
-import Link from "next/link";
 import type { ReactNode } from "react";
+import { Link } from "@/shared/components/link";
+import { LoadingPlace } from "@/shared/components/loading-notice";
 import { LogoMark, SHOP_NAME } from "@/shared/components/logo";
 import { OfflineNotice } from "@/shared/components/offline-notice";
 import { ThemeButton } from "@/shared/components/theme-button";
@@ -57,6 +58,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </Link>
           <ThemeButton />
         </header>
+        <LoadingPlace />
         <OfflineNotice />
         <main>{children}</main>
       </body>

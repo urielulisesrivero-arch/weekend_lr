@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireAdmin } from "@/features/auth/server/session";
 import { UserSearch } from "@/features/users/components/user-search";
 import { UsersTable } from "@/features/users/components/users-table";
 import { parseSearch, searchWords } from "@/features/users/domain/search";
 import { listUsers } from "@/features/users/server/list-users";
+import { Link } from "@/shared/components/link";
 import { parsePage } from "@/shared/lib/page";
 
 export const metadata: Metadata = { title: "Usuarios registrados" };

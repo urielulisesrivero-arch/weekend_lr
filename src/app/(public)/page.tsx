@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { getProfile } from "@/features/auth/server/session";
 import { OpeningHours } from "@/features/schedule/components/opening-hours";
 import {
@@ -14,6 +13,7 @@ import { listServices } from "@/features/services/server/list-services";
 import { ShopLocation } from "@/features/settings/components/shop-location";
 import { WhatsappLink } from "@/features/settings/components/whatsapp-link";
 import { getWhatsapp } from "@/features/settings/server/settings";
+import { Link } from "@/shared/components/link";
 import { Logo } from "@/shared/components/logo";
 import shop from "./shop.jpg";
 

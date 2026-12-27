@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { RecoveryForm } from "@/features/auth/components/recovery-form";
 import { readNextPath, withNext } from "@/features/auth/domain/next-path";
 import { skipIfSignedIn } from "@/features/auth/server/session";
+import { Link } from "@/shared/components/link";
 
 export const metadata: Metadata = { title: "Recuperar la contraseña" };
 

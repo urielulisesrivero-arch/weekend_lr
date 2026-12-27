@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Field } from "@/shared/components/field";
+import { Link } from "@/shared/components/link";
 import { SEARCH_MAX_LENGTH } from "../domain/search";
 
 export function UserSearch({ search }: { search: string }) {

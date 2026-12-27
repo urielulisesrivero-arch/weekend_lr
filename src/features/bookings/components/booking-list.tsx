@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState } from "react";
 import { formatPesos } from "@/features/services/domain/price";
 import { formatDay } from "@/features/schedule/domain/opening-day";
 import { PLACE_URL, SHOP_ADDRESS } from "@/features/settings/domain/place";
 import { ConfirmButton } from "@/shared/components/confirm-button";
+import { Link } from "@/shared/components/link";
 import { ResultMessage } from "@/shared/components/result-message";
 import { BOOKING_STATUS_LABELS, isActive, isPaymentInFavor } from "../domain/booking";
 import { canCancel, cancelWarning } from "../domain/cancel";

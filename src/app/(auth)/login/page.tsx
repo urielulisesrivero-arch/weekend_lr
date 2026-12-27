@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { LoginForm } from "@/features/auth/components/login-form";
 import { readNextPath, withNext } from "@/features/auth/domain/next-path";
 import { skipIfSignedIn } from "@/features/auth/server/session";
+import { Link } from "@/shared/components/link";
 
 export const metadata: Metadata = { title: "Iniciar sesión" };
 

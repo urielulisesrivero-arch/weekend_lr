@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState } from "react";
 import { describeBalance } from "@/features/payments/domain/balance";
 import { formatDate } from "@/features/schedule/domain/closed-date";
 import { formatDay } from "@/features/schedule/domain/opening-day";
 import { formatPesos } from "@/features/services/domain/price";
 import { PhoneLink } from "@/features/users/components/phone-link";
+import { Link } from "@/shared/components/link";
 import { ResultMessage } from "@/shared/components/result-message";
 import { isActive, isPaymentInFavor } from "../domain/booking";
 import { bookingMessage, REVIEW_STATUS_LABELS, reviewOptions } from "../domain/review";
