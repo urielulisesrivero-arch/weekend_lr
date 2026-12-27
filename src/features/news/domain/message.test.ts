@@ -20,6 +20,15 @@ describe("the message of the admin", () => {
     expect(messageSchema.safeParse(values).success).toBe(false);
   });
 
+  it("needs to say what the photo shows, only when there is one", () => {
+    const text = { subject: "Hola", body: "Hola" };
+    expect(messageSchema.parse({ ...text, photoAlt: " Un corte " }).photoAlt).toBe("Un corte");
+    expect(messageSchema.safeParse({ ...text, photoAlt: undefined }).success).toBe(true);
+    for (const photoAlt of [" ", "a".repeat(201)]) {
+      expect(messageSchema.safeParse({ ...text, photoAlt }).success).toBe(false);
+    }
+  });
+
   it("counts each line break once, like the browser does", () => {
     const body = `${"a\r\n".repeat(2499)}ab`;
     expect(messageSchema.safeParse({ subject: "Hola", body }).success).toBe(true);
@@ -53,8 +62,18 @@ describe("the email", () => {
 
   it("has the link to unsubscribe in both versions", () => {
     const email = writeEmail(birthdayMessage("https://example.com"), "Ana Paz", LINK);
-    expect(email.text).toContain(LINK);
+    expect(email.footer).toContain(LINK);
     expect(email.html).toContain(`href="${LINK}"`);
+  });
+
+  it("shows the photo below the text, with its description", () => {
+    const photo = { url: "https://example.com/a.jpg?a=1&b=2", alt: `Un "corte" <nuevo>` };
+    const { html } = writeEmail({ subject: "Hola", body: "Hola", photo }, "Ana", LINK);
+    expect(html).toContain('src="https://example.com/a.jpg?a=1&#38;b=2"');
+    expect(html).toContain('alt="Un &#34;corte&#34; &#60;nuevo&#62;"');
+    expect(html.indexOf("<p>Hola</p>")).toBeLessThan(html.indexOf("<img"));
+    expect(html.indexOf("<img")).toBeLessThan(html.indexOf("<hr>"));
+    expect(writeEmail({ subject: "Hola", body: "Hola" }, "Ana", LINK).html).not.toContain("<img");
   });
 
   it("greets on the birthday with the discount", () => {

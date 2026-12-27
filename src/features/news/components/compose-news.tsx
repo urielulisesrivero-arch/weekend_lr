@@ -1,12 +1,26 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Field } from "@/shared/components/field";
 import { NAME_PLACEHOLDER, sendLabel } from "../domain/message";
-import { composeNews } from "../server/send-actions";
+import { composeNews, type ComposeState } from "../server/send-actions";
+import { NewsPhoto } from "./news-photo";
+import { PhotoField, type ChosenPhoto } from "./photo-field";
 
 export function ComposeNews({ ready }: { ready: boolean }) {
-  const [state, action, pending] = useActionState(composeNews, {});
+  const [photo, setPhoto] = useState<ChosenPhoto | null>(null);
+  const [state, action, pending] = useActionState(
+    async (previous: ComposeState, formData: FormData) => {
+      if (photo && formData.get("intent") === "send") formData.set("photo", photo.file);
+      const next = await composeNews(previous, formData);
+      // Without values the form starts again, because the message was sent.
+      if (!next.values) setPhoto(null);
+      return next;
+    },
+    {},
+  );
+  // The browser keeps the photo in memory until its address is released.
+  useEffect(() => () => void (photo && URL.revokeObjectURL(photo.url)), [photo]);
   const { errors, values, preview } = state;
   if (preview) {
     return (
@@ -17,9 +31,12 @@ export function ComposeNews({ ready }: { ready: boolean }) {
           <strong>{preview.subject}</strong>
         </p>
         <p style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{preview.text}</p>
+        {photo && <NewsPhoto url={photo.url} alt={values?.photoAlt ?? ""} />}
+        <p style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{preview.footer}</p>
         <input type="hidden" name="id" value={preview.id} />
         <input type="hidden" name="subject" value={values?.subject} />
         <input type="hidden" name="body" value={values?.body} />
+        {photo && <input type="hidden" name="photoAlt" value={values?.photoAlt} />}
         {preview.recipients === 0 && (
           <p role="status">Ningún cliente aceptó recibir novedades todavía.</p>
         )}
@@ -69,6 +86,12 @@ export function ComposeNews({ ready }: { ready: boolean }) {
           </span>
         )}
       </p>
+      <PhotoField
+        photo={photo}
+        onChange={setPhoto}
+        alt={values?.photoAlt}
+        altErrors={errors?.photoAlt}
+      />
       <button disabled={pending}>Ver vista previa</button>
       {state.message && <p role={state.success ? "status" : "alert"}>{state.message}</p>}
     </form>
