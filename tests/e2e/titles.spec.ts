@@ -15,7 +15,7 @@ test("every page has its own title", async ({ page }) => {
       titles.add(heading);
     }
   };
-  const open = ["/login", "/register", "/unsubscribe", "/missing"];
+  const open = ["/login", "/register", "/privacy", "/unsubscribe", "/missing"];
   await check(open);
 
   await loginAsAdmin(page, await createAccount("admin"));

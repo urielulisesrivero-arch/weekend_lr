@@ -5,6 +5,7 @@ import { UsersTable } from "@/features/users/components/users-table";
 import { parseSearch, searchWords } from "@/features/users/domain/search";
 import { listUsers } from "@/features/users/server/list-users";
 import { Link } from "@/shared/components/link";
+import { OnceNotice } from "@/shared/components/once-notice";
 import { parsePage } from "@/shared/lib/page";
 
 export const metadata: Metadata = { title: "Usuarios registrados" };
@@ -22,6 +23,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
   return (
     <>
       <h1>Usuarios registrados</h1>
+      <OnceNotice name="erased">Eliminamos los datos del cliente.</OnceNotice>
       <UserSearch search={search} />
       {/* The key drops the last message when the admin opens another list. */}
       <UsersTable

@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { readFields, type FormState } from "@/shared/lib/form-state";
 import { createClient } from "@/shared/lib/supabase/server";
 import { birthDateSchema } from "../domain/birth-date";
 import { contactSchema } from "../domain/contact";
+import { eraseErrorMessage } from "../domain/erase";
 
 // The database functions check who is calling and what they may change.
 
@@ -38,6 +40,15 @@ export async function setUserActive(_previous: FormState, formData: FormData): P
     };
   }
   return { success: true, message: `${activate ? "Reactivamos" : "Dimos de baja"} a ${name}.` };
+}
+
+/** There is no page for the customer afterwards, so it goes back to the list. */
+export async function eraseCustomer(userId: string): Promise<FormState> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("erase_customer", { p_user_id: userId });
+  if (error) return { message: eraseErrorMessage(error) };
+  revalidatePath("/admin/users");
+  redirect("/admin/users?erased");
 }
 
 export async function setBirthDate(

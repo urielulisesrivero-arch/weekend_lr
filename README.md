@@ -60,7 +60,15 @@ If a pull request has migrations, apply them to the test project right before yo
 | `/api/cron/receipts` | Between 5:00 and 6:00 | Deletes the receipts that no booking uses, a day after they were uploaded |
 | `/api/cron/birthday` | Between 10:00 and 11:00 | Sends the birthday emails |
 
-The receipt of a booking is never deleted, whatever its status. If a customer takes more than a day to book after uploading a receipt, the page asks for it again.
+The receipt of a booking is only deleted with the [data of its customer](#personal-data), whatever its status. If a customer takes more than a day to book after uploading a receipt, the page asks for it again.
+
+## Personal data
+
+`/privacy` tells customers what the site saves, for what, where, and for how long. Update it in the same pull request that saves something new, uses another service, or keeps something for another time. The owner has to approve the text.
+
+When a customer asks to delete their data, an admin does it in "Usuarios", "Saldo y notas". The account, points, balance, and notes are deleted at once, and the [daily task](#daily-tasks) deletes the receipts. The bookings and the codes stay without a customer, so the statistics do not change. Do not delete the account in Supabase, because that deletes its bookings too.
+
+Brevo keeps its own log of the emails. Delete the contact and its logs there if the customer asks for it.
 
 ## Emails
 
@@ -152,13 +160,13 @@ Browsers keep the images for a year. After replacing any of them, change `VERSIO
 ```text
 src/
   app/                   Routes and pages only, no business rules
-    (public)/            Landing page
+    (public)/            Landing page and privacy
     (auth)/              Login and registration
     (customer)/          Customer bookings, points, and profile
     (admin)/admin/       Admin panel
   features/              One folder per business capability
     auth/                Sign-up, sign-in, and roles
-    users/               Profiles, phone number, and account deactivation
+    users/               Profiles, phone number, account deactivation, and data deletion
     services/            Haircuts, prices, and points per haircut
     schedule/            Opening hours and availability
     bookings/            Bookings and their statuses

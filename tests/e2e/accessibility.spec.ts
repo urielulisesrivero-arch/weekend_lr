@@ -6,7 +6,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`in ${colorScheme} mode`, () => {
     test.use({ colorScheme });
 
-    for (const path of ["/", "/login", "/register", "/unsubscribe", "/missing"]) {
+    for (const path of ["/", "/login", "/register", "/privacy", "/unsubscribe", "/missing"]) {
       test(`${path} has no detectable accessibility problems`, async ({ page }) => {
         // The map belongs to Google, so the tests check only the page around it.
         await page.route("https://www.google.com/**", (route) =>

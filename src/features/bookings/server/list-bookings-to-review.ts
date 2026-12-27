@@ -5,7 +5,8 @@ import { withPayment, type BookingRow, type CustomerBooking } from "./list-booki
 
 export type BookingToReview = CustomerBooking & {
   points: number;
-  customer: { id: string; full_name: string; phone: string; birth_date: string };
+  /** Null when their data was deleted. */
+  customer: { id: string; full_name: string; phone: string; birth_date: string } | null;
   /** The balance of the customer today, in cents. Below zero, they owe money. */
   balance: number;
 };
@@ -51,12 +52,14 @@ export async function listBookingsToReview(view: ReviewView, page: number, today
     .overrideTypes<Omit<BookingRow<BookingToReview>, "balance">[], { merge: false }>();
   if (error) throw new Error("Could not load the bookings", { cause: error });
   const rows = data.slice(0, PAGE_SIZE);
-  const balances = await listBalances([...new Set(rows.map((row) => row.customer.id))]);
+  const balances = await listBalances([...new Set(rows.flatMap((row) => row.customer?.id ?? []))]);
   return {
     hasMore: data.length > PAGE_SIZE,
-    bookings: rows.map((row): BookingToReview => ({
-      ...withPayment(row),
-      balance: balances.get(row.customer.id) ?? 0,
-    })),
+    bookings: rows.map(
+      (row): BookingToReview => ({
+        ...withPayment(row),
+        balance: (row.customer && balances.get(row.customer.id)) ?? 0,
+      }),
+    ),
   };
 }

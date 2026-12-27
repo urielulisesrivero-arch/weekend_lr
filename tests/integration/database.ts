@@ -17,6 +17,7 @@ const SUPABASE_BASE = `
     email_confirmed_at timestamptz default now(),
     raw_user_meta_data jsonb not null default '{}'
   );
+  create table auth.audit_log_entries (payload json);
   create function auth.uid() returns uuid language sql stable
     as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create schema storage;
