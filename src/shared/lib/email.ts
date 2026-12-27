@@ -1,9 +1,9 @@
 export type Email = { to: string; subject: string; html: string };
 
 /** Null until the email service is set up. The README explains each variable. */
-export function emailConfig() {
+export function emailConfig(sentFrom = process.env.EMAIL_FROM) {
   const key = process.env.BREVO_API_KEY;
-  const from = process.env.EMAIL_FROM?.trim();
+  const from = sentFrom?.trim();
   const siteUrl = process.env.SITE_URL?.replace(/\/+$/, "");
   if (!key || !from || !siteUrl) return null;
   const [, name, email] = /^(.+?)\s*<(.+)>$/.exec(from) ?? [];

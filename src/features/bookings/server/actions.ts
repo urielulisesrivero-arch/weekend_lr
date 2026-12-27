@@ -8,6 +8,8 @@ import { bookingErrorMessage, bookingSchema } from "../domain/booking";
 import { cancelErrorMessage } from "../domain/cancel";
 import { parseRejectionReason } from "../domain/rejection";
 import { REVIEW_ACTIONS, reviewErrorMessage, type ReviewStatus } from "../domain/review";
+import { isNotified } from "../domain/status-email";
+import { notifyCustomer } from "./notify";
 
 /** The database checks the person, the day, the service, the price, the discount, and the payment. */
 export async function createBooking(_previous: FormState, formData: FormData): Promise<FormState> {
@@ -63,10 +65,10 @@ export async function reviewBooking(_previous: FormState, formData: FormData): P
   // Also after an error, because another admin may have changed the booking.
   revalidatePath("/admin/bookings");
   if (error) return { message: reviewErrorMessage(error) };
-  return {
-    success: true,
-    message: REVIEW_ACTIONS[status as ReviewStatus].done,
-  };
+  // The database accepted it, so it is one of them.
+  const changed = status as ReviewStatus;
+  const notice = isNotified(changed) ? await notifyCustomer(id, changed) : "";
+  return { success: true, message: REVIEW_ACTIONS[changed].done + notice };
 }
 
 export async function cancelBooking(_previous: FormState, formData: FormData): Promise<FormState> {
