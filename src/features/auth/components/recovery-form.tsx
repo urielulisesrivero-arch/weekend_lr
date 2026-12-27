@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Field } from "@/shared/components/field";
+import { PasswordField } from "@/shared/components/password-field";
 import {
   changePassword,
   requestRecovery,
@@ -56,10 +57,9 @@ function NewPasswordForm({ email, next, onCorrect }: Props) {
       <form action={change}>
         <CodeField defaultValue={state.values?.code} errors={state.errors?.code} />
         {/* Without minLength, because the notice of the browser disappears and seems a success. */}
-        <Field
+        <PasswordField
           label="Contraseña nueva (mínimo 8 caracteres)"
           name="password"
-          type="password"
           autoComplete="new-password"
           required
           errors={state.errors?.password}

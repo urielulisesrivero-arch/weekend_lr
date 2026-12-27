@@ -330,6 +330,19 @@ textarea {
   background: var(--paper);
   color: var(--ink);
 }
+.with-button {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 28rem;
+}
+.with-button input {
+  min-width: 0;
+}
+.with-button button {
+  flex: none;
+  /* The same width with both words, so the input does not move. */
+  min-width: 6.5rem;
+}
 textarea {
   max-width: 40rem;
   resize: vertical;
