@@ -4,10 +4,12 @@ import { useActionState } from "react";
 import { Field } from "@/shared/components/field";
 import { PasswordField } from "@/shared/components/password-field";
 import { login } from "../server/actions";
+import { useCaptcha } from "./captcha";
 import { ConfirmEmailForm } from "./confirm-email-form";
 
 export function LoginForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(login, {});
+  const captcha = useCaptcha(state);
   if (state.confirmEmail) return <ConfirmEmailForm email={state.confirmEmail} next={next} />;
   return (
     <form action={action}>
@@ -21,7 +23,8 @@ export function LoginForm({ next }: { next?: string }) {
         defaultValue={state.values?.email}
       />
       <PasswordField label="Contraseña" name="password" autoComplete="current-password" required />
-      <button disabled={pending}>Iniciar sesión</button>
+      <button disabled={pending || !captcha.ready}>Iniciar sesión</button>
+      {captcha.field}
       {state.message && <p role="alert">{state.message}</p>}
     </form>
   );

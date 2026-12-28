@@ -81,6 +81,10 @@ export default async function PrivacyPage() {
           <strong>Brevo:</strong> envía los correos.
         </li>
         <li>
+          <strong>Cloudflare:</strong> comprueba que eres una persona cuando creas la cuenta, entras
+          o pides un código. Para eso recibe tu dirección de internet y datos de tu navegador.
+        </li>
+        <li>
           <strong>GitHub:</strong> guarda las copias de seguridad, cifradas.
         </li>
       </ul>

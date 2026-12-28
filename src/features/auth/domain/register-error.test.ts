@@ -18,3 +18,7 @@ it.each(["unexpected_failure", undefined])(
 it("asks to wait when a code was sent a moment ago", () => {
   expect(registerErrorMessage("over_email_send_rate_limit")).toContain("Espera unos minutos");
 });
+
+it("asks to wait after too many attempts", () => {
+  expect(registerErrorMessage("over_request_rate_limit")).toContain("Espera unos minutos");
+});

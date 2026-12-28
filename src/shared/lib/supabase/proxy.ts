@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { authFetch } from "./auth-fetch";
 import { supabaseEnv } from "./env";
 
 /** Refreshes the session cookies. Pages and actions do the access checks. */
@@ -7,6 +8,7 @@ export async function refreshSession(request: NextRequest) {
   let response = NextResponse.next({ request });
   const { url, key } = supabaseEnv();
   const supabase = createServerClient(url, key, {
+    global: { fetch: authFetch(request.headers) },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(cookiesToSet, headers) {

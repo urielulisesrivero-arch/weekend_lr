@@ -14,6 +14,7 @@ export async function proxy(request: NextRequest) {
     nonce: crypto.randomUUID(),
     supabaseUrl: supabaseEnv().url,
     development: process.env.NODE_ENV === "development",
+    captcha: Boolean(process.env.TURNSTILE_SITE_KEY),
   });
   // Next.js reads the nonce from the request, and adds it to its scripts.
   request.headers.set(POLICY_HEADER, policy);

@@ -1,9 +1,11 @@
-// Stands in for the email service, so the tests never send a real email.
+// Stands in for the email service, so the tests never send a real email, and for Cloudflare.
 import { createServer } from "node:http";
 
 const emails = [];
 const limited = new Set();
 const refused = [];
+/** The answers of the check against robots. Each one works once. */
+const usedAnswers = new Set();
 
 createServer(async (request, response) => {
   const url = new URL(request.url, "http://localhost");
@@ -24,6 +26,12 @@ createServer(async (request, response) => {
   if (request.method === "DELETE") return answer(200, limited.delete(limit));
   let text = "";
   for await (const chunk of request) text += chunk;
+  if (url.pathname === "/turnstile/v0/siteverify") {
+    const { response: person } = JSON.parse(text);
+    const success = person.startsWith("person-") && !usedAnswers.has(person);
+    usedAnswers.add(person);
+    return answer(200, { success, "error-codes": success ? [] : ["invalid-input-response"] });
+  }
   const email = JSON.parse(text);
   const to = email.to[0].email;
   if (limited.has(email.subject) || limited.has(to)) {

@@ -9,11 +9,13 @@ import {
   sendRecoveryCode,
   type AuthState,
 } from "../server/actions";
+import { useCaptcha } from "./captcha";
 import { CodeField, ResendCodeForm } from "./code-form";
 
 /** Asks for the email, and then for its code and the new password. */
 export function RecoveryForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(requestRecovery, {});
+  const captcha = useCaptcha(state);
   const [corrected, setCorrected] = useState<AuthState>();
   if (state.confirmEmail && state !== corrected) {
     return (
@@ -36,7 +38,8 @@ export function RecoveryForm({ next }: { next?: string }) {
         defaultValue={state.values?.email}
         errors={state.errors?.email}
       />
-      <button disabled={pending}>Enviar el código</button>
+      <button disabled={pending || !captcha.ready}>Enviar el código</button>
+      {captcha.field}
       {state.message && <p role="alert">{state.message}</p>}
     </form>
   );
