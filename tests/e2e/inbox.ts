@@ -4,9 +4,10 @@ const SERVER = "http://127.0.0.1:3199";
 
 type Email = { to: string; from: string; subject: string; html: string };
 
-/** The emails that a person got, the oldest first. */
-export async function inbox(person: Person): Promise<Email[]> {
-  const response = await fetch(`${SERVER}/?to=${encodeURIComponent(person.email)}`);
+/** The emails that a person got, the oldest first. Or the ones that the service refused. */
+export async function inbox(person: Person, refused = false): Promise<Email[]> {
+  const address = encodeURIComponent(person.email);
+  const response = await fetch(`${SERVER}/?to=${address}${refused ? "&refused" : ""}`);
   return response.json() as Promise<Email[]>;
 }
 
