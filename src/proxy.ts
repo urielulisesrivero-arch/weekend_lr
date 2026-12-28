@@ -1,12 +1,25 @@
 import type { NextRequest } from "next/server";
+import { contentSecurityPolicy } from "@/shared/lib/content-security-policy";
 import { PATH_HEADER } from "@/shared/lib/request-path";
+import { supabaseEnv } from "@/shared/lib/supabase/env";
 import { refreshSession } from "@/shared/lib/supabase/proxy";
 
-export function proxy(request: NextRequest) {
+const POLICY_HEADER = "Content-Security-Policy";
+
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   // It replaces the one that a visitor may send.
   request.headers.set(PATH_HEADER, pathname + search);
-  return refreshSession(request);
+  const policy = contentSecurityPolicy({
+    nonce: crypto.randomUUID(),
+    supabaseUrl: supabaseEnv().url,
+    development: process.env.NODE_ENV === "development",
+  });
+  // Next.js reads the nonce from the request, and adds it to its scripts.
+  request.headers.set(POLICY_HEADER, policy);
+  const response = await refreshSession(request);
+  response.headers.set(POLICY_HEADER, policy);
+  return response;
 }
 
 export const config = {
