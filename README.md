@@ -91,7 +91,7 @@ Each page tells the browser what it can load, in `src/shared/lib/content-securit
 
 ### Automatic attempts
 
-[Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) checks that a person registers, signs in, or asks for a code. It is free, and people almost never see it. Supabase also limits the attempts of each address. The site asks Supabase for everyone, so it says the address of each visitor. Without the variables below, nobody is checked, and all the visitors share the same limits.
+[Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) checks that a person registers, signs in, or asks for a code. It is free, and people almost never see it. Supabase also limits the attempts of each address. The site asks Supabase for everyone, so it says the address of each visitor. Without the variables below, nobody is checked, and all the visitors share the same limits. The [privacy page](#personal-data) names Cloudflare only when `TURNSTILE_SITE_KEY` is there.
 
 Do it in this order. If the last step goes before the others, nobody can sign in.
 

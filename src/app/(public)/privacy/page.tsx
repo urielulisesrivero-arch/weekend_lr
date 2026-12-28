@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { captchaSiteKey } from "@/features/auth/server/captcha";
 import { SHOP_ADDRESS } from "@/features/settings/domain/place";
 import { getWhatsapp } from "@/features/settings/server/settings";
 import { whatsappUrl } from "@/features/users/domain/whatsapp";
@@ -80,10 +81,13 @@ export default async function PrivacyPage() {
         <li>
           <strong>Brevo:</strong> envía los correos.
         </li>
-        <li>
-          <strong>Cloudflare:</strong> comprueba que eres una persona cuando creas la cuenta, entras
-          o pides un código. Para eso recibe tu dirección de internet y datos de tu navegador.
-        </li>
+        {captchaSiteKey() && (
+          <li>
+            <strong>Cloudflare:</strong> comprueba que eres una persona cuando creas la cuenta,
+            entras o pides un código. Para eso recibe tu dirección de internet y datos de tu
+            navegador.
+          </li>
+        )}
         <li>
           <strong>GitHub:</strong> guarda las copias de seguridad, cifradas.
         </li>

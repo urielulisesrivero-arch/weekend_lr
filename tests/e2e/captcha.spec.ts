@@ -80,3 +80,12 @@ test("the page says what to do when the check does not load", async ({ page }) =
   await expect(page.getByRole("button", { name: "Iniciar sesión" })).toBeDisabled();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+test("the privacy page names Cloudflare only when it checks the forms", async ({ page }) => {
+  const cloudflare = page.getByText("Cloudflare:");
+  await page.goto("/privacy");
+  await expect(cloudflare).toBeVisible();
+  await page.goto("http://127.0.0.1:3100/privacy");
+  await expect(page.getByText("Supabase:")).toBeVisible();
+  await expect(cloudflare).toHaveCount(0);
+});
