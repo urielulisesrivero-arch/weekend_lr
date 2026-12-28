@@ -162,7 +162,7 @@ News and birthday emails go through [Brevo](https://www.brevo.com). Until it is 
 | `EMAIL_FROM_BOOKINGS` | The sender of the emails about a booking, such as `Weekend <cuentas@weekendclub.com.ar>`. Without it, they use `EMAIL_FROM` |
 | `SITE_URL` | The address of the site, such as `https://prueba.weekendclub.com.ar`. The preview of a shared link also uses it |
 | `CRON_SECRET` | A long random text. Vercel sends it when it starts the [daily tasks](#daily-tasks) |
-| `SUPABASE_SECRET_KEY` | The secret key of the Supabase project. Only the daily tasks use it |
+| `SUPABASE_SECRET_KEY` | The secret key of the Supabase project. The daily tasks and the alerts about new bookings use it |
 
 If Brevo refuses a message, for example because the daily limit is over, the panel says how many people are missing and lets the admin continue during the next 7 days. Nobody gets the same message twice. Only the customers who confirmed their email get news and birthday emails.
 
@@ -177,6 +177,12 @@ News and birthday emails share the limits of the Brevo plan. The free plan allow
 Customers get an email when an admin confirms, rejects, or cancels their booking, even if they do not accept news. Give it a sender that is not the one of the news, because whoever unsubscribes from a sender with the link of Brevo stops getting all its emails. The one of the account emails works.
 
 The booking changes even if the email fails. The email is not sent again, and the panel tells the admin to write on WhatsApp. These emails count for the daily limit of the Brevo plan too.
+
+Customers also get an email when an admin closes a day that they booked. The panel asks first, and then lists those customers until their bookings are cancelled or the day opens again. Closing a day does not cancel its bookings.
+
+Admins can turn on an email for each new booking, in their profile. It needs the `SUPABASE_SECRET_KEY` of the [emails](#emails). It is sent after the customer gets the answer, so a failure does not change the booking. Only the first 3 bookings of each customer in 24 hours send one, so nobody can use up the daily limit by booking many times.
+
+These emails fit in the 300 per day of the free plan: with 40 bookings in a day and 2 admins with the alerts, they are 80 alerts and 40 answers, which leaves 180 for the codes of the accounts. A message of news to many customers can use up the rest, so send it when the shop is closing.
 
 ### Account emails
 

@@ -36,6 +36,27 @@ export function hoursOn(
   );
 }
 
+/** The next days, starting today, counted as the database does. */
+const nextDays = (today: string) =>
+  Array.from({ length: DAYS_AHEAD }, (_, index) =>
+    new Date(Date.parse(today) + index * DAY_IN_MS).toISOString().slice(0, 10),
+  );
+
+export type Schedule = {
+  days: OpeningDay[];
+  /** As YYYY-MM-DD. */
+  closedDates: string[];
+  specialDates: SpecialDate[];
+};
+
+/** The days without hours among the ones that customers can book. */
+export function listClosedDays(
+  { days, closedDates, specialDates }: Schedule,
+  now = new Date(),
+): string[] {
+  return nextDays(shopToday(now)).filter((date) => !hoursOn(date, days, closedDates, specialDates));
+}
+
 /** The days a customer can book, starting today. The database checks the chosen day again. */
 export function listOpenDates(
   days: OpeningDay[],
@@ -45,13 +66,22 @@ export function listOpenDates(
 ): OpenDate[] {
   const today = shopToday(now);
   const time = shopTime(now);
-  return Array.from({ length: DAYS_AHEAD }, (_, index) =>
-    new Date(Date.parse(today) + index * DAY_IN_MS).toISOString().slice(0, 10),
-  ).flatMap((date) => {
+  return nextDays(today).flatMap((date) => {
     const hours = hoursOn(date, days, closedDates, specialDates);
     if (!hours) return [];
     const closes = hours.second_closes ?? hours.first_closes ?? "";
     if (date === today && closes <= time) return [];
     return [{ date, label: formatDay(date), hours: describeShiftsInSentence(hours) }];
   });
+}
+
+/**
+ * The days that a change closes. Without today when it already ended, because its customers already
+ * came.
+ */
+export function listNewlyClosedDays(before: Schedule, after: Schedule, now = new Date()): string[] {
+  const closed = listClosedDays(after, now);
+  return listOpenDates(before.days, before.closedDates, before.specialDates, now)
+    .map(({ date }) => date)
+    .filter((date) => closed.includes(date));
 }

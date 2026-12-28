@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hoursOn, listOpenDates } from "./open-dates";
+import { hoursOn, listClosedDays, listNewlyClosedDays, listOpenDates } from "./open-dates";
 import type { OpeningDay } from "./opening-day";
 
 const closedDay = {
@@ -77,5 +77,41 @@ describe("special dates", () => {
   it("stays closed when that date is also closed", () => {
     const list = listOpenDates(days, ["2026-12-27"], [sunday], at("09:00"));
     expect(list.map(({ date }) => date)).not.toContain("2026-12-27");
+  });
+});
+
+describe("the closed days of the next 30 days", () => {
+  const hours = { ...closedDay, first_opens: "10:00:00", first_closes: "13:00:00" };
+  const sunday = { ...hours, special_on: "2026-12-27" };
+  const usual = { days, closedDates: [], specialDates: [sunday] };
+  const newlyClosed = (after: object, time = "09:00") =>
+    listNewlyClosedDays(usual, { ...usual, ...after }, at(time));
+
+  it("has the days without hours, and not the ones that already ended", () => {
+    const closed = listClosedDays(usual, at("23:00"));
+    expect(closed).toHaveLength(30 - 11);
+    expect(closed).not.toContain("2026-12-24");
+    expect(closed).not.toContain("2026-12-27");
+    expect(closed).toContain("2026-12-26");
+  });
+
+  it("finds what changes when an admin closes something", () => {
+    expect(newlyClosed({ closedDates: ["2026-12-25"] })).toEqual(["2026-12-25"]);
+    expect(newlyClosed({ closedDates: ["2026-12-26"] })).toEqual([]);
+    expect(newlyClosed({ specialDates: [] })).toEqual(["2026-12-27"]);
+    const withoutFriday = days.map((day) => ({ ...day, open: day.open && day.weekday !== 5 }));
+    expect(newlyClosed({ days: withoutFriday })).toEqual([
+      "2026-12-25",
+      "2027-01-01",
+      "2027-01-08",
+      "2027-01-15",
+      "2027-01-22",
+    ]);
+  });
+
+  it("leaves out today when it already ended, because those customers already came", () => {
+    const closedDates = ["2026-12-24"];
+    expect(newlyClosed({ closedDates }, "21:59")).toEqual(closedDates);
+    expect(newlyClosed({ closedDates }, "22:00")).toEqual([]);
   });
 });
