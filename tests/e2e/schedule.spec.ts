@@ -256,6 +256,11 @@ test("closing a day with bookings asks first, and tells those customers", async 
   await save.click();
   await expect(warning).toBeVisible();
   await expect(line(page, day)).toHaveText(`${day}: 10:30 a 13:30`);
+  // The warning is about the day as it was sent, so changing the form takes it away.
+  await form.getByLabel("Abierto").check();
+  await expect(warning).toBeHidden();
+  await form.getByLabel("Abierto").uncheck();
+  await save.click();
   await goOn.click();
   await expect(line(page, day)).toHaveText(`${day}: Cerrado`);
   await expect(form.getByRole("status")).toContainText("Les avisamos por correo.");
@@ -272,7 +277,12 @@ test("closing a day with bookings asks first, and tells those customers", async 
   await close.getByRole("button").click();
   await expect(warning).toContainText("Hay 2 turnos (1 confirmado y 1 pendiente)");
   await expect(close.getByLabel("Motivo")).toHaveValue("Feriado");
-  await goOn.click();
+  // With another date in the form, nobody can close the one of the warning by mistake.
+  await close.getByLabel("Fecha").fill(dateOn(3));
+  await expect(warning).toBeHidden();
+  await close.getByLabel("Fecha").fill(date);
+  await close.getByRole("button").click();
+  await page.getByRole("button", { name: `Sí, cerrar el ${day.toLowerCase()} ${shown}` }).click();
   await expect(page.getByText(`${shown}: Feriado`)).toBeVisible();
   await expect(customer).toBeVisible();
   expect(await emails(pending)).toHaveLength(2);

@@ -7,10 +7,12 @@ type Props = {
   state: ScheduleState;
   action: (formData: FormData) => void;
   pending: boolean;
+  /** The button that accepts it. */
+  accept?: string;
 };
 
 /** Asks before closing days with bookings. It sends the same values again, with the answer. */
-export function ClosingWarning({ state, action, pending }: Props) {
+export function ClosingWarning({ state, action, pending, accept = "Sí, continuar" }: Props) {
   const [dismissed, setDismissed] = useState<ScheduleState>();
   if (!state.closing || state === dismissed) return null;
   return (
@@ -24,7 +26,7 @@ export function ClosingWarning({ state, action, pending }: Props) {
         <button type="button" onClick={() => setDismissed(state)}>
           Volver
         </button>
-        <button disabled={pending}>Sí, continuar</button>
+        <button disabled={pending}>{accept}</button>
       </p>
     </form>
   );
