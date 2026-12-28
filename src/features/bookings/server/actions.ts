@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { readFields, type FormState } from "@/shared/lib/form-state";
 import { createClient } from "@/shared/lib/supabase/server";
 import { bookingErrorMessage, bookingSchema } from "../domain/booking";
@@ -9,6 +10,7 @@ import { cancelErrorMessage } from "../domain/cancel";
 import { parseRejectionReason } from "../domain/rejection";
 import { REVIEW_ACTIONS, reviewErrorMessage, type ReviewStatus } from "../domain/review";
 import { isNotified } from "../domain/status-email";
+import { alertAdmins } from "./booking-alerts";
 import { notifyCustomer } from "./notify";
 
 /** The database checks the person, the day, the service, the price, the discount, and the payment. */
@@ -27,7 +29,7 @@ export async function createBooking(_previous: FormState, formData: FormData): P
 
   const { service_id, date, receipt_path, price_cents, discount, balance_cents } = parsed.data;
   const supabase = await createClient();
-  const { error } = await supabase.rpc("create_booking", {
+  const { data: id, error } = await supabase.rpc("create_booking", {
     p_service_id: service_id,
     p_date: date,
     p_receipt_path: balance_cents === null ? receipt_path : null,
@@ -41,6 +43,8 @@ export async function createBooking(_previous: FormState, formData: FormData): P
     revalidatePath("/bookings/new");
     return { message: bookingErrorMessage(error) };
   }
+  // The customer does not wait for these emails.
+  after(() => alertAdmins(id as string));
   revalidatePath("/bookings");
   redirect("/bookings?reserved=true");
 }
@@ -79,4 +83,13 @@ export async function cancelBooking(_previous: FormState, formData: FormData): P
   revalidatePath("/bookings");
   if (error) return { message: cancelErrorMessage(error) };
   return { success: true, message: "Cancelamos tu turno." };
+}
+
+/** The database checks that the person is an admin. */
+export async function setBookingAlerts(enabled: boolean): Promise<FormState> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_booking_alerts", { p_enabled: enabled });
+  if (error) return { message: "No pudimos guardar el cambio. Intenta de nuevo." };
+  revalidatePath("/profile");
+  return { success: true };
 }

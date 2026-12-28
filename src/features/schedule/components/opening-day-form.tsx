@@ -3,6 +3,7 @@
 import { useActionState, type MouseEvent } from "react";
 import { describeHours, weekdayName, type OpeningDay } from "../domain/opening-day";
 import { saveOpeningDay } from "../server/actions";
+import { ClosingWarning } from "./closing-warning";
 import { HoursFields } from "./hours-fields";
 
 /** The browser cannot show what is wrong in the hidden hours of a closed day, so it skips them. */
@@ -41,6 +42,7 @@ export function OpeningDayForm({ day }: { day: OpeningDay }) {
         </button>
         {state.message && <p role={state.success ? "status" : "alert"}>{state.message}</p>}
       </form>
+      <ClosingWarning {...{ state, action, pending }} />
     </details>
   );
 }

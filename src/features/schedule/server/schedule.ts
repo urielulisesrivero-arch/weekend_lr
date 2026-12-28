@@ -1,5 +1,6 @@
 import { createClient } from "@/shared/lib/supabase/server";
 import { shopToday } from "../domain/closed-date";
+import type { Schedule } from "../domain/open-dates";
 import { fromMonday, type OpeningDay } from "../domain/opening-day";
 import type { SpecialDate } from "../domain/special-date";
 
@@ -39,4 +40,14 @@ export async function listSpecialDates() {
     .overrideTypes<SpecialDate[], { merge: false }>();
   if (error) throw new Error("Could not load the special dates", { cause: error });
   return data;
+}
+
+/** Everything that decides which days are open. */
+export async function getSchedule(): Promise<Schedule> {
+  const [days, closed, specialDates] = await Promise.all([
+    listOpeningDays(),
+    listClosedDates(),
+    listSpecialDates(),
+  ]);
+  return { days, closedDates: closed.map((item) => item.closed_on), specialDates };
 }

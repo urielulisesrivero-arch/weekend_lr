@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { LogoutButton } from "@/features/auth/components/logout-button";
 import { homePath } from "@/features/auth/domain/next-path";
 import { requireProfile } from "@/features/auth/server/session";
+import { BookingAlertsForm } from "@/features/bookings/components/booking-alerts-form";
+import { getBookingAlerts } from "@/features/bookings/server/booking-alerts";
 import { NewsForm } from "@/features/news/components/news-form";
 import { formatDate } from "@/features/schedule/domain/closed-date";
 import { ContactForm } from "@/features/users/components/contact-form";
@@ -27,6 +29,9 @@ export default async function ProfilePage() {
         corregirla.
       </p>
       <ContactForm fullName={profile.full_name} phone={profile.phone} />
+      {profile.role === "admin" && (
+        <BookingAlertsForm enabled={await getBookingAlerts(profile.id)} />
+      )}
       <NewsForm acceptedAt={profile.news_accepted_at} />
       <p>
         <Link href="/privacy">Privacidad: qué guardamos y cómo pedir que lo eliminemos</Link>

@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 
 const emails = [];
 const limited = new Set();
+const refused = [];
 
 createServer(async (request, response) => {
   const url = new URL(request.url, "http://localhost");
@@ -11,9 +12,10 @@ createServer(async (request, response) => {
     response.end(JSON.stringify(body));
   };
   if (request.method === "GET") {
+    const list = url.searchParams.has("refused") ? refused : emails;
     return answer(
       200,
-      emails.filter((email) => email.to === url.searchParams.get("to")),
+      list.filter((email) => email.to === url.searchParams.get("to")),
     );
   }
   // The tests turn on and off the daily limit for the emails with a subject, or to a person.
@@ -24,8 +26,10 @@ createServer(async (request, response) => {
   for await (const chunk of request) text += chunk;
   const email = JSON.parse(text);
   const to = email.to[0].email;
-  if (limited.has(email.subject) || limited.has(to))
+  if (limited.has(email.subject) || limited.has(to)) {
+    refused.push({ to, subject: email.subject, html: email.htmlContent });
     return answer(402, { code: "not_enough_credits" });
+  }
   emails.push({
     to,
     from: email.sender.email,
