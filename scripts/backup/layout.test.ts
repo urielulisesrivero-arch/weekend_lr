@@ -5,6 +5,7 @@ import {
   DAYS_KEPT,
   fileKey,
   finishedBackups,
+  hasBackupOf,
   indexKey,
   oldBackupKeys,
   partKey,
@@ -19,6 +20,15 @@ it("only counts the backups that finished", () => {
   expect(first).toBe("2026-12-27T07-23-11Z");
   const keys = [dataKey("2026-12-28T07-23-11Z"), indexKey(second), indexKey(first)];
   expect(finishedBackups(keys)).toEqual([first, second]);
+});
+
+it("knows whether the day already has a backup that finished", () => {
+  const today = new Date("2026-12-28T11:41:00Z");
+  expect(hasBackupOf([], today)).toBe(false);
+  expect(hasBackupOf([dataKey(second), indexKey(second)], today)).toBe(false);
+  // It stopped in the middle, so the next one of the day has to try again.
+  expect(hasBackupOf([dataKey("2026-12-28T07-23-11Z")], today)).toBe(false);
+  expect(hasBackupOf([indexKey("2026-12-28T07-23-11Z")], today)).toBe(true);
 });
 
 it("deletes a backup in time for what the privacy page says", () => {

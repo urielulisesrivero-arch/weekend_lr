@@ -45,6 +45,10 @@ export const finishedBackups = (keys: string[]) =>
     .flatMap((key) => BACKUP_KEY.exec(key)?.[1] ?? [])
     .sort();
 
+/** Whether one finished on this day, in UTC like the names and the schedule. */
+export const hasBackupOf = (keys: string[], day: Date) =>
+  finishedBackups(keys).some((name) => name.startsWith(day.toISOString().slice(0, 10)));
+
 /** What to delete from the backups that are too old. */
 export function oldBackupKeys(keys: string[], now: Date, days: number) {
   const first = new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10);

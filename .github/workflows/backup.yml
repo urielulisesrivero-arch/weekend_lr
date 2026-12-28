@@ -4,6 +4,10 @@ on:
   schedule:
     # Before the daily task that deletes the receipts that are not used.
     - cron: "23 7 * * *"
+    # GitHub can start late, or skip one. These only delete the old ones when the day has a backup.
+    - cron: "41 11 * * *"
+    - cron: "37 15 * * *"
+    - cron: "53 19 * * *"
   workflow_dispatch:
 
 permissions:

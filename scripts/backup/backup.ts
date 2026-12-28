@@ -7,6 +7,7 @@ import {
   dataKey,
   DAYS_KEPT,
   fileKey,
+  hasBackupOf,
   indexKey,
   type Data,
   type Index,
@@ -102,6 +103,14 @@ async function copyFiles(files: StoredFile[]) {
 }
 
 const now = new Date();
+// GitHub can skip a schedule, so there are several each day. One backup is enough, except when
+// someone starts it by hand.
+if (process.env.GITHUB_EVENT_NAME === "schedule" && hasBackupOf(await backups.list(), now)) {
+  // The one of today could have stopped while it deleted the old ones.
+  const deleted = await deleteOld(backups, now, DAYS_KEPT);
+  console.log(`Today already has a backup. Deleted ${deleted} old things.`);
+  process.exit();
+}
 const name = backupName(now);
 const data = await readDatabase();
 await backups.write(dataKey(name), await encrypter.encrypt(JSON.stringify(data)));
