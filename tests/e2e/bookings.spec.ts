@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { createAccount, loginAsAdmin, loginAsCustomer, serviceClient } from "./accounts";
+import { calendar, chooseDay } from "./calendar";
 import { openAdminSection } from "./admin-section";
 
 const receipt = {
@@ -25,11 +26,15 @@ test("a customer books a day after uploading the receipt, and sees it pending", 
   await expect(page.getByText("Total a transferir: $17.000")).toBeVisible();
 
   // Every Sunday is closed in the starting schedule, and Saturdays only open in the afternoon.
-  const day = page.getByLabel("Día");
-  const options = await day.getByRole("option").allInnerTexts();
-  expect(options.filter((option) => option.startsWith("Miércoles")).length).toBeGreaterThan(3);
-  const saturday = options.filter((option) => option.startsWith("Sábado")).at(-1)!;
-  await day.selectOption({ label: saturday });
+  const days = calendar(page);
+  await expect(days.getByRole("radio")).toHaveCount(30);
+  await expect(days.getByRole("radio", { name: /^Domingo .*, cerrado$/ }).first()).toBeDisabled();
+  const label = await days
+    .getByRole("radio", { name: /^Sábado/, disabled: false })
+    .last()
+    .getAttribute("aria-label");
+  const saturday = label!.split(",")[0]!;
+  await days.getByRole("radio", { name: saturday }).check();
   await expect(page.getByText("Ese día atendemos de 16:00 a 22:00")).toBeVisible();
   await expect(reserve).toBeDisabled();
 
@@ -54,7 +59,7 @@ test("a customer does not see the bookings of another customer", async ({ page, 
   await loginAsCustomer(page, await createAccount());
   await page.goto("/bookings/new");
   await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
-  await page.getByLabel("Día").selectOption({ index: 1 });
+  await chooseDay(page, 0);
   await page.getByLabel("Comprobante").setInputFiles(receipt);
   await page.getByRole("button", { name: "Reservar" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
@@ -83,7 +88,7 @@ test("a customer is warned when the price changes before booking", async ({ page
   await loginAsCustomer(page, await createAccount());
   await page.goto("/bookings/new");
   await page.getByRole("radio", { name: `${name}: $15.000` }).check();
-  await page.getByLabel("Día").selectOption({ index: 1 });
+  await chooseDay(page, 0);
   await page.getByLabel("Comprobante").setInputFiles(receipt);
   await expect(page.getByText("Comprobante subido")).toBeVisible();
 
@@ -127,7 +132,7 @@ test("a customer always sees which receipt is uploaded, and can change it", asyn
   await loginAsCustomer(page, await createAccount());
   await page.goto("/bookings/new");
   await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
-  await page.getByLabel("Día").selectOption({ index: 1 });
+  await chooseDay(page, 0);
   const file = page.getByLabel("Comprobante");
   const preview = page.getByRole("img", { name: "Vista previa del comprobante" });
   const reserve = page.getByRole("button", { name: "Reservar" });
@@ -224,7 +229,7 @@ test("a receipt that no booking uses is deleted after a day", async ({ page, req
   };
   await page.goto("/bookings/new");
   await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
-  await page.getByLabel("Día").selectOption({ index: 1 });
+  await chooseDay(page, 0);
   await choose();
   await choose();
   await expect.poll(count).toBe(2);
@@ -255,7 +260,7 @@ test("the notice of a new booking is shown only once", async ({ page }) => {
     await page.getByRole("navigation").getByRole("link", { name: "Reservar un turno" }).click();
     await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
     // Not today, because it could not be cancelled.
-    await page.getByLabel("Día").selectOption({ index: 3 });
+    await chooseDay(page, 2);
     await page.getByLabel("Comprobante").setInputFiles(receipt);
     await page.getByRole("button", { name: "Reservar", exact: true }).click();
     await expect(notice).toBeVisible();
@@ -294,7 +299,7 @@ test("the form says what is missing, and that the booking is being sent", async 
   const button = page.getByRole("button", { name: /^Reserva/ });
   await expect(button).toBeDisabled();
   await expect(button).toHaveAccessibleDescription("Para reservar falta: el día.");
-  await page.getByLabel("Día").selectOption({ index: 3 });
+  await chooseDay(page, 2);
   await expect(status).toBeHidden();
 
   // Holds the booking, to see the page while it is sent.

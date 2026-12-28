@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { createAccount, givePoints, loginAsAdmin, loginAsCustomer, redeemPoints } from "./accounts";
+import { chooseDay } from "./calendar";
 import { openAdminSection } from "./admin-section";
 
 test("a customer redeems points and books with the discount", async ({ page }) => {
@@ -32,7 +33,7 @@ test("a customer redeems points and books with the discount", async ({ page }) =
   await expect(page.getByText("Total a transferir: $15.000")).toBeVisible();
   await page.getByLabel("Descuento").selectOption({ label: `20% con el código ${code}` });
   await expect(page.getByText("Total a transferir: $12.000")).toBeVisible();
-  await page.getByLabel("Día").selectOption({ index: 1 });
+  await chooseDay(page, 0);
   await page.getByLabel("Comprobante").setInputFiles({
     name: "comprobante.pdf",
     mimeType: "application/pdf",

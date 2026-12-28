@@ -13,6 +13,7 @@ import { PaymentDetails } from "@/features/settings/components/payment-details";
 import type { ShopSettings } from "@/features/settings/domain/settings";
 import { BIRTHDAY, describeMissing } from "../domain/booking";
 import { createBooking } from "../server/actions";
+import { DayCalendar } from "./day-calendar";
 
 type Props = {
   customerId: string;
@@ -21,6 +22,8 @@ type Props = {
   /** The days when the customer can use the birthday discount. */
   birthdayDates: string[];
   services: Service[];
+  /** The days of the calendar, also the closed ones. */
+  days: string[];
   dates: OpenDate[];
   /** Discount codes that the customer has not used yet. */
   codes: Redemption[];
@@ -28,7 +31,7 @@ type Props = {
 };
 
 export function BookingForm(props: Props) {
-  const { customerId, balance, birthdayDates, services, dates, codes, settings } = props;
+  const { customerId, balance, birthdayDates, services, days, dates, codes, settings } = props;
   const [state, action, pending] = useActionState(createBooking, {});
   const statusId = useId();
   const [serviceId, setServiceId] = useState("");
@@ -86,24 +89,22 @@ export function BookingForm(props: Props) {
           </p>
         ))}
       </fieldset>
-      <p>
-        <label htmlFor="date">Día</label>
-        <br />
-        <select
-          id="date"
-          name="date"
-          value={day?.date ?? ""}
-          onChange={(event) => setDate(event.target.value)}
-        >
-          <option value="">Elige un día</option>
-          {dates.map((item) => (
-            <option key={item.date} value={item.date}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-      </p>
-      {day && <p>Ese día atendemos {day.hours}. Puedes venir en cualquier momento.</p>}
+      <DayCalendar
+        days={days}
+        dates={dates}
+        birthdayDates={birthdayDates}
+        value={day?.date ?? ""}
+        onChange={setDate}
+      />
+      {/* Always on the page, so screen readers announce the hours of each day. */}
+      <div aria-live="polite">
+        {day && (
+          <p>
+            <strong>{day.label}.</strong> Ese día atendemos {day.hours}. Puedes venir en cualquier
+            momento.
+          </p>
+        )}
+      </div>
       {discounts.length > 0 && (
         <p>
           <label htmlFor="discount">Descuento</label>

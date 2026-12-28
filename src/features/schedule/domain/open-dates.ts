@@ -42,6 +42,9 @@ const nextDays = (today: string) =>
     new Date(Date.parse(today) + index * DAY_IN_MS).toISOString().slice(0, 10),
   );
 
+/** The days of the calendar to book, also the closed ones. */
+export const listCalendarDays = (now = new Date()) => nextDays(shopToday(now));
+
 export type Schedule = {
   days: OpeningDay[];
   /** As YYYY-MM-DD. */

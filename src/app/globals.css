@@ -402,6 +402,75 @@ legend {
   box-shadow: inset 0 0 0 1px var(--ink);
 }
 
+/* The days to book, as a calendar. Each day is a radio button. */
+.calendar table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0.125rem;
+  background: none;
+}
+.calendar :is(th, td) {
+  padding: 0;
+  border: 0;
+  text-align: center;
+}
+.calendar th {
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.calendar td label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+/* It covers the day, so a touch anywhere chooses it. */
+.calendar td input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+.calendar small {
+  font-size: 0.75rem;
+}
+.calendar label:hover {
+  background: var(--beige);
+}
+.calendar label:has(:disabled) {
+  border-color: transparent;
+  background: none;
+  color: var(--soft);
+  font-weight: 400;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+.calendar label:has(:checked) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.calendar label:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.calendar p {
+  margin: 0.5rem 0 0;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
 /* Messages */
 [role="alert"]:not(:empty) {
   color: var(--error);

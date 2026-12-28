@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { createAccount, loginAsAdmin, loginAsCustomer, serviceClient } from "./accounts";
+import { chooseDay } from "./calendar";
 
 /** Leaves $15.000 in favor of the customer, the price of a cut. */
 async function createCustomerWithBalance() {
@@ -40,7 +41,7 @@ test("a customer books with the money in favor, and an admin settles the differe
 
   await page.getByRole("radio", { name: "Corte y barba: $17.000" }).check();
   await expect(page.getByText("Pagas los $2.000 que faltan en la barbería.")).toBeVisible();
-  await page.getByLabel("Día").selectOption({ index: 2 });
+  await chooseDay(page, 1);
   await page.getByRole("button", { name: "Reservar" }).click();
   await expect(page.getByRole("listitem")).toContainText("Pendiente: falta que lo confirmemos.");
   await expect(page.getByText("Debes $2.000.")).toBeVisible();
@@ -90,7 +91,7 @@ test("a customer who cancels gets the money in favor back", async ({ page }) => 
   await loginAsCustomer(page, await createCustomerWithBalance());
   await page.goto("/bookings/new");
   await page.getByRole("radio", { name: "Corte: $15.000", exact: true }).check();
-  await page.getByLabel("Día").selectOption({ index: 2 });
+  await chooseDay(page, 1);
   await page.getByRole("button", { name: "Reservar" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByText("Tienes $15.000 a favor.")).toHaveCount(0);
@@ -111,7 +112,7 @@ test("a page that shows an old balance does not book with it", async ({ page }) 
   ] as const) {
     await tab.goto("/bookings/new");
     await tab.getByRole("radio", { name: service, exact: true }).check();
-    await tab.getByLabel("Día").selectOption({ index: 2 });
+    await chooseDay(tab, 1);
   }
   await expect(old.getByText("No tienes que transferir nada.")).toBeVisible();
   await page.getByRole("button", { name: "Reservar" }).click();

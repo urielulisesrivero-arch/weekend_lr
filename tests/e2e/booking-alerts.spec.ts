@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createAccount, loginAsAdmin, loginAsCustomer } from "./accounts";
+import { chooseDay } from "./calendar";
 import { inbox, limitEmails } from "./inbox";
 
 const receipt = {
@@ -11,7 +12,7 @@ const receipt = {
 async function book(page: Page) {
   await page.goto("/bookings/new");
   await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
-  await page.getByLabel("Día").selectOption({ index: 1 });
+  await chooseDay(page, 0);
   await page.getByLabel("Comprobante").setInputFiles(receipt);
   await expect(page.getByText("Comprobante subido")).toBeVisible();
   await page.getByRole("button", { name: "Reservar" }).click();

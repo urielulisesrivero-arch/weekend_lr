@@ -4,7 +4,7 @@ import { listBirthdayDates } from "@/features/birthday-discount/server/birthday-
 import { BookingForm } from "@/features/bookings/components/booking-form";
 import { getMyBalance } from "@/features/payments/server/balance";
 import { listRedemptions } from "@/features/points/server/points";
-import { listOpenDates } from "@/features/schedule/domain/open-dates";
+import { listCalendarDays, listOpenDates } from "@/features/schedule/domain/open-dates";
 import {
   listClosedDates,
   listOpeningDays,
@@ -37,6 +37,7 @@ export default async function NewBookingPage() {
         birthdayDates={birthdayDates}
         services={services.filter((service) => service.active)}
         codes={redemptions.filter((item) => item.status === "active")}
+        days={listCalendarDays()}
         dates={listOpenDates(
           days,
           closed.map((item) => item.closed_on),
