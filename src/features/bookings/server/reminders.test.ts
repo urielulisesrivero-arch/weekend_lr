@@ -1,0 +1,105 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sendReminders } from "./reminders";
+
+vi.mock("@/features/schedule/server/schedule", () => ({
+  getSchedule: async () => ({
+    days: Array.from({ length: 7 }, (_, weekday) => ({
+      weekday,
+      open: true,
+      first_opens: "10:30:00",
+      first_closes: "13:30:00",
+      second_opens: null,
+      second_closes: null,
+    })),
+    closedDates: [],
+    specialDates: [],
+  }),
+}));
+
+const config = {
+  key: "k",
+  sender: { email: "turnos@example.com" },
+  siteUrl: "https://example.com",
+  apiUrl: "https://email.example",
+};
+
+/** Bookings that are taken and released like the database does, in batches of 50. */
+function database(count: number) {
+  let waiting = Array.from({ length: count }, (_, index) => `person${index}@example.com`);
+  const supabase = {
+    rpc: async () => {
+      const data = waiting.slice(0, 50).map((email) => ({
+        booking_id: email,
+        email,
+        full_name: "Ana",
+        service_name: "Corte",
+        has_birthday_discount: false,
+      }));
+      waiting = waiting.slice(50);
+      return { data, error: null };
+    },
+    from: () => ({
+      update: () => ({
+        in: async (_: string, ids: string[]) => {
+          waiting = [...ids, ...waiting];
+          return { error: null };
+        },
+      }),
+    }),
+  };
+  return { supabase: supabase as unknown as SupabaseClient, left: () => waiting.length };
+}
+
+/** Answers each email with a status, and returns who got one. */
+function emailService(answer: (attempt: number) => number) {
+  const sent: string[] = [];
+  let attempts = 0;
+  vi.stubGlobal("fetch", async (_: string, { body }: { body: string }) => {
+    const status = answer(++attempts);
+    if (status < 300) sent.push(JSON.parse(body).to[0].email);
+    return new Response("{}", { status });
+  });
+  return { sent, attempts: () => attempts };
+}
+
+beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => {}));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("sendReminders", () => {
+  it("goes on with the others after one email without a clear answer", async () => {
+    const { supabase, left } = database(75);
+    const { sent } = emailService((attempt) => (attempt === 4 ? 500 : 201));
+    // That one may have arrived, so it is not sent again, and the task says that it failed.
+    expect(await sendReminders(supabase, config)).toBe(false);
+    expect(sent).toHaveLength(74);
+    expect(new Set(sent).size).toBe(74);
+    expect(left()).toBe(0);
+  });
+
+  it("stops when the daily limit is over, and keeps the rest for later", async () => {
+    const { supabase, left } = database(25);
+    const { sent } = emailService((attempt) => (attempt <= 12 ? 201 : 402));
+    expect(await sendReminders(supabase, config)).toBe(false);
+    expect(sent).toHaveLength(12);
+    expect(left()).toBe(13);
+  });
+
+  it("stops when the service is down, so most can be sent later", async () => {
+    const { supabase, left } = database(75);
+    const { attempts } = emailService(() => 500);
+    expect(await sendReminders(supabase, config)).toBe(false);
+    expect(attempts()).toBe(10);
+    expect(left()).toBe(65);
+  });
+
+  it("says that it finished when everyone got theirs", async () => {
+    const { supabase } = database(60);
+    const { sent } = emailService(() => 201);
+    expect(await sendReminders(supabase, config)).toBe(true);
+    expect(sent).toHaveLength(60);
+  });
+});

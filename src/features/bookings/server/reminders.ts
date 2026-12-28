@@ -21,11 +21,12 @@ export async function sendReminders(supabase: SupabaseClient, config: EmailConfi
   const hours = hoursOn(tomorrow, days, closedDates, specialDates);
   // The customers of a closed day already got another email.
   if (!hours) return true;
+  let complete = true;
   while (Date.now() < deadline) {
     const { data, error } = await supabase.rpc("claim_booking_reminders", { p_date: tomorrow });
     if (error) throw new Error("Could not take the bookings to remind", { cause: error });
     const reminders = data as (Reminder & { booking_id: string; email: string })[];
-    if (reminders.length === 0) return true;
+    if (reminders.length === 0) return complete;
     const results = await sendEmails(
       config,
       reminders.map((reminder) => ({
@@ -35,7 +36,7 @@ export async function sendReminders(supabase: SupabaseClient, config: EmailConfi
     );
     const refused = reminders.filter((_, index) => results[index] === "refused");
     if (refused.length > 0) {
-      // They did not get it, so the task can take them again if someone starts it by hand.
+      // They did not get it, so they can be taken again.
       const released = await supabase
         .from("bookings")
         .update({ reminded_at: null })
@@ -45,7 +46,11 @@ export async function sendReminders(supabase: SupabaseClient, config: EmailConfi
         );
       if (released.error) console.error("Could not release the reminders", released.error);
     }
-    if (refused.length > 0 || results.includes("unknown")) return false;
+    const unclear = results.includes("unknown");
+    if (unclear || refused.length > 0) complete = false;
+    // One email without a clear answer also stops its batch, but the others can still go out. When
+    // none was sent, the service does not work, and without an unclear one, the daily limit is over.
+    if (unclear ? !results.includes("sent") : refused.length > 0) return false;
   }
   return false;
 }

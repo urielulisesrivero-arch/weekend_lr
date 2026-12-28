@@ -201,7 +201,7 @@ The booking changes even if the email fails. The email is not sent again, and th
 
 Customers also get an email when an admin closes a day that they booked. The panel asks first, and then lists those customers until their bookings are cancelled or the day opens again. Closing a day does not cancel its bookings.
 
-The day before a confirmed booking, a [daily task](#daily-tasks) reminds its customer, unless the shop is closed that day. Whoever books or is confirmed later that day gets no reminder. If the daily limit is over, start the task again by hand the same day: it only takes the ones that are missing.
+The day before a confirmed booking, a [daily task](#daily-tasks) reminds its customer, unless the shop is closed that day. Whoever books or is confirmed later that day gets no reminder. If the task fails, for example because the daily limit is over, start it again by hand the same day: it only takes the ones that are missing.
 
 Admins can turn on an email for each new booking, in their profile. It needs the `SUPABASE_SECRET_KEY` of the [emails](#emails). It is sent after the customer gets the answer, so a failure does not change the booking. Only the first 3 bookings of each customer in 24 hours send one, so nobody can use up the daily limit by booking many times.
 
