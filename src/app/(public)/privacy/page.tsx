@@ -28,8 +28,8 @@ export default async function PrivacyPage() {
           algún inconveniente.
         </li>
         <li>
-          <strong>Correo:</strong> para que entres a tu cuenta, recuperes la contraseña y sepas si
-          tu turno cambió.
+          <strong>Correo:</strong> para que entres a tu cuenta, recuperes la contraseña, sepas si tu
+          turno cambió y lo recuerdes el día anterior.
         </li>
         <li>
           <strong>Fecha de nacimiento:</strong> para el descuento de cumpleaños, y para saludarte

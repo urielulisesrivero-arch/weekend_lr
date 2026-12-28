@@ -59,6 +59,7 @@ If a pull request has migrations, apply them to the test project right before yo
 | Task | When, in Argentina | What it does |
 |---|---|---|
 | `/api/cron/receipts` | Between 5:00 and 6:00 | Deletes the receipts that no booking uses, a day after they were uploaded |
+| `/api/cron/reminders` | Between 9:00 and 10:00 | Reminds the customers of their confirmed bookings of the next day |
 | `/api/cron/birthday` | Between 10:00 and 11:00 | Sends the birthday emails |
 
 The receipt of a booking is only deleted with the [data of its customer](#personal-data), whatever its status. If a customer takes more than a day to book after uploading a receipt, the page asks for it again.
@@ -194,9 +195,11 @@ The booking changes even if the email fails. The email is not sent again, and th
 
 Customers also get an email when an admin closes a day that they booked. The panel asks first, and then lists those customers until their bookings are cancelled or the day opens again. Closing a day does not cancel its bookings.
 
+The day before a confirmed booking, a [daily task](#daily-tasks) reminds its customer, unless the shop is closed that day. Whoever books or is confirmed later that day gets no reminder. If the daily limit is over, start the task again by hand the same day: it only takes the ones that are missing.
+
 Admins can turn on an email for each new booking, in their profile. It needs the `SUPABASE_SECRET_KEY` of the [emails](#emails). It is sent after the customer gets the answer, so a failure does not change the booking. Only the first 3 bookings of each customer in 24 hours send one, so nobody can use up the daily limit by booking many times.
 
-These emails fit in the 300 per day of the free plan: with 40 bookings in a day and 2 admins with the alerts, they are 80 alerts and 40 answers, which leaves 180 for the codes of the accounts. A message of news to many customers can use up the rest, so send it when the shop is closing.
+These emails fit in the 300 per day of the free plan: with 40 bookings in a day and 2 admins with the alerts, they are 80 alerts, 40 answers, and 40 reminders, which leaves 140 for the codes of the accounts. A message of news to many customers can use up the rest, so send it when the shop is closing.
 
 ### Account emails
 
