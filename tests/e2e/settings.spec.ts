@@ -47,6 +47,7 @@ test("an admin changes the payment and contact details, and customers see them",
   await question.getByRole("button", { name: "Volver" }).click();
   await expect(question).toBeHidden();
   await form.getByRole("button").click();
+  await expect(question).toBeVisible();
   await form.getByLabel("Titular").fill("Otra Prueba");
   await expect(question).toBeHidden();
   await form.getByLabel("Titular").fill("Ana Prueba");
