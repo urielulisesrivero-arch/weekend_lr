@@ -62,6 +62,7 @@ it.each([
   [{ message: "birthday_not_available" }, "El descuento de cumpleaños no está disponible"],
   [{ message: "balance_not_available" }, "Ya no tienes plata a favor"],
   [{ message: "balance_changed" }, "Tu plata a favor cambió"],
+  [{ message: "too_many_pending" }, "Ya tienes 5 turnos pendientes"],
   [{ message: "receipt_required" }, "No encontramos el comprobante"],
   [{ message: "duplicate key value", code: "23505" }, "Ese comprobante ya se usó"],
   [{ message: "anything else" }, "No pudimos reservar"],

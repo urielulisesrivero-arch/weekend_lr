@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { createClient } from "@/shared/lib/supabase/browser";
-import { checkReceipt, receiptPath, RECEIPT_TYPES } from "../domain/receipt";
+import { checkReceipt, receiptErrorMessage, receiptPath, RECEIPT_TYPES } from "../domain/receipt";
 
 type Props = {
   customerId: string;
@@ -49,7 +49,7 @@ export function ReceiptUpload({ customerId, onChange }: Props) {
     setUploading(false);
     if (failure) {
       onChange(receipt?.path ?? "");
-      return fail("No pudimos subir el comprobante. Intenta de nuevo.");
+      return fail(receiptErrorMessage(failure));
     }
     setReceipt({
       path,

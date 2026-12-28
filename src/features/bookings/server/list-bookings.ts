@@ -1,3 +1,4 @@
+import { shopToday } from "@/features/schedule/domain/closed-date";
 import { createClient } from "@/shared/lib/supabase/server";
 import type { BookingPayment } from "../domain/booking";
 
@@ -39,4 +40,17 @@ export async function listCustomerBookings(customerId: string): Promise<Customer
     .overrideTypes<BookingRow<CustomerBooking>[], { merge: false }>();
   if (error) throw new Error("Could not load the bookings", { cause: error });
   return data.map(withPayment);
+}
+
+/** The ones that count for `MAX_PENDING`. */
+export async function countPendingBookings(customerId: string) {
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("bookings")
+    .select("id", { count: "exact", head: true })
+    .eq("customer_id", customerId)
+    .eq("status", "pending")
+    .gte("booking_date", shopToday());
+  if (error) throw new Error("Could not count the pending bookings", { cause: error });
+  return count ?? 0;
 }
