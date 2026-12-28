@@ -54,6 +54,7 @@ const OWN_FUNCTIONS = [
   "public.list_my_missions",
   "public.redeem_reward",
   "public.request_mission",
+  "public.set_booking_alerts",
   "public.set_own_news",
   "public.update_own_contact",
 ];
