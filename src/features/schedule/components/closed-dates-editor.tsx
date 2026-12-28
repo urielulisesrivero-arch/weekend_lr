@@ -1,14 +1,18 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Field } from "@/shared/components/field";
 import { formatDate } from "../domain/closed-date";
-import { addClosedDate, removeClosedDate } from "../server/actions";
+import { formatDay } from "../domain/opening-day";
+import { addClosedDate, removeClosedDate, type ScheduleState } from "../server/actions";
 import type { ClosedDate } from "../server/schedule";
 import { ClosingWarning } from "./closing-warning";
 
 export function ClosedDatesEditor({ dates }: { dates: ClosedDate[] }) {
   const [state, action, pending] = useActionState(addClosedDate, {});
+  // The warning is about what was sent, so it goes away when the form changes.
+  const [edited, setEdited] = useState<ScheduleState>();
+  const date = state.values?.closed_on;
   return (
     <section aria-labelledby="closed-dates-title">
       <h2 id="closed-dates-title">Fechas cerradas</h2>
@@ -28,13 +32,13 @@ export function ClosedDatesEditor({ dates }: { dates: ClosedDate[] }) {
           ))}
         </ul>
       )}
-      <form action={action} aria-label="Cerrar una fecha">
+      <form action={action} onChange={() => setEdited(state)} aria-label="Cerrar una fecha">
         <Field
           label="Fecha"
           name="closed_on"
           type="date"
           required
-          defaultValue={state.values?.closed_on}
+          defaultValue={date}
           errors={state.errors?.closed_on}
         />
         <Field
@@ -47,7 +51,12 @@ export function ClosedDatesEditor({ dates }: { dates: ClosedDate[] }) {
         <button disabled={pending}>Cerrar esta fecha</button>
         {state.message && <p role={state.success ? "status" : "alert"}>{state.message}</p>}
       </form>
-      <ClosingWarning {...{ state, action, pending }} />
+      {state !== edited && date && (
+        <ClosingWarning
+          {...{ state, action, pending }}
+          accept={`Sí, cerrar el ${formatDay(date).toLowerCase()}`}
+        />
+      )}
     </section>
   );
 }

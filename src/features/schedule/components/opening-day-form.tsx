@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, type MouseEvent } from "react";
+import { useActionState, useState, type MouseEvent } from "react";
 import { describeHours, weekdayName, type OpeningDay } from "../domain/opening-day";
-import { saveOpeningDay } from "../server/actions";
+import { saveOpeningDay, type ScheduleState } from "../server/actions";
 import { ClosingWarning } from "./closing-warning";
 import { HoursFields } from "./hours-fields";
 
@@ -15,6 +15,8 @@ function checkOnlyOpenDays({ currentTarget }: MouseEvent<HTMLButtonElement>) {
 /** One line with the hours of the day, which opens the form to change them. */
 export function OpeningDayForm({ day }: { day: OpeningDay }) {
   const [state, action, pending] = useActionState(saveOpeningDay.bind(null, day.weekday), {});
+  // The warning is about what was sent, so it goes away when the form changes.
+  const [edited, setEdited] = useState<ScheduleState>();
   const name = weekdayName(day.weekday);
   const id = `day-${day.weekday}`;
   const open = state.values ? state.values.open === "on" : day.open;
@@ -23,7 +25,7 @@ export function OpeningDayForm({ day }: { day: OpeningDay }) {
       <summary>
         {name}: {describeHours(day)}
       </summary>
-      <form action={action} aria-label={name}>
+      <form action={action} onChange={() => setEdited(state)} aria-label={name}>
         <p>
           <input
             // React keeps the first default of a checkbox, so a saved change needs a new one.
@@ -42,7 +44,7 @@ export function OpeningDayForm({ day }: { day: OpeningDay }) {
         </button>
         {state.message && <p role={state.success ? "status" : "alert"}>{state.message}</p>}
       </form>
-      <ClosingWarning {...{ state, action, pending }} />
+      {state !== edited && <ClosingWarning {...{ state, action, pending }} />}
     </details>
   );
 }
