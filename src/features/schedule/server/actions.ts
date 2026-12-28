@@ -19,7 +19,10 @@ export async function saveOpeningDay(
   formData: FormData,
 ): Promise<FormState> {
   const values = readFields(formData, ["open", ...HOURS]);
-  const parsed = openingDaySchema.safeParse(values);
+  // The form hides the hours of a closed day, so they keep the last ones saved.
+  const parsed = values.open
+    ? openingDaySchema.safeParse(values)
+    : ({ success: true, data: { open: false } } as const);
   if (!parsed.success) {
     return { errors: z.flattenError(parsed.error).fieldErrors, values };
   }

@@ -330,6 +330,19 @@ textarea {
   background: var(--paper);
   color: var(--ink);
 }
+.with-button {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 28rem;
+}
+.with-button input {
+  min-width: 0;
+}
+.with-button button {
+  flex: none;
+  /* The same width with both words, so the input does not move. */
+  min-width: 6.5rem;
+}
 textarea {
   max-width: 40rem;
   resize: vertical;
@@ -567,6 +580,15 @@ summary {
   font-weight: 600;
   cursor: pointer;
 }
+.week {
+  margin-bottom: 2rem;
+}
+.week details {
+  border-bottom: 1px solid var(--line);
+}
+.week form:has([name="open"]:not(:checked)) .fields {
+  display: none;
+}
 
 /* Home */
 .hero {
@@ -670,6 +692,14 @@ iframe {
 }
 
 /* The four haircuts to choose from, and the chosen one. On a phone, it takes the whole width. */
+#haircuts-title {
+  margin-bottom: 0.5rem;
+  font-size: clamp(1.625rem, 7vw, 2.5rem);
+  text-transform: uppercase;
+}
+#haircuts-title + p {
+  font-size: 1.125rem;
+}
 .haircuts {
   display: grid;
   gap: 1rem;
