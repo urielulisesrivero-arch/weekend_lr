@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  startTransition,
-  useActionState,
-  useId,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { startTransition, useActionState, useId, useState, type FormEvent } from "react";
 import { BIRTHDAY_DISCOUNT_PERCENT } from "@/features/birthday-discount/domain/birthday";
 import { ReceiptUpload } from "@/features/payments/components/receipt-upload";
 import { describeMyBalance, describeRest } from "@/features/payments/domain/balance";
@@ -16,6 +9,8 @@ import type { Redemption } from "@/features/points/server/points";
 import type { OpenDate } from "@/features/schedule/domain/open-dates";
 import { formatPesos } from "@/features/services/domain/price";
 import type { Service } from "@/features/services/server/list-services";
+import { PaymentDetails } from "@/features/settings/components/payment-details";
+import type { ShopSettings } from "@/features/settings/domain/settings";
 import { BIRTHDAY, describeMissing } from "../domain/booking";
 import { createBooking } from "../server/actions";
 
@@ -29,12 +24,11 @@ type Props = {
   dates: OpenDate[];
   /** Discount codes that the customer has not used yet. */
   codes: Redemption[];
-  /** The payment details, shown between the total and the receipt. */
-  children: ReactNode;
+  settings: ShopSettings;
 };
 
 export function BookingForm(props: Props) {
-  const { customerId, balance, birthdayDates, services, dates, codes } = props;
+  const { customerId, balance, birthdayDates, services, dates, codes, settings } = props;
   const [state, action, pending] = useActionState(createBooking, {});
   const statusId = useId();
   const [serviceId, setServiceId] = useState("");
@@ -145,17 +139,14 @@ export function BookingForm(props: Props) {
           </label>
         </p>
       )}
-      {price !== undefined && (
+      {usesBalance && price !== undefined && (
         <p className="card">
-          <strong>
-            {usesBalance ? "Total" : "Total a transferir"}: ${formatPesos(price)}
-          </strong>
-          {usesBalance && <> {describeRest(balance, price)}</>}
+          <strong>Total: ${formatPesos(price)}</strong> {describeRest(balance, price)}
         </p>
       )}
       {/* Hidden and not removed, so a receipt that is already uploaded is kept. */}
       <div hidden={usesBalance}>
-        {props.children}
+        <PaymentDetails settings={settings} total={price} />
         <ReceiptUpload customerId={customerId} onChange={setReceiptPath} />
       </div>
       <input type="hidden" name="balance_cents" value={usesBalance ? balance : ""} />

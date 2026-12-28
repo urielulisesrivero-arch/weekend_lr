@@ -55,6 +55,7 @@ it.each([
 it.each([
   [{ message: "day_closed" }, "Ese día ya no está disponible"],
   [{ message: "booking_in_the_past" }, "Ese día ya no está disponible"],
+  [{ message: "booking_too_far" }, "Ese día ya no está disponible"],
   [{ message: "service_not_available" }, "Ese servicio ya no está disponible"],
   [{ message: "price_changed" }, "El precio de este servicio cambió"],
   [{ message: "code_not_available" }, "Ese código de descuento ya no se puede usar"],

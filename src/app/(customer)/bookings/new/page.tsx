@@ -11,7 +11,6 @@ import {
   listSpecialDates,
 } from "@/features/schedule/server/schedule";
 import { listServices } from "@/features/services/server/list-services";
-import { PaymentDetails } from "@/features/settings/components/payment-details";
 import { getSettings } from "@/features/settings/server/settings";
 
 export const metadata: Metadata = { title: "Reservar un turno" };
@@ -43,9 +42,8 @@ export default async function NewBookingPage() {
           closed.map((item) => item.closed_on),
           special,
         )}
-      >
-        <PaymentDetails settings={settings} />
-      </BookingForm>
+        settings={settings}
+      />
     </>
   );
 }

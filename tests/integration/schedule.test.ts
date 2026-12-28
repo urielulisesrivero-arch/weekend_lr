@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { DAYS_AHEAD } from "@/features/schedule/domain/open-dates";
 import { createDatabase, type TestDatabase } from "./database";
 
 let db: TestDatabase;
@@ -39,6 +40,20 @@ async function book(date: string) {
 }
 
 describe("booking on opening days", () => {
+  it("accepts the last day that the page offers, and refuses the next one", async () => {
+    const [last, after] = await db.query<{ date: string }>(
+      `select (private.shop_now()::date + days)::text as date
+       from generate_series($1::int - 1, $1::int) days order by days`,
+      [DAYS_AHEAD],
+    );
+    await db.as(admin, SPECIAL_DATE, [last!.date, "10:00", "13:00"]);
+    await db.as(admin, SPECIAL_DATE, [after!.date, "10:00", "13:00"]);
+    await expect(book(last!.date)).resolves.toHaveLength(1);
+    await expect(book(after!.date)).rejects.toThrow("booking_too_far");
+    await expect(book("2035-01-10")).rejects.toThrow("booking_too_far");
+    await db.query("delete from public.special_dates");
+  });
+
   it.each([2, 3, 4, 5, 6])("accepts weekday %i", async (weekday) => {
     await expect(book(next(weekday))).resolves.toHaveLength(1);
   });

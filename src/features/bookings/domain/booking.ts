@@ -91,6 +91,7 @@ const DAY_NOT_AVAILABLE =
 const MESSAGES: Record<string, string> = {
   day_closed: DAY_NOT_AVAILABLE,
   booking_in_the_past: DAY_NOT_AVAILABLE,
+  booking_too_far: DAY_NOT_AVAILABLE,
   service_not_available: "Ese servicio ya no está disponible. Elige otro.",
   price_changed:
     "El precio de este servicio cambió. Si ya transferiste, escríbenos antes de reservar o volver a transferir.",

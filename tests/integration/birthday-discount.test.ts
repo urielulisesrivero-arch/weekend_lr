@@ -62,7 +62,16 @@ async function birthdayYear(birth: string, date: string) {
   return row!.year;
 }
 
+/** Changes the time that the database reads, as SQL. */
+const setClock = (time: string) =>
+  db.query(`create or replace function private.shop_now() returns timestamp
+    language sql stable set search_path = '' as $$ select ${time} $$`);
+
 describe("birthday discount", () => {
+  // Customers can only book the next days.
+  beforeAll(() => setClock(`timestamp '${addDays(BIRTHDAY, -5)} 12:00'`));
+  afterAll(() => setClock("now() at time zone 'America/Argentina/Buenos_Aires'"));
+
   it("takes half of the price and gives no points, even on a Thursday", async () => {
     for (let days = 0; days < 7; days++) {
       // Each weekday needs its own birthday.
