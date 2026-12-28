@@ -187,6 +187,12 @@ Brevo adds its own link to unsubscribe in the header of each email, which some e
 
 News and birthday emails share the limits of the Brevo plan. The free plan allows 300 emails per day and adds the Brevo logo. If news use up the daily limit before the birthday emails start, the greetings of that day are lost, because they are not sent later. Send long lists after 11:00, or choose a plan with a higher limit.
 
+### Changes of the payment details
+
+Whoever changes the alias receives the transfers of the customers. When an admin saves another alias, CVU, account holder, Mercado Pago link, or WhatsApp in "Pagos y contacto", the panel shows what is going to change and asks first. Then every active admin gets an email, also the one who made the change, because someone else may be using their account.
+
+A trigger of the database keeps who made each change, when, and the value before, in `settings_changes`. The panel shows the last 50. Nobody can change or delete them from the site, not even with the secret key. A change made in Supabase is kept too, without a name, but it sends no email.
+
 ### Booking emails
 
 Customers get an email when an admin confirms, rejects, or cancels their booking, even if they do not accept news. Give it a sender that is not the one of the news, because whoever unsubscribes from a sender with the link of Brevo stops getting all its emails. The one of the account emails works.

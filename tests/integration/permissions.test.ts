@@ -32,6 +32,7 @@ profiles: authenticated SELECT
 redemptions: authenticated SELECT
 rewards: authenticated SELECT
 rewards: authenticated UPDATE (discount_percent, points)
+settings_changes: authenticated SELECT
 services: anon SELECT
 services: authenticated INSERT
 services: authenticated SELECT

@@ -1,6 +1,8 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { createAccount, loginAsAdmin, loginAsCustomer } from "./accounts";
+import { createAccount, loginAsAdmin, loginAsCustomer, serviceClient } from "./accounts";
 import { openAdminSection } from "./admin-section";
+import { inbox } from "./inbox";
 
 test("an admin changes the payment and contact details, and customers see them", async ({
   page,
@@ -9,7 +11,19 @@ test("an admin changes the payment and contact details, and customers see them",
   // The projects run at the same time on one database, and there is only one row of settings.
   test.skip(testInfo.project.name === "phone", "Runs once, on desktop");
 
-  await loginAsAdmin(page, await createAccount("admin"));
+  // Nobody can delete the history, so it may have changes of another run.
+  const saved = () => serviceClient().from("shop_settings").select().single();
+  const empty = {
+    transfer_alias: "",
+    cvu: "",
+    account_holder: "",
+    mercado_pago_url: "",
+    whatsapp: "",
+  };
+  const reset = await serviceClient().from("shop_settings").update(empty).eq("id", true);
+  expect(reset.error).toBeNull();
+  const [admin, otherAdmin] = [await createAccount("admin"), await createAccount("admin")];
+  await loginAsAdmin(page, admin);
   await openAdminSection(page, "Pagos y contacto");
   const form = page.getByRole("form", { name: "Datos de pago y contacto" });
   await form.getByLabel("Alias").fill("alias.de.prueba");
@@ -23,8 +37,32 @@ test("an admin changes the payment and contact details, and customers see them",
 
   await form.getByLabel("CVU").fill("0000003100012345678907");
   await form.getByRole("button").click();
-  await expect(form.getByRole("status")).toBeVisible();
+  const question = page.getByRole("form", { name: "Confirmar los cambios" });
+  const accept = question.getByRole("button", { name: "Sí, guardar" });
+  const history = page.getByRole("region", { name: "Cambios anteriores" });
+  await expect(question).toContainText("Alias: antes vacío, ahora alias.de.prueba");
+  await expect(question).toContainText("WhatsApp: antes vacío, ahora +54 9 11 2345 6789");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  // Nothing is saved until the admin accepts, and changing the form takes the question away.
+  await question.getByRole("button", { name: "Volver" }).click();
+  await expect(question).toBeHidden();
+  await form.getByRole("button").click();
+  await form.getByLabel("Titular").fill("Otra Prueba");
+  await expect(question).toBeHidden();
+  await form.getByLabel("Titular").fill("Ana Prueba");
+  expect((await saved()).data).toMatchObject(empty);
+  expect(await inbox(admin)).toEqual([]);
+  await form.getByRole("button").click();
+  await accept.click();
+  await expect(form.getByRole("status")).toContainText("Les avisamos por correo a los admins.");
   await expect(form.getByLabel("WhatsApp")).toHaveValue("+54 9 11 2345 6789");
+  await expect(history.getByRole("listitem").filter({ hasText: admin.fullName })).toHaveCount(5);
+  for (const person of [admin, otherAdmin]) {
+    const [email, ...others] = await inbox(person);
+    expect(others).toEqual([]);
+    expect(email!.subject).toBe("Cambiaron los datos de pago o contacto");
+    expect(email!.html).toContain(`${admin.fullName} cambió`);
+  }
 
   const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
   const visitor = await context.newPage();
@@ -67,10 +105,18 @@ test("an admin changes the payment and contact details, and customers see them",
     "https://link.mercadopago.com.ar/prueba",
   );
 
+  await form.getByRole("button").click();
+  await expect(form.getByRole("status")).toHaveText("No hay cambios para guardar.");
   await form.getByLabel("Alias").fill("alias.nuevo");
   await form.getByRole("button").click();
+  await accept.click();
   await expect(form.getByLabel("Alias")).toHaveValue("alias.nuevo");
   await expect(form.getByRole("status")).toBeVisible();
+  const latest = history.getByRole("listitem").first();
+  await expect(latest).toContainText(admin.fullName);
+  await expect(latest).toContainText("Alias: antes alias.de.prueba, ahora alias.nuevo");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await inbox(otherAdmin)).toHaveLength(2);
   await expect(async () => {
     await visitor.reload();
     await expect(visitor.getByText("Alias: alias.nuevo")).toBeVisible({ timeout: 1000 });
