@@ -370,6 +370,60 @@ describe("a text with SQL", () => {
     expect(found.map(({ id }) => id)).not.toContain(victim.id);
   });
 
+  it.each(INJECTIONS)("is kept as a text in what an admin writes: %s", async (text) => {
+    const before = await snapshot();
+    const inputs = {
+      "public.services (name, price_cents, points) values ($1, 100, 1)": ["name"],
+      "public.missions (name, points, period) values ($1, 1, 'month')": ["name"],
+      "public.news_messages (id, subject, body, photo_alt) values (gen_random_uuid(), $1, $1, $1)":
+        ["subject", "body", "photo_alt"],
+      "public.closed_dates (closed_on, reason) values ('2030-01-01', $1)": ["reason"],
+    };
+    for (const [insert, columns] of Object.entries(inputs)) {
+      const table = insert.split(" ")[0]!;
+      await db.as(admin, `insert into ${insert}`, [text]);
+      for (const column of columns) {
+        const saved = await db.query(`select 1 from ${table} where ${column} = $1`, [text]);
+        expect(saved, `${table}.${column}`).toHaveLength(1);
+      }
+      await db.query(`delete from ${table} where ${columns[0]} = $1`, [text]);
+    }
+    // Nothing else changed.
+    expect(await snapshot()).toEqual(before);
+
+    for (const column of [
+      "transfer_alias",
+      "cvu",
+      "account_holder",
+      "mercado_pago_url",
+      "whatsapp",
+    ]) {
+      const save = db.as(admin, `update public.shop_settings set ${column} = $1`, [text]);
+      // Some only accept their own format.
+      const refused = await save.then(
+        () => false,
+        (error: Error) => /check constraint/.test(error.message),
+      );
+      const [settings] = await db.query(`select ${column} as value from public.shop_settings`);
+      if (!refused) expect(settings, column).toEqual({ value: text });
+      else expect(settings, column).not.toEqual({ value: text });
+    }
+
+    await db.query(
+      "update public.bookings set status = 'pending', rejection_reason = null where id = $1",
+      [victim.booking],
+    );
+    await db.as(admin, "select public.set_booking_status($1, 'rejected', $2)", [
+      victim.booking,
+      text,
+    ]);
+    expect(
+      await db.query("select rejection_reason from public.bookings where id = $1", [
+        victim.booking,
+      ]),
+    ).toEqual([{ rejection_reason: text }]);
+  });
+
   it.each(INJECTIONS)("finds no code, receipt, or phone: %s", async (text) => {
     const before = await snapshot();
     for (const name of ["use_redemption", "refund_redemption"]) {
