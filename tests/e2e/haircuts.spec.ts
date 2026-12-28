@@ -84,7 +84,7 @@ test("the chosen haircut is big, and the page does not move when it changes", as
   const viewer = page.locator("haircut-360");
   await loaded(chosen(page, "Low Mullet"), "low-mullet");
   await page
-    .getByRole("heading", { name: "Elige tu corte" })
+    .getByRole("heading", { name: "Encontrá tu próximo look" })
     .evaluate((title) => title.scrollIntoView({ block: "start" }));
   await expect(viewer).toBeInViewport({ ratio: 1 });
   const before = await place(viewer);

@@ -37,8 +37,8 @@ export function Haircuts() {
   const [chosen, setChosen] = useState(HAIRCUTS[0]!);
   return (
     <section aria-labelledby="haircuts-title">
-      <h2 id="haircuts-title">Elige tu corte</h2>
-      <p>Toca un corte para verlo en grande. Deslízalo para girarlo.</p>
+      <h2 id="haircuts-title">Encontrá tu próximo look</h2>
+      <p>Mirá cada corte desde todos los ángulos.</p>
       <div className="haircuts">
         <div className="haircut-choices" role="radiogroup" aria-labelledby="haircuts-title">
           {HAIRCUTS.map((haircut) => (

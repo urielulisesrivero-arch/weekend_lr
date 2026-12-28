@@ -692,6 +692,14 @@ iframe {
 }
 
 /* The four haircuts to choose from, and the chosen one. On a phone, it takes the whole width. */
+#haircuts-title {
+  margin-bottom: 0.5rem;
+  font-size: clamp(1.625rem, 7vw, 2.5rem);
+  text-transform: uppercase;
+}
+#haircuts-title + p {
+  font-size: 1.125rem;
+}
 .haircuts {
   display: grid;
   gap: 1rem;
