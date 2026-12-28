@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { PhoneConfirmedForm } from "@/features/users/components/phone-confirmed-form";
 import { Field } from "@/shared/components/field";
+import { PasswordField } from "@/shared/components/password-field";
 import { register, type AuthState } from "../server/actions";
 import { ConfirmEmailForm } from "./confirm-email-form";
 
@@ -64,10 +65,9 @@ export function RegisterForm({ next }: { next?: string }) {
             defaultValue={values?.birthDate}
             errors={errors?.birthDate}
           />
-          <Field
+          <PasswordField
             label="Contraseña (mínimo 8 caracteres)"
             name="password"
-            type="password"
             autoComplete="new-password"
             minLength={8}
             required

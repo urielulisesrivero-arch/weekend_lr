@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Field } from "@/shared/components/field";
+import { PasswordField } from "@/shared/components/password-field";
 import { login } from "../server/actions";
 import { ConfirmEmailForm } from "./confirm-email-form";
 
@@ -19,13 +20,7 @@ export function LoginForm({ next }: { next?: string }) {
         required
         defaultValue={state.values?.email}
       />
-      <Field
-        label="Contraseña"
-        name="password"
-        type="password"
-        autoComplete="current-password"
-        required
-      />
+      <PasswordField label="Contraseña" name="password" autoComplete="current-password" required />
       <button disabled={pending}>Iniciar sesión</button>
       {state.message && <p role="alert">{state.message}</p>}
     </form>

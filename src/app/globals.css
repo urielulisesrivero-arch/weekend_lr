@@ -330,6 +330,19 @@ textarea {
   background: var(--paper);
   color: var(--ink);
 }
+.with-button {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 28rem;
+}
+.with-button input {
+  min-width: 0;
+}
+.with-button button {
+  flex: none;
+  /* The same width with both words, so the input does not move. */
+  min-width: 6.5rem;
+}
 textarea {
   max-width: 40rem;
   resize: vertical;
@@ -566,6 +579,15 @@ summary {
   padding-block: 0.625rem;
   font-weight: 600;
   cursor: pointer;
+}
+.week {
+  margin-bottom: 2rem;
+}
+.week details {
+  border-bottom: 1px solid var(--line);
+}
+.week form:has([name="open"]:not(:checked)) .fields {
+  display: none;
 }
 
 /* Home */

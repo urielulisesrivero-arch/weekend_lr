@@ -21,14 +21,18 @@ export default async function AdminSchedulePage() {
   return (
     <>
       <h1>Días y horarios</h1>
-      {days.map((day) => (
-        <OpeningDayForm key={day.weekday} day={day} />
-      ))}
+      <ClosedDatesEditor dates={closedDates} />
       <SpecialDatesEditor
         dates={specialDates}
         closedDates={closedDates.map((item) => item.closed_on)}
       />
-      <ClosedDatesEditor dates={closedDates} />
+      <section aria-labelledby="week-title" className="week">
+        <h2 id="week-title">Horario de la semana</h2>
+        <p>Toca un día para cambiarlo.</p>
+        {days.map((day) => (
+          <OpeningDayForm key={day.weekday} day={day} />
+        ))}
+      </section>
     </>
   );
 }
