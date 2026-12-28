@@ -41,6 +41,10 @@ async function createBooking(person: Person, daysFromToday = 0) {
   return booking.data;
 }
 
+/** Without the ones about a closed day, because the test of the schedule may close today. */
+const answers = async (person: Person) =>
+  (await inbox(person)).filter(({ subject }) => !subject.endsWith("vamos a estar cerrados"));
+
 async function points(customerId: string) {
   const { data, error } = await serviceClient()
     .from("points_balances")
@@ -403,7 +407,7 @@ test("a customer gets one email for each change of their booking", async ({ page
   await expect(page.getByText("Le avisamos por correo.")).toBeVisible();
   await item(second, customer).getByRole("button", { name: "Confirmar: " }).click();
   await expect(second.getByText("Este turno ya había cambiado")).toBeVisible();
-  const [confirmed, ...others] = await inbox(customer);
+  const [confirmed, ...others] = await answers(customer);
   expect(others).toEqual([]);
   expect(confirmed!.from).toBe("turnos@example.com");
   expect(confirmed!.subject).toMatch(/^Tu turno del .+ fue confirmado$/);
@@ -412,7 +416,7 @@ test("a customer gets one email for each change of their booking", async ({ page
   await openList(page, "Confirmados");
   await changeWithWarning(page, customer, "Cancelar", "queda a favor del cliente");
   await expect(page.getByText("Cancelamos el turno. Le avisamos por correo.")).toBeVisible();
-  const emails = await inbox(customer);
+  const emails = await answers(customer);
   expect(emails).toHaveLength(2);
   expect(emails[1]!.subject).toMatch(/fue cancelado$/);
   expect(emails[1]!.html).toContain("El pago quedó a tu favor.");
@@ -428,7 +432,7 @@ test("the email about a rejection has its reason", async ({ page }) => {
   await dialog.getByLabel("No llegó el dinero.").check();
   await dialog.getByRole("button", { name: "Sí, continuar" }).click();
   await expect(page.getByText("Rechazamos el turno. Le avisamos por correo.")).toBeVisible();
-  const emails = await inbox(customer);
+  const emails = await answers(customer);
   expect(emails).toHaveLength(1);
   expect(emails[0]!.subject).toMatch(/fue rechazado$/);
   expect(emails[0]!.html).toContain("Motivo: No llegó el dinero.");
@@ -443,7 +447,7 @@ test("a booking changes even if its email fails, and the admin knows", async ({ 
   await item(page, customer).getByRole("button", { name: "Confirmar: " }).click();
   await expect(page.getByRole("status")).toContainText("avísale por WhatsApp");
   await limitEmails(customer.email, false);
-  expect(await inbox(customer)).toEqual([]);
+  expect(await answers(customer)).toEqual([]);
   expect(await points(booking.customer_id)).toBe(100);
 });
 
@@ -467,5 +471,5 @@ test("nobody gets an email when the customer cancels or does not come", async ({
   await page.getByRole("button", { name: "Cancelar: Corte" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Sí, continuar" }).click();
   await expect(page.getByText("Cancelamos tu turno.")).toBeVisible();
-  expect([...(await inbox(cancels)), ...(await inbox(misses))]).toEqual([]);
+  expect([...(await answers(cancels)), ...(await answers(misses))]).toEqual([]);
 });
