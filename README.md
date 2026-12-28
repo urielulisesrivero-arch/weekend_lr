@@ -178,6 +178,8 @@ Customers get an email when an admin confirms, rejects, or cancels their booking
 
 The booking changes even if the email fails. The email is not sent again, and the panel tells the admin to write on WhatsApp. These emails count for the daily limit of the Brevo plan too.
 
+Customers also get an email when an admin closes a day that they booked. The panel asks first, and then lists those customers until their bookings are cancelled or the day opens again. Closing a day does not cancel its bookings.
+
 Admins can turn on an email for each new booking, in their profile. It needs the `SUPABASE_SECRET_KEY` of the [emails](#emails). It is sent after the customer gets the answer, so a failure does not change the booking. Only the first 3 bookings of each customer in 24 hours send one, so nobody can use up the daily limit by booking many times.
 
 These emails fit in the 300 per day of the free plan: with 40 bookings in a day and 2 admins with the alerts, they are 80 alerts and 40 answers, which leaves 180 for the codes of the accounts. A message of news to many customers can use up the rest, so send it when the shop is closing.

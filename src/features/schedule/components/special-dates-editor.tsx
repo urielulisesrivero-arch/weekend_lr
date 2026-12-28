@@ -5,6 +5,7 @@ import { Field } from "@/shared/components/field";
 import { describeShifts, formatDay } from "../domain/opening-day";
 import type { SpecialDate } from "../domain/special-date";
 import { addSpecialDate, removeSpecialDate } from "../server/actions";
+import { ClosingWarning } from "./closing-warning";
 import { HoursFields } from "./hours-fields";
 
 type Props = {
@@ -15,6 +16,8 @@ type Props = {
 
 export function SpecialDatesEditor({ dates, closedDates }: Props) {
   const [state, action, pending] = useActionState(addSpecialDate, {});
+  // Kept for the whole list, because a date leaves it when it is removed.
+  const [removed, remove, removing] = useActionState(removeSpecialDate, {});
   return (
     <section aria-labelledby="special-dates-title">
       <h2 id="special-dates-title">Fechas con horario especial</h2>
@@ -22,14 +25,20 @@ export function SpecialDatesEditor({ dates, closedDates }: Props) {
         Para abrir un solo domingo, o para cambiar el horario de un solo día. Si quitas una fecha,
         los turnos ya reservados no se cancelan solos.
       </p>
+      {removed.message && <p role={removed.success ? "status" : "alert"}>{removed.message}</p>}
+      <ClosingWarning state={removed} action={remove} pending={removing} />
       {dates.length > 0 && (
         <ul>
           {dates.map((date) => (
             <li key={date.special_on}>
               {formatDay(date.special_on)}: {describeShifts(date)}
               {closedDates.includes(date.special_on) && " (cerrada)"}{" "}
-              <form action={removeSpecialDate.bind(null, date.special_on)}>
-                <button aria-label={`Quitar el horario especial del ${formatDay(date.special_on)}`}>
+              <form action={remove}>
+                <input type="hidden" name="special_on" value={date.special_on} />
+                <button
+                  disabled={removing}
+                  aria-label={`Quitar el horario especial del ${formatDay(date.special_on)}`}
+                >
                   Quitar
                 </button>
               </form>

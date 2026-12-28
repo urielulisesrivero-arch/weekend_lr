@@ -5,6 +5,7 @@ import { Field } from "@/shared/components/field";
 import { formatDate } from "../domain/closed-date";
 import { addClosedDate, removeClosedDate } from "../server/actions";
 import type { ClosedDate } from "../server/schedule";
+import { ClosingWarning } from "./closing-warning";
 
 export function ClosedDatesEditor({ dates }: { dates: ClosedDate[] }) {
   const [state, action, pending] = useActionState(addClosedDate, {});
@@ -46,6 +47,7 @@ export function ClosedDatesEditor({ dates }: { dates: ClosedDate[] }) {
         <button disabled={pending}>Cerrar esta fecha</button>
         {state.message && <p role={state.success ? "status" : "alert"}>{state.message}</p>}
       </form>
+      <ClosingWarning {...{ state, action, pending }} />
     </section>
   );
 }
