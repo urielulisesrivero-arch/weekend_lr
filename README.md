@@ -89,7 +89,7 @@ Each page tells the browser what it can load, in `src/shared/lib/content-securit
 
 ## Backups
 
-`.github/workflows/backup.yml` copies the data every day, between 4:00 and 5:00 in Argentina, from the project that the site uses. The copy has the database, the accounts with their passwords, the receipts, and the photos of the news. It is encrypted before it is saved in the releases of another repository, which is private. Nothing stays in this one, which is public. Once a week, someone also [copies the last backup to a disk](#copy-one-to-a-disk).
+`.github/workflows/backup.yml` copies the data every day, at 4:23 in Argentina, from the project that the site uses. GitHub can start it late or skip it, so it tries again at 8:41, 12:37, and 16:53 when the day has no backup yet. The copy has the database, the accounts with their passwords, the receipts, and the photos of the news. It is encrypted before it is saved in the releases of another repository, which is private. Nothing stays in this one, which is public. Once a week, someone also [copies the last backup to a disk](#copy-one-to-a-disk).
 
 What a customer asks to delete has to be gone from the backups in 30 days, counting the two that the receipts can take, as the [privacy page](#personal-data) says. So GitHub keeps each backup for 26 days, and the disk for 14, because it is only cleaned when someone uses it. If you change those numbers in `scripts/backup/layout.ts`, change that page too. A file that was deleted from the site stays until no backup has it.
 

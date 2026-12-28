@@ -123,6 +123,11 @@ it("a backup is encrypted, and brings everything back without GitHub", async () 
   expect(stdout + stderr).not.toContain(customer);
   // The files are only copied once.
   expect((await run("backup")).stdout).toContain(" 0 of them new");
+  // The other schedules of the day only delete what the first one could not.
+  await (await openRepository()).write(dataKey(oldName), "old");
+  process.env.GITHUB_EVENT_NAME = "schedule";
+  expect((await run("backup")).stdout).toContain("already has a backup. Deleted 1 old");
+  delete process.env.GITHUB_EVENT_NAME;
 
   process.env.BACKUP_FOLDER = folder;
   // A copy that stopped in the middle.
