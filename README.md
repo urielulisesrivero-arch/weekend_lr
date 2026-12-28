@@ -73,6 +73,20 @@ The [backups](#backups) keep the data for up to 30 days.
 
 Brevo keeps its own log of the emails. Delete the contact and its logs there if the customer asks for it.
 
+## Security
+
+Anyone can call the API of Supabase without the site, because its address and its public key are in the browser. The permissions of the database protect the data, and `tests/integration/permissions.test.ts` checks them.
+
+When you add a table, a view, or a function in a migration:
+
+1. Enable row-level security in the table, or create the view with `security_invoker = true`.
+2. Supabase gives new tables and functions every permission. Revoke them from `public`, `anon`, and `authenticated`, and grant only what is needed.
+3. Give each function `set search_path = ''`, and never build SQL from texts with `execute`.
+4. Run `npm run test:integration`. If the new permissions are right, add them to the lists in the test. A function that customers can call goes in `OWN_FUNCTIONS` if it only works with their own data, or in `ATTACKS` with what someone would send to reach the data of another customer.
+5. If the table has data of customers, add a row for the customer in `createVictim`.
+
+Each page tells the browser what it can load, in `src/shared/lib/content-security-policy.ts`. If a page needs something from another site, such as an image or a map, add its address there. Otherwise the browser blocks it, and `tests/e2e/security.spec.ts` fails. The other security headers are in `next.config.ts`.
+
 ## Backups
 
 `.github/workflows/backup.yml` copies the data every day, between 4:00 and 5:00 in Argentina, from the project that the site uses. The copy has the database, the accounts with their passwords, the receipts, and the photos of the news. It is encrypted before it is saved in the releases of another repository, which is private. Nothing stays in this one, which is public. Once a week, someone also [copies the last backup to a disk](#copy-one-to-a-disk).
