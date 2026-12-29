@@ -5,10 +5,13 @@ import { Field } from "@/shared/components/field";
 import { PasswordField } from "@/shared/components/password-field";
 import {
   changePassword,
+  changePasswordWithApp,
   requestRecovery,
   sendRecoveryCode,
   type AuthState,
+  type RecoveryState,
 } from "../server/actions";
+import { AppCodeForm } from "./app-code-form";
 import { useCaptcha } from "./captcha";
 import { CodeField, ResendCodeForm } from "./code-form";
 
@@ -48,9 +51,30 @@ export function RecoveryForm({ next }: { next?: string }) {
 type Props = { email: string; next?: string; onCorrect: () => void };
 
 function NewPasswordForm({ email, next, onCorrect }: Props) {
-  const [state, change, changing] = useActionState(changePassword.bind(null, { email, next }), {});
+  // Kept to save it after the code of the app, for the accounts that have one.
+  const [password, setPassword] = useState("");
+  const [state, change, changing] = useActionState(
+    (previous: RecoveryState, formData: FormData) => {
+      setPassword(String(formData.get("password")));
+      return changePassword({ email, next }, previous, formData);
+    },
+    {},
+  );
   const [resent, resend, sending] = useActionState(sendRecoveryCode.bind(null, email), {});
   const pending = changing || sending;
+  if (state.needsAppCode) {
+    return (
+      <>
+        <p>Ahora escribe el código que muestra para Weekend la aplicación de tu celular.</p>
+        <AppCodeForm
+          key="app"
+          action={changePasswordWithApp.bind(null, { password, next })}
+          submitLabel="Cambiar mi contraseña"
+        />
+        <p>Si perdiste tu celular, comunícate con quien administra la página.</p>
+      </>
+    );
+  }
   return (
     <>
       <p>

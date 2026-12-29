@@ -6,6 +6,7 @@ import {
   newPerson,
   readCode,
   serviceClient,
+  submitAppCode,
   submitCode,
   type Person,
 } from "./accounts";
@@ -31,7 +32,9 @@ test("signing in opens the page that the visitor wanted", async ({ page }) => {
 
 test("signing in keeps the filters of the page", async ({ page }) => {
   await page.goto("/admin/bookings?view=history");
-  await signIn(page, await createAccount("admin"));
+  const admin = await createAccount("admin");
+  await signIn(page, admin);
+  await submitAppCode(page, admin);
   await expect(page).toHaveURL(/\/admin\/bookings\?view=history$/);
 });
 

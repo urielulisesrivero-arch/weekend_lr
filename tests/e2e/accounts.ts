@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
@@ -12,7 +12,10 @@ export function newPerson() {
     password: `test-${id}`,
   };
 }
-export type Person = ReturnType<typeof newPerson>;
+export type Person = ReturnType<typeof newPerson> & {
+  /** The key of the authenticator app of an admin. */
+  appKey?: string;
+};
 
 /** Skips row-level security. Needs the secret key of a test project. */
 export function serviceClient() {
@@ -25,10 +28,43 @@ export function serviceClient() {
   });
 }
 
-/** Creates an account without the UI. */
-export async function createAccount(role: "customer" | "admin" = "customer") {
+/** The code that an authenticator app shows now for a key (RFC 6238). */
+export function appCode(key: string) {
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bits = [...key].map((c) => letters.indexOf(c).toString(2).padStart(5, "0")).join("");
+  const bytes = (bits.match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2));
+  const moment = Buffer.alloc(8);
+  moment.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const hash = createHmac("sha1", Buffer.from(bytes)).update(moment).digest();
+  const number = hash.readUInt32BE(hash.at(-1)! & 0xf) & 0x7fffffff;
+  return String(number % 1_000_000).padStart(6, "0");
+}
+
+/** Signs in without the browser of the test. */
+export const otherDevice = () =>
+  createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+
+/** Adds the authenticator app of an admin without the UI. Returns its key. */
+async function addApp({ email, password }: Person) {
+  const { auth } = otherDevice();
+  const session = await auth.signInWithPassword({ email, password });
+  if (session.error) throw session.error;
+  const app = await auth.mfa.enroll({ factorType: "totp" });
+  if (app.error) throw app.error;
+  const code = appCode(app.data.totp.secret);
+  const { error } = await auth.mfa.challengeAndVerify({ factorId: app.data.id, code });
+  if (error) throw error;
+  return app.data.totp.secret;
+}
+
+/** Creates an account without the UI. A new admin did not add their authenticator app yet. */
+export async function createAccount(role: "customer" | "admin" | "new admin" = "customer") {
   const supabase = serviceClient();
-  const person = newPerson();
+  const person: Person = newPerson();
   const { data, error } = await supabase.auth.admin.createUser({
     email: person.email,
     password: person.password,
@@ -40,10 +76,11 @@ export async function createAccount(role: "customer" | "admin" = "customer") {
     },
   });
   if (error) throw error;
-  if (role === "admin") {
-    const update = await supabase.from("profiles").update({ role }).eq("id", data.user.id);
+  if (role !== "customer") {
+    const update = await supabase.from("profiles").update({ role: "admin" }).eq("id", data.user.id);
     if (update.error) throw update.error;
   }
+  if (role === "admin") person.appKey = await addApp(person);
   return person;
 }
 
@@ -126,7 +163,15 @@ export async function loginAsCustomer(page: Page, person: Person) {
   await expect(page.getByRole("heading", { name: "Mi perfil" })).toBeVisible();
 }
 
+/** The second step to sign in as an admin. */
+export async function submitAppCode(page: Page, { appKey }: Person) {
+  await expect(page.getByRole("heading", { name: "Verificación en dos pasos" })).toBeVisible();
+  await page.getByLabel("Código de 6 números").fill(appCode(appKey!));
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+}
+
 export async function loginAsAdmin(page: Page, person: Person) {
   await submitLogin(page, person);
+  await submitAppCode(page, person);
   await expect(page.getByRole("heading", { name: "Turnos", exact: true })).toBeVisible();
 }

@@ -12,6 +12,7 @@ import { homePath, readNextPath } from "../domain/next-path";
 import { passwordSchema } from "../domain/password";
 import { registerErrorMessage, TOO_MANY_ATTEMPTS } from "../domain/register-error";
 import { registrationSchema } from "../domain/registration";
+import { checkAppCode } from "./app-code";
 import { checkCaptcha } from "./captcha";
 
 export type AuthState = FormState & {
@@ -116,7 +117,7 @@ export async function confirmAccount(
     // confirming it, and that may have been another person. Only the owner of the email has the
     // code, so what they wrote replaces it, starting with the password.
     const { fullName, phone, password } = registered.data;
-    if (!(await savePassword(supabase, password))) {
+    if (await savePassword(supabase, password)) {
       // It removes the session from this browser even if Supabase does not answer.
       await supabase.auth.signOut({ scope: "local" });
       return {
@@ -133,13 +134,15 @@ export async function confirmAccount(
   redirect(readNextPath(next) ?? "/profile");
 }
 
-/** Tries twice, because the code cannot be used again. */
+/** Tries twice, because the code cannot be used again. Returns why it failed, if it did. */
 async function savePassword(supabase: Supabase, password: string) {
+  let reason: string | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
     const { error } = await supabase.auth.updateUser({ password });
-    if (!error || error.code === "same_password") return true;
+    if (!error || error.code === "same_password") return undefined;
+    reason = error.code ?? "unknown";
   }
-  return false;
+  return reason;
 }
 
 export async function sendCode(
@@ -195,12 +198,17 @@ export async function requestRecovery(
 
 const recoverySchema = z.object({ code: codeSchema, password: passwordSchema });
 
+export type RecoveryState = FormState & {
+  /** The password is not saved yet, because this account also needs the code of its app. */
+  needsAppCode?: boolean;
+};
+
 /** Changes the password with the code of the email, and signs the person in. */
 export async function changePassword(
   { email, next }: { email: string; next?: string },
-  _previous: FormState,
+  _previous: RecoveryState,
   formData: FormData,
-): Promise<FormState> {
+): Promise<RecoveryState> {
   const fields = readFields(formData, ["code", "password"]);
   // Checked before using the code, because it works only once.
   const parsed = recoverySchema.safeParse(fields);
@@ -216,13 +224,46 @@ export async function changePassword(
     "No pudimos cambiar tu contraseña. Intenta de nuevo.",
   );
   if (redeemed.message !== undefined) return redeemed;
-  if (!(await savePassword(supabase, password))) {
+  const failure = await savePassword(supabase, password);
+  // The email alone is not enough to change it.
+  if (failure === "insufficient_aal") return { needsAppCode: true };
+  return finishRecovery(supabase, redeemed.userId, next, failure);
+}
+
+/** Changes the password of an account that also needs the code of its app. */
+export async function changePasswordWithApp(
+  { password, next }: { password: string; next?: string },
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { code } = readFields(formData, ["code"]);
+  const parsed = recoverySchema.safeParse({ code, password });
+  if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors };
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data) return { message: RECOVERY_FAILED };
+  const message = await checkAppCode(supabase, parsed.data.code, readNextPath(next));
+  if (message) return { message };
+  const failure = await savePassword(supabase, parsed.data.password);
+  return finishRecovery(supabase, data.claims.sub, next, failure);
+}
+
+const RECOVERY_FAILED = "No pudimos cambiar tu contraseña. Pide otro código e intenta de nuevo.";
+
+/** Signs the person in if the new password was saved. */
+async function finishRecovery(
+  supabase: Supabase,
+  userId: string,
+  next: string | undefined,
+  failure: string | undefined,
+): Promise<FormState> {
+  if (failure) {
     await supabase.auth.signOut({ scope: "local" });
-    return { message: "No pudimos cambiar tu contraseña. Pide otro código e intenta de nuevo." };
+    return { message: RECOVERY_FAILED };
   }
   // Supabase does it when the password is new, but not if the person chose the one that they had.
   await supabase.auth.signOut({ scope: "others" });
-  return { message: `Cambiamos tu contraseña. ${await enter(supabase, redeemed.userId, next)}` };
+  return { message: `Cambiamos tu contraseña. ${await enter(supabase, userId, next)}` };
 }
 
 /** Opens the first page of the person who just signed in. Returns why, if they cannot enter. */

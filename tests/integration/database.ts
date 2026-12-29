@@ -20,6 +20,8 @@ const SUPABASE_BASE = `
   create table auth.audit_log_entries (payload json);
   create function auth.uid() returns uuid language sql stable
     as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  create function auth.jwt() returns jsonb language sql stable
+    as $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
   create schema storage;
   grant usage on schema storage to anon, authenticated, service_role;
   create table storage.buckets (
@@ -48,18 +50,26 @@ export async function createDatabase() {
   for (const file of files) await db.exec(await readFile(new URL(file, folder), "utf8"));
 
   let sequence = 0;
+  const admins = new Set<string>();
 
   async function query<Row = Record<string, unknown>>(sql: string, params: unknown[] = []) {
     return (await db.query<Row>(sql, params)).rows;
   }
 
-  /** Runs a query the way the Supabase API would for this user, or for a visitor. */
+  /**
+   * Runs a query the way the Supabase API would for this user, or for a visitor. The admins of
+   * `createAdmin` did the second step to sign in, which is what aal2 means.
+   */
   async function as<Row = Record<string, unknown>>(
     userId: string | null,
     sql: string,
     params: unknown[] = [],
+    aal: "aal1" | "aal2" = userId && admins.has(userId) ? "aal2" : "aal1",
   ) {
     return db.transaction(async (tx) => {
+      await tx.query("select set_config('request.jwt.claims', $1, true)", [
+        JSON.stringify({ sub: userId, aal }),
+      ]);
       await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [userId ?? ""]);
       await tx.exec(`set local role ${userId ? "authenticated" : "anon"}`);
       return (await tx.query<Row>(sql, params)).rows;
@@ -80,6 +90,7 @@ export async function createDatabase() {
   async function createAdmin() {
     const id = await createUser({ full_name: "Admin Prueba" });
     await query("update public.profiles set role = 'admin' where id = $1", [id]);
+    admins.add(id);
     return id;
   }
 

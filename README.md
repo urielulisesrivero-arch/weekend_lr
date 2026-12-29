@@ -30,6 +30,8 @@ Every new account is a customer. To create the first admin, register and then ru
 update public.profiles set role = 'admin' where email = 'you@example.com';
 ```
 
+Then sign in, and add the [authenticator app](#second-step-of-the-admins) that every admin needs.
+
 ## Tests
 
 | Command | What it checks | Needs |
@@ -89,6 +91,34 @@ When you add a table, a view, or a function in a migration:
 5. If the table has data of customers, add a row for the customer in `createVictim`.
 
 Each page tells the browser what it can load, in `src/shared/lib/content-security-policy.ts`. If a page needs something from another site, such as an image or a map, add its address there. Otherwise the browser blocks it, and `tests/e2e/security.spec.ts` fails. The other security headers are in `next.config.ts`.
+
+### Second step of the admins
+
+Admins sign in with their password and with a code of 6 numbers that an authenticator app shows on their phone, such as Google Authenticator. It is included in the free plan of Supabase. Customers are never asked for it.
+
+The first time, `/second-step` shows a QR code to add the app. Until an admin adds it, whoever knows their password, or can read their email, could add their own. So ask each new admin to sign in and add it as soon as you give them the role.
+
+The database checks it too. `private.is_admin()` is false in a session without the second step, so that session only has the permissions of a customer. Use that function in every permission of an admin, never the role alone.
+
+To change a forgotten password, an admin needs the code of the email and the one of the app.
+
+In a hosted project, check in Supabase, in Authentication, Multi-Factor, that the authenticator app (TOTP) is enabled. It is by default.
+
+If an admin loses or changes their phone:
+
+1. Make sure that it is them, in person or in a call. Whoever asks could have stolen the password. If the phone was stolen, they first change the password of their email, or the thief could use it to recover the one of the site.
+2. In the Supabase SQL editor, remove their app and close their sessions, which includes the one of the lost phone:
+
+   ```sql
+   delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'admin@example.com');
+   delete from auth.sessions where user_id = (select id from auth.users where email = 'admin@example.com');
+   ```
+
+3. Ask them to sign in at that moment and scan the new QR code. If the phone was stolen, they change their password in `/recover` instead of signing in, and then scan it.
+
+A session that was open can last up to one more hour. To stop it at once, deactivate the account from another admin in "Usuarios", and activate it again after that hour.
+
+If someone stops being an admin, run the first of those lines too. Otherwise they need the app to recover their password, and the page does not ask customers for its code.
 
 ### Automatic attempts
 
@@ -180,7 +210,7 @@ It needs a Supabase project without accounts. It never writes on one that has th
 2. Write in `.env.backup` the `SUPABASE_URL`, `SUPABASE_DB_URL`, `SUPABASE_SECRET_KEY`, and `SUPABASE_DB_CERTIFICATE` of the **new** project, with the values in double quotes, and `BACKUP_PRIVATE_KEY` with the private key. With `BACKUP_FOLDER`, it reads the disk. Without it, it reads GitHub, with `BACKUP_REPOSITORY` and `BACKUP_TOKEN`.
 3. Run `npm run backup:restore`, or `npm run backup:restore -- 2026-12-28` for another day. It checks that every row and file is there. If it stops in the middle, run it again.
 4. Delete those lines from `.env.backup`, above all the private key.
-5. Set up the [account emails](#account-emails) in the new project, and change the keys of Supabase in Vercel and in the backups. People keep their password, but have to sign in again.
+5. Set up the [account emails](#account-emails) in the new project, and change the keys of Supabase in Vercel and in the backups. People keep their password, but have to sign in again. The admins add their [authenticator app](#second-step-of-the-admins) again, because the backup does not have it.
 6. Delete again the data of the customers who asked for it after that day.
 
 `npm run test:backup` tries all of this on the local Supabase, with a GitHub that is not real, and deletes what the database has.
@@ -293,7 +323,7 @@ Browsers keep the images for a year. After replacing any of them, change `VERSIO
 src/
   app/                   Routes and pages only, no business rules
     (public)/            Landing page and privacy
-    (auth)/              Login and registration
+    (auth)/              Login, second step of the admins, and registration
     (customer)/          Customer bookings, points, and profile
     (admin)/admin/       Admin panel
   features/              One folder per business capability

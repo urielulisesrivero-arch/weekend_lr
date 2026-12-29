@@ -12,8 +12,10 @@ export function readNextPath(value: unknown) {
   return path.startsWith("//") ? undefined : path;
 }
 
+type SignInPath = "/login" | "/register" | "/recover" | "/second-step" | "/second-step/expired";
+
 /** Adds the page to open after signing in to the address of a sign-in page. */
-export function withNext(path: "/login" | "/register" | "/recover", next: string | undefined) {
+export function withNext(path: SignInPath, next: string | undefined) {
   return next ? `${path}?${new URLSearchParams({ next })}` : path;
 }
 
