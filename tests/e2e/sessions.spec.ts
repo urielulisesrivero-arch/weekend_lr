@@ -59,3 +59,35 @@ for (const role of ["customer", "admin"] as const) {
     expect((await stranger.auth.refreshSession()).error).toBeNull();
   });
 }
+
+test("a session that was already closed does not say that it closed the others", async ({
+  page,
+}) => {
+  const person = await createAccount();
+  const other = await signInElsewhere(person);
+  await loginAsCustomer(page, person);
+  const tab = await page.context().newPage();
+  await tab.goto("/profile");
+  await tab.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(tab.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible();
+
+  const askAndExpectLogin = async () => {
+    await page.getByRole("button", { name: CLOSE }).click();
+    await page.getByRole("button", { name: "Sí, continuar" }).click();
+    await expect(page.getByText("Vuelve a entrar para cerrarla en todos")).toBeVisible();
+    await expect(page.getByText("Cerramos tu sesión")).toHaveCount(0);
+  };
+  await askAndExpectLogin();
+  expect((await other.auth.refreshSession()).error).toBeNull();
+
+  // Signing in opens the profile, to do it now.
+  await page.getByLabel("Correo electrónico").fill(person.email);
+  await page.getByLabel("Contraseña").fill(person.password);
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(page.getByRole("heading", { name: "Mi perfil" })).toBeVisible();
+
+  // Now another device closed it, and this browser still has its cookies.
+  expect((await other.auth.signOut({ scope: "others" })).error).toBeNull();
+  await askAndExpectLogin();
+  expect((await other.auth.refreshSession()).error).toBeNull();
+});

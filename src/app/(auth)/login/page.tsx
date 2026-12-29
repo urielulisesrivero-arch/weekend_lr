@@ -21,6 +21,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           Cerramos tu sesión en todos los dispositivos. En los otros puede tardar hasta una hora.
         </p>
       )}
+      {reason === "not-closed" && (
+        <p role="alert">
+          Tu sesión en este dispositivo ya estaba cerrada. Vuelve a entrar para cerrarla en todos.
+        </p>
+      )}
       <LoginForm next={next} />
       <p>
         <Link href={withNext("/recover", next)}>Olvidé mi contraseña</Link>

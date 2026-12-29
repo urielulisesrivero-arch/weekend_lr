@@ -145,7 +145,7 @@ test("a mistake does not use up the code", async ({ page }) => {
   await expect(page.getByText("La contraseña es demasiado larga.")).toBeVisible();
   await expect(page.getByLabel("Código de 6 números")).toHaveValue(code);
   await changePassword(page, code, "Contraseña123");
-  await expect(page.getByText("Es una de las contraseñas más usadas.")).toBeVisible();
+  await expect(page.getByText("Es una contraseña fácil de adivinar.")).toBeVisible();
   await expect(page.getByLabel("Código de 6 números")).toHaveValue(code);
   await changePassword(page, code, person.email);
   await expect(page.getByText("La contraseña no puede ser tu correo.")).toBeVisible();

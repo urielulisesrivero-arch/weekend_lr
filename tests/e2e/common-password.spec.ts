@@ -25,7 +25,7 @@ test("a customer who already had a common password still signs in", async ({ pag
 test("an admin with a common password has to choose another one", async ({ page }) => {
   const admin = await createAccount("admin");
   await submitLogin(page, await setPassword(admin, "Weekend2026"));
-  await expect(page.getByText("Tu contraseña es muy fácil de adivinar.")).toBeVisible();
+  await expect(page.getByText("Tu contraseña es fácil de adivinar.")).toBeVisible();
   await page.goto("/admin/bookings");
   await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible();
 

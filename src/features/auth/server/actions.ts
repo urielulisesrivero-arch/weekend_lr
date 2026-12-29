@@ -294,7 +294,7 @@ async function enter(supabase: Supabase, userId: string, next: unknown, easyToGu
   // An account from before this rule. Customers can go on with theirs.
   if (easyToGuess && profile.role === "admin") {
     await supabase.auth.signOut({ scope: "local" });
-    return "Tu contraseña es muy fácil de adivinar. Para entrar al panel, elige otra en «Olvidé mi contraseña».";
+    return "Tu contraseña es fácil de adivinar. Para entrar al panel, elige otra en «Olvidé mi contraseña».";
   }
   redirect(readNextPath(next) ?? homePath(profile.role));
 }
@@ -323,7 +323,13 @@ export async function login(_previous: AuthState, formData: FormData): Promise<A
 /** Supabase forgets every session of the person, so no device can renew its own. */
 export async function logoutEverywhere(): Promise<FormState> {
   const supabase = await createClient();
-  const { error } = await supabase.auth.signOut({ scope: "global" });
+  // Without an open session, the sign-out below closes nothing and gives no error.
+  const { error: closed } = await supabase.auth.getUser();
+  if (closed && [400, 401, 403, 404].includes(closed.status ?? 0)) {
+    await supabase.auth.signOut({ scope: "local" });
+    redirect("/login?reason=not-closed&next=/profile");
+  }
+  const error = closed ?? (await supabase.auth.signOut({ scope: "global" })).error;
   if (error) {
     console.error("Could not close the sessions", error.status, error.code);
     return { message: "No pudimos cerrar tus sesiones. Intenta de nuevo." };

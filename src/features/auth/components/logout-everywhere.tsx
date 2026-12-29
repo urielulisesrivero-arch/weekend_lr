@@ -8,7 +8,7 @@ import { logoutEverywhere } from "../server/actions";
 export function LogoutEverywhere() {
   const [state, action, pending] = useActionState(logoutEverywhere, {});
   return (
-    <section aria-labelledby="devices-title">
+    <div role="group" aria-labelledby="devices-title">
       <h2 id="devices-title">Tus dispositivos</h2>
       <p>¿Perdiste el celular o dejaste tu cuenta abierta en otro lugar?</p>
       <ConfirmButton
@@ -21,6 +21,6 @@ export function LogoutEverywhere() {
         disabled={pending}
       />
       {state.message && <p role="alert">{state.message}</p>}
-    </section>
+    </div>
   );
 }
