@@ -948,7 +948,7 @@ section > h2 {
 main .services li {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.75rem;
   margin: 0;
   padding: 1.125rem 0;
   border: 0;
@@ -1794,9 +1794,6 @@ main .tickets li > button.danger {
 }
 .hero + section {
   margin-top: 3.5rem;
-}
-.services small {
-  white-space: nowrap;
 }
 .mission-progress .comb {
   width: 100%;

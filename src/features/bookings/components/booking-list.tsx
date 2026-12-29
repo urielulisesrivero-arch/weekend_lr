@@ -107,6 +107,7 @@ function BookingSummary({ booking, today }: { booking: CustomerBooking; today: s
     <>
       <DayLeaf
         date={booking.booking_date}
+        today={today}
         label={formatDay(booking.booking_date)}
         status={booking.status}
       />

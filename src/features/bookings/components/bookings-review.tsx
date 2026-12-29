@@ -51,7 +51,12 @@ export function BookingsReview({
           const title = `el turno de ${customer.full_name} del ${day.toLowerCase()}`;
           return (
             <li key={booking.id}>
-              <DayLeaf date={booking.booking_date} label={day} status={booking.status} />
+              <DayLeaf
+                date={booking.booking_date}
+                today={today}
+                label={day}
+                status={booking.status}
+              />
               <h2 className="ticket-title">
                 <span>{customer.full_name}</span>{" "}
                 <span className="price">${formatPesos(booking.price_cents)}</span>
