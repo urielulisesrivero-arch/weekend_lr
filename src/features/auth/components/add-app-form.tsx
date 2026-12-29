@@ -29,6 +29,11 @@ export function AddAppForm({ next }: { next?: string }) {
       </form>
       {app && (
         <>
+          {/* Each time it is another key, and the codes of the previous one are wrong. */}
+          <p>
+            Solo sirve este código QR. Si antes escaneaste otro para Weekend, borra esa cuenta de la
+            aplicación.
+          </p>
           {/* next/image does not accept an image that is in the address. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="qr-code" src={app.qrCode} alt="Código QR para la aplicación" />

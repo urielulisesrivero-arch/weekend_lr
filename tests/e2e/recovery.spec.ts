@@ -104,6 +104,27 @@ test("an admin recovers their password and enters their panel", async ({ page })
   expect((await other.auth.signInWithPassword(changed)).error).toBeNull();
 });
 
+test("an admin asks for another email while the page asks for the code of the app", async ({
+  page,
+}) => {
+  const admin = await createAccount("admin");
+  await page.goto("/login");
+  await askForCode(page, admin.email);
+  const changed = renewed(admin);
+  const first = await readCode(admin);
+  await changePassword(page, first, changed.password);
+  // The local Supabase asks to wait one second between emails.
+  await page.waitForTimeout(1100);
+  await page.getByRole("button", { name: "Pedir otro código por correo" }).click();
+  await expect(page.getByLabel("Correo electrónico")).toHaveValue(admin.email);
+  await page.getByRole("button", { name: "Enviar el código" }).click();
+  await changePassword(page, await readCode(admin, first), changed.password);
+  // Both steps have a field and a button with the same names.
+  await expect(page.getByText("Ahora escribe el código que muestra para Weekend")).toBeVisible();
+  await submitNewCode(page, appCode(admin.appKey!));
+  await expect(page.getByRole("heading", { name: "Turnos", exact: true })).toBeVisible();
+});
+
 test("an admin without the app recovers their password and then adds it", async ({ page }) => {
   const admin = await createAccount("new admin");
   await page.goto("/login");
