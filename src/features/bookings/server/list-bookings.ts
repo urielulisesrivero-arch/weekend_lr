@@ -10,6 +10,8 @@ export type CustomerBooking = BookingPayment & {
   birthday_year: number | null;
   /** Why it was rejected. Null in the rest, and in the ones rejected before reasons existed. */
   rejection_reason: string | null;
+  /** What the balance did not cover when they booked, in cents. */
+  balance_due_cents: number;
   services: { name: string };
 };
 
@@ -33,7 +35,7 @@ export async function listCustomerBookings(customerId: string): Promise<Customer
   const { data, error } = await supabase
     .from("bookings")
     .select(
-      "id, booking_date, price_cents, status, birthday_year, paid_with_balance, rejection_reason, services(name), point_movements(kind)",
+      "id, booking_date, price_cents, status, birthday_year, paid_with_balance, rejection_reason, balance_due_cents, services(name), point_movements(kind)",
     )
     .eq("customer_id", customerId)
     .order("booking_date", { ascending: false })

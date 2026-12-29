@@ -74,6 +74,26 @@ The receipts of the bookings that were cancelled, rejected, or never answered co
 
 A pending booking never changes by itself, not even when its day passes. "Turnos" puts those first and says what to do with each one.
 
+### Know when one fails
+
+Without this, a failure is only in the logs of Vercel. [Healthchecks](https://healthchecks.io), the service that watches the [backups](#backups), writes when a task fails, and also when it did not run.
+
+1. In the project of Healthchecks, create three checks with these exact slugs: `receipts`, `reminders`, and `birthday`. Each one expects a signal every day, with 3 hours of margin. Choose who gets the emails.
+2. In the settings of that project, create a ping key.
+3. In Vercel, add `CRON_PING_URL` to the Production environment only, with the value `https://hc-ping.com/` and the ping key. Then publish again.
+4. In Cron Jobs, run each task by hand, and look for its signal in Healthchecks.
+
+Only the name of the task and whether it worked leave the site, never data of customers. If Healthchecks does not answer, the task is done anyway.
+
+When an email arrives:
+
+- **It failed:** look for the time in the logs of Vercel. An error of the emails is often the daily limit of Brevo. Run the task again by hand the same day: it only does what is missing.
+- **It did not run:** check in Vercel that Cron Jobs are on, and that the last publication worked. Then run the task by hand.
+
+## Money that is paid at the shop
+
+A customer with some money in favor can book something more expensive, and owes the difference. "Turnos" shows it as "Falta cobrar", and its button records the payment once, so nobody has to write a note with the amount. If a note already covered a part, it asks only for the rest. Cancelling the booking later leaves that payment in favor too.
+
 ## Personal data
 
 `/privacy` tells customers what the site saves, for what, where, and for how long. Update it in the same pull request that saves something new, uses another service, or keeps something for another time. The owner has to approve the text.
@@ -238,7 +258,8 @@ News and birthday emails go through [Brevo](https://www.brevo.com). Until it is 
 | `EMAIL_FROM_BOOKINGS` | The sender of the emails about a booking, such as `Weekend <cuentas@weekendclub.com.ar>`. Without it, they use `EMAIL_FROM` |
 | `SITE_URL` | The address of the site, such as `https://prueba.weekendclub.com.ar`. The preview of a shared link also uses it |
 | `CRON_SECRET` | A long random text. Vercel sends it when it starts the [daily tasks](#daily-tasks) |
-| `SUPABASE_SECRET_KEY` | The secret key of the Supabase project. The daily tasks and the alerts about new bookings use it |
+| `SUPABASE_SECRET_KEY` | The secret key of the Supabase project. The daily tasks and the alerts about bookings use it |
+| `CRON_PING_URL` | Optional. Where the [daily tasks](#daily-tasks) tell how they ended |
 
 If Brevo refuses a message, for example because the daily limit is over, the panel says how many people are missing and lets the admin continue during the next 7 days. Nobody gets the same message twice. Only the customers who confirmed their email get news and birthday emails.
 
@@ -264,9 +285,9 @@ Customers also get an email when an admin closes a day that they booked. The pan
 
 The day before a confirmed booking, a [daily task](#daily-tasks) reminds its customer, unless the shop is closed that day. Whoever books or is confirmed later that day gets no reminder. If the task fails, for example because the daily limit is over, start it again by hand the same day: it only takes the ones that are missing.
 
-Admins can turn on an email for each new booking, in their profile. It needs the `SUPABASE_SECRET_KEY` of the [emails](#emails). It is sent after the customer gets the answer, so a failure does not change the booking. Only the first 3 bookings of each customer in 24 hours send one, so nobody can use up the daily limit by booking many times.
+Admins can turn on an email for each booking that a customer makes or cancels, in their profile. It needs the `SUPABASE_SECRET_KEY` of the [emails](#emails). It is sent after the customer gets the answer, so a failure does not change the booking. Only the first 3 bookings of each customer in 24 hours send one, and the first 3 that they cancel, so nobody can use up the daily limit by booking many times.
 
-These emails fit in the 300 per day of the free plan: with 40 bookings in a day and 2 admins with the alerts, they are 80 alerts, 40 answers, and 40 reminders, which leaves 140 for the codes of the accounts. A message of news to many customers can use up the rest, so send it when the shop is closing.
+These emails fit in the 300 per day of the free plan: with 40 bookings in a day and 2 admins with the alerts, they are 80 alerts, 40 answers, and 40 reminders, which leaves 140 for the codes of the accounts and the alerts of the cancelled bookings. A message of news to many customers can use up the rest, so send it when the shop is closing.
 
 ### Account emails
 

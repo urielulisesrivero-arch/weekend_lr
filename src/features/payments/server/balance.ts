@@ -3,7 +3,7 @@ import { createClient } from "@/shared/lib/supabase/server";
 
 export type BalanceMovement = {
   id: string;
-  kind: "booking_returned" | "booking_paid" | "note";
+  kind: "booking_returned" | "booking_paid" | "booking_collected" | "note";
   amount_cents: number;
   note: string | null;
   created_at: string;

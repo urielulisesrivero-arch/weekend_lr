@@ -78,6 +78,7 @@ const ATTACKS: Record<string, (victim: Victim) => [sql: string, params: unknown[
   "public.add_balance_note": ({ id }) => ["($1, 100, 'x')", [id]],
   "public.cancel_booking": ({ booking }) => ["($1)", [booking]],
   "public.claim_news_batch": ({ message }) => ["($1)", [message]],
+  "public.collect_booking_difference": ({ booking }) => ["($1, 100)", [booking]],
   "public.count_news_recipients": () => ["()", []],
   "public.create_booking": ({ service, receipt, tomorrow }) => [
     "($1, $3, $2, 1200000, 'ABCDE')",

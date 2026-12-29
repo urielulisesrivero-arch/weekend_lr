@@ -7,9 +7,11 @@ import { formatDate } from "@/features/schedule/domain/closed-date";
 import { formatDay } from "@/features/schedule/domain/opening-day";
 import { formatPesos } from "@/features/services/domain/price";
 import { PhoneLink } from "@/features/users/components/phone-link";
+import { ConfirmButton } from "@/shared/components/confirm-button";
 import { Icon } from "@/shared/components/icon";
 import { Link } from "@/shared/components/link";
 import { ResultMessage } from "@/shared/components/result-message";
+import type { FormState } from "@/shared/lib/form-state";
 import { isActive, isPaymentInFavor } from "../domain/booking";
 import { describeRepeatedReceipt } from "../domain/repeated-receipt";
 import {
@@ -18,7 +20,7 @@ import {
   describeUrgency,
   reviewOptions,
 } from "../domain/review";
-import { reviewBooking } from "../server/actions";
+import { collectDifference, reviewBooking } from "../server/actions";
 import type { BookingToReview } from "../server/list-bookings-to-review";
 import { DayLeaf } from "./day-leaf";
 import { ReviewButton } from "./review-button";
@@ -31,7 +33,11 @@ export function BookingsReview({
   today: string;
 }) {
   // Kept for the whole list, because a booking leaves it when its status changes.
-  const [state, action, pending] = useActionState(reviewBooking, {});
+  const [state, action, pending] = useActionState(
+    (previous: FormState, formData: FormData) =>
+      (formData.has("amount_cents") ? collectDifference : reviewBooking)(previous, formData),
+    {},
+  );
   return (
     <>
       <ResultMessage state={state} />
@@ -103,6 +109,11 @@ export function BookingsReview({
                 </p>
               )}
               {booking.balance !== 0 && <p>Saldo de hoy: {describeBalance(booking.balance)}.</p>}
+              {booking.to_collect > 0 && (
+                <p>
+                  <strong>Falta cobrar ${formatPesos(booking.to_collect)} en el local.</strong>
+                </p>
+              )}
               <p className="links">
                 {booking.paid_with_balance ? (
                   <span>Pagado con su plata a favor, sin comprobante.</span>
@@ -145,6 +156,19 @@ export function BookingsReview({
                     disabled={pending}
                   />
                 ))}
+                {booking.to_collect > 0 && (
+                  <ConfirmButton
+                    label={`Cobré $${formatPesos(booking.to_collect)}`}
+                    name={`Cobré $${formatPesos(booking.to_collect)}: ${title}`}
+                    warning="Confirma solo si ya pagó la diferencia en el local. Su cuenta queda al día."
+                    icon="wallet"
+                    action={action}
+                    disabled={pending}
+                  >
+                    <input type="hidden" name="id" value={booking.id} />
+                    <input type="hidden" name="amount_cents" value={booking.to_collect} />
+                  </ConfirmButton>
+                )}
               </div>
             </li>
           );

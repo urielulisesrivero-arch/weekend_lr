@@ -16,7 +16,11 @@ import { DayLeaf } from "./day-leaf";
 import { ReservedNotice } from "./reserved-notice";
 
 /** `hours` is like "de 10:30 a 13:30", or empty when the shop closed that day after the booking. */
-type UpcomingBooking = CustomerBooking & { hours?: string };
+type UpcomingBooking = CustomerBooking & {
+  hours?: string;
+  /** What is left to pay at the shop, in cents. */
+  to_pay: number;
+};
 
 type Props = { upcoming: UpcomingBooking[]; past: CustomerBooking[]; today: string };
 
@@ -33,6 +37,11 @@ export function BookingList({ upcoming, past, today }: Props) {
             {upcoming.map((booking) => (
               <li key={booking.id}>
                 <BookingSummary booking={booking} today={today} />
+                {booking.to_pay > 0 && (
+                  <p>
+                    <strong>En la barbería pagas ${formatPesos(booking.to_pay)}.</strong>
+                  </p>
+                )}
                 {booking.hours ? (
                   <div className="facts">
                     <p>
