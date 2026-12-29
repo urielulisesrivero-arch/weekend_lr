@@ -6,10 +6,11 @@ import { z } from "zod";
 import { readFields, type FormState } from "@/shared/lib/form-state";
 import { createAnonymousClient } from "@/shared/lib/supabase/anonymous";
 import { createClient } from "@/shared/lib/supabase/server";
+import { isCommonPassword, isFromEmail } from "../domain/common-password";
 import { codeSchema } from "../domain/confirmation";
 import { emailSchema } from "../domain/email";
 import { homePath, readNextPath } from "../domain/next-path";
-import { passwordSchema } from "../domain/password";
+import { PASSWORD_FROM_EMAIL, passwordSchema } from "../domain/password";
 import { registerErrorMessage, TOO_MANY_ATTEMPTS } from "../domain/register-error";
 import { registrationSchema } from "../domain/registration";
 import { checkAppCode } from "./app-code";
@@ -217,6 +218,9 @@ export async function changePassword(
   }
 
   const { code, password } = parsed.data;
+  if (isFromEmail(password, email)) {
+    return { errors: { password: [PASSWORD_FROM_EMAIL] }, values: { code: fields.code } };
+  }
   const supabase = await createClient();
   const redeemed = await redeemCode(
     supabase,
@@ -242,6 +246,9 @@ export async function changePasswordWithApp(
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data) return { message: RECOVERY_FAILED };
+  if (isFromEmail(parsed.data.password, data.claims.email ?? "")) {
+    return { message: PASSWORD_FROM_EMAIL };
+  }
   const message = await checkAppCode(supabase, parsed.data.code, readNextPath(next));
   if (message) return { message };
   const failure = await savePassword(supabase, parsed.data.password);
@@ -266,8 +273,11 @@ async function finishRecovery(
   return { message: `Cambiamos tu contraseña. ${await enter(supabase, userId, next)}` };
 }
 
-/** Opens the first page of the person who just signed in. Returns why, if they cannot enter. */
-async function enter(supabase: Supabase, userId: string, next: unknown) {
+/**
+ * Opens the first page of the person who just signed in. Returns why, if they cannot enter.
+ * `easyToGuess` is about the password that they used.
+ */
+async function enter(supabase: Supabase, userId: string, next: unknown, easyToGuess = false) {
   const { data: profile, error } = await supabase
     .from("profiles")
     .select("role, active")
@@ -280,6 +290,11 @@ async function enter(supabase: Supabase, userId: string, next: unknown) {
   if (!profile?.active) {
     await supabase.auth.signOut();
     return "Tu cuenta está dada de baja. Comunícate con la barbería.";
+  }
+  // An account from before this rule. Customers can go on with theirs.
+  if (easyToGuess && profile.role === "admin") {
+    await supabase.auth.signOut({ scope: "local" });
+    return "Tu contraseña es muy fácil de adivinar. Para entrar al panel, elige otra en «Olvidé mi contraseña».";
   }
   redirect(readNextPath(next) ?? homePath(profile.role));
 }
@@ -298,7 +313,11 @@ export async function login(_previous: AuthState, formData: FormData): Promise<A
     return { message: "El correo o la contraseña no son correctos.", values };
   }
 
-  return { message: await enter(supabase, data.user.id, formData.get("next")), values };
+  const easyToGuess = isCommonPassword(password) || isFromEmail(password, email);
+  return {
+    message: await enter(supabase, data.user.id, formData.get("next"), easyToGuess),
+    values,
+  };
 }
 
 export async function logout() {

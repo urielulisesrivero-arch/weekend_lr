@@ -278,6 +278,10 @@ The emails have a code instead of a link, because Brevo changes the links to cou
 
 The code has 6 numbers and lasts 15 minutes. The page can send another one, after a minute. Whoever closes the page can sign in with their password to enter the code, or register again if the password is not accepted.
 
+A password has at least 8 characters, and cannot be one of the most used, such as `Contraseña123`, nor the email of the person. The list is in `src/features/auth/domain/common-password.ts`. It is written by hand, so it does not have every leaked password. Customers who already had one of those go on with it, but admins cannot sign in until they choose another in `/recover`.
+
+Only the site checks that list. Whoever registers with the API of Supabase can still choose a common password, which only puts their own account at risk. To refuse them there too, Supabase has its own list of leaked passwords, in Authentication, but it needs the Pro plan. The free plan has nothing that reads a new password: its hooks do not run then.
+
 Whoever forgot their password asks for a code in `/recover`, and writes it there with the new password. The answer is the same if the email has no account. The change closes the sessions of the other devices, which can take up to one hour.
 
 Anyone with an open session can call the API of Supabase without the page, so a borrowed phone must not be enough to take the account. With the settings above, a new password needs the current one, and also a code from the email if the session is older than 24 hours. A session opened with a code can change it during its first 24 hours, which is what `/recover` does. Each change sends an email to the person. If the email of an account changes, in the API or in the dashboard, a trigger copies it to the profile.
