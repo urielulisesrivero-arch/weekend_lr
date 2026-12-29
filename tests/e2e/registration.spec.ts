@@ -127,6 +127,7 @@ test("a password that is easy to guess is not accepted", async ({ page }) => {
   const person = newPerson();
   for (const [password, notice] of [
     ["Argentina2022", "Es una contraseña fácil de adivinar."],
+    ["25/05/1990", "Es una contraseña fácil de adivinar."],
     [person.email.toUpperCase(), "La contraseña no puede ser tu correo."],
   ] as const) {
     await fillForm(page, { ...person, password });

@@ -72,12 +72,26 @@ function isDigitPattern(digits: string) {
   return digits.length >= 5 && (OTHERS.has(digits) || isPattern(digits));
 }
 
+/** Only a date, such as a birthday, written as 25051990, 25/5/90, or 1990-05-25. */
+function isDate(text: string) {
+  return (
+    /^(0?[1-9]|[12]\d|3[01])[ ./-]?(0?[1-9]|1[0-2])[ ./-]?(19|20)?\d\d$/.test(text) ||
+    /^(19|20)\d\d[ ./-]?(0?[1-9]|1[0-2])[ ./-]?(0?[1-9]|[12]\d|3[01])$/.test(text)
+  );
+}
+
 /** Whether it is one of the passwords that people use the most, so it is easy to guess. */
 export function isCommonPassword(password: string) {
   if (password.length > MAX_LENGTH) return false;
   // The accents, and the tilde of ñ, become separate characters.
-  const plain = password.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
-  if (OTHERS.has(plain) || isPattern(plain)) return true;
+  const plain = password
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    // "boca juniors" is as common as "bocajuniors".
+    .replace(/(?<=\p{L})[ ._-]+(?=\p{L})/gu, "");
+  if (OTHERS.has(plain) || isPattern(plain) || isDate(plain)) return true;
 
   const letters = plain.replace(/\P{L}/gu, "");
   const digits = plain.replace(/\D/g, "");
