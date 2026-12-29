@@ -41,6 +41,12 @@ export function isActive(status: BookingStatus) {
   return status === "pending" || status === "confirmed";
 }
 
+/**
+ * How many pending bookings from today on a customer can have, enough to book for a family. A
+ * trigger has the same number.
+ */
+export const MAX_PENDING = 5;
+
 const list = new Intl.ListFormat("es");
 
 /** Tells the customer what they still have to choose or upload. Empty when nothing is missing. */
@@ -101,6 +107,7 @@ const MESSAGES: Record<string, string> = {
     "El descuento de cumpleaños no está disponible para ese día, o ya lo usaste. Si ya transferiste, escríbenos antes de reservar o volver a transferir.",
   balance_not_available: "Ya no tienes plata a favor. Transfiere el total y sube el comprobante.",
   balance_changed: "Tu plata a favor cambió. Revisa cuánto te queda y vuelve a reservar.",
+  too_many_pending: `Ya tienes ${MAX_PENDING} turnos pendientes, que es el máximo. Podrás reservar otro cuando confirmemos alguno. Si ya transferiste, escríbenos.`,
   receipt_required: "No encontramos el comprobante. Vuelve a subirlo.",
 };
 

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { checkReceipt, receiptPath } from "./receipt";
+import { checkReceipt, receiptErrorMessage, receiptPath } from "./receipt";
 
 const LIMIT = 5 * 1024 * 1024;
 
@@ -17,4 +17,9 @@ it("saves each receipt in the customer's folder, under a new name", () => {
   const path = receiptPath("user-id", "application/pdf");
   expect(path).toMatch(/^user-id\/[0-9a-f-]{36}\.pdf$/);
   expect(receiptPath("user-id", "application/pdf")).not.toBe(path);
+});
+
+it("says what to do after too many receipts, and after any other problem", () => {
+  expect(receiptErrorMessage({ message: "database error, code: WR001" })).toContain("mañana");
+  expect(receiptErrorMessage({ message: "Failed to fetch" })).toContain("Intenta de nuevo");
 });

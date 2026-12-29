@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { createAccount, loginAsAdmin, serviceClient } from "./accounts";
+import { chooseDay } from "./calendar";
 import { openAdminSection } from "./admin-section";
 import { inbox } from "./inbox";
 
@@ -106,7 +107,7 @@ test("an admin opens a single date, and customers can book it", async ({ page },
   await page.goto("/");
   await expect(page.getByText(`${shown}: 10:05 a 12:55`)).toBeVisible();
   await page.goto("/bookings/new");
-  await page.getByLabel("Día").selectOption(date);
+  await chooseDay(page, date);
   await expect(page.getByText("10:05 a 12:55")).toBeVisible();
 
   // A closed date wins, and the list of special dates says so.

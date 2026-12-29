@@ -5,6 +5,7 @@ import { PhoneConfirmedForm } from "@/features/users/components/phone-confirmed-
 import { Field } from "@/shared/components/field";
 import { PasswordField } from "@/shared/components/password-field";
 import { register, type AuthState } from "../server/actions";
+import { useCaptcha } from "./captcha";
 import { ConfirmEmailForm } from "./confirm-email-form";
 
 export function RegisterForm({ next }: { next?: string }) {
@@ -14,6 +15,7 @@ export function RegisterForm({ next }: { next?: string }) {
     setRegistration(formData);
     return register(previous, formData);
   }, {});
+  const captcha = useCaptcha(state);
   const [corrected, setCorrected] = useState<AuthState>();
   const { errors, values } = state;
   if (state.confirmEmail && state !== corrected) {
@@ -30,7 +32,7 @@ export function RegisterForm({ next }: { next?: string }) {
     <PhoneConfirmedForm
       action={action}
       state={state}
-      pending={pending}
+      pending={pending || !captcha.ready}
       submitLabel="Crear cuenta"
       before={
         <>
@@ -82,6 +84,7 @@ export function RegisterForm({ next }: { next?: string }) {
             />{" "}
             <label htmlFor="acceptsNews">Quiero recibir novedades y promociones</label>
           </p>
+          {captcha.field}
         </>
       }
     />

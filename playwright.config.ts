@@ -26,6 +26,18 @@ export default defineConfig({
         EMAIL_API_URL: "http://127.0.0.1:3199",
         SITE_URL: baseURL,
         CRON_SECRET: "test",
+        CLIENT_IP_HEADER: "x-test-address",
+      },
+    },
+    {
+      // The same site, with the check against robots. It starts when the build is ready.
+      command: "npm run start -- --hostname 127.0.0.1 --port 3101",
+      url: "http://127.0.0.1:3101",
+      reuseExistingServer: false,
+      env: {
+        TURNSTILE_SITE_KEY: "test",
+        TURNSTILE_SECRET_KEY: "test",
+        TURNSTILE_API_URL: "http://127.0.0.1:3199",
       },
     },
     { command: "node tests/e2e/email-server.mjs", port: 3199, reuseExistingServer: false },

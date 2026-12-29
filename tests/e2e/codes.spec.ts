@@ -8,6 +8,7 @@ import {
   redeemPoints,
   type Person,
 } from "./accounts";
+import { chooseDay } from "./calendar";
 
 /** Redeems points from the page of the customer, and returns the code. */
 async function redeem(page: Page, person: Person) {
@@ -85,8 +86,7 @@ test("a code used in a booking shows its day", async ({ page, browser }) => {
   await page.goto("/bookings/new");
   await page.getByRole("radio", { name: "Corte: $15.000", exact: true }).check();
   await page.getByLabel("Descuento").selectOption({ label: `20% con el código ${code}` });
-  await page.getByLabel("Día").selectOption({ index: 1 });
-  const [year, month, day] = (await page.getByLabel("Día").inputValue()).split("-");
+  const [year, month, day] = (await chooseDay(page, 0)).split("-");
   await page.getByLabel("Comprobante").setInputFiles({
     name: "comprobante.pdf",
     mimeType: "application/pdf",

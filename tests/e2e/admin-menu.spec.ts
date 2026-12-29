@@ -35,10 +35,12 @@ test("the menu counts what waits for an answer", async ({ page }) => {
   const customer_id = await find("profiles", "email", customer.email);
   const service_id = await find("services", "name", "Corte");
   const book = async (amount: number) => {
-    const { error } = await supabase.from("bookings").insert(
+    const added = await supabase.from("bookings").insert(
       Array.from({ length: amount }, () => ({
         customer_id,
         service_id,
+        // A customer cannot add this many pending bookings, so they change later.
+        status: "confirmed",
         // The last ones, so they do not move the bookings of other tests to another page.
         booking_date: "2031-01-15",
         price_cents: 1500000,
@@ -46,6 +48,11 @@ test("the menu counts what waits for an answer", async ({ page }) => {
         receipt_path: `${customer_id}/${randomUUID()}.pdf`,
       })),
     );
+    expect(added.error).toBeNull();
+    const { error } = await supabase
+      .from("bookings")
+      .update({ status: "pending" })
+      .eq("customer_id", customer_id);
     expect(error).toBeNull();
   };
   // Not active, so the customers of other tests do not see it.

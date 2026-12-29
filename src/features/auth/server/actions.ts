@@ -10,8 +10,9 @@ import { codeSchema } from "../domain/confirmation";
 import { emailSchema } from "../domain/email";
 import { homePath, readNextPath } from "../domain/next-path";
 import { passwordSchema } from "../domain/password";
-import { registerErrorMessage } from "../domain/register-error";
+import { registerErrorMessage, TOO_MANY_ATTEMPTS } from "../domain/register-error";
 import { registrationSchema } from "../domain/registration";
+import { checkCaptcha } from "./captcha";
 
 export type AuthState = FormState & {
   /** The address to confirm now, with the code that it got. */
@@ -35,6 +36,9 @@ export async function register({ codeSentTo }: AuthState, formData: FormData): P
   if (!parsed.success) {
     return { errors: z.flattenError(parsed.error).fieldErrors, values, codeSentTo };
   }
+
+  const refused = await checkCaptcha(formData);
+  if (refused) return { message: refused, values, codeSentTo };
 
   const { fullName, phone, email, birthDate, password } = parsed.data;
   const supabase = await createClient();
@@ -78,10 +82,7 @@ async function redeemCode(
     return { message: "El código no es correcto o ya venció. Revísalo o pide otro." };
   }
   return {
-    message:
-      error?.status === 429
-        ? "Hubo muchos intentos. Espera unos minutos y prueba de nuevo."
-        : failed,
+    message: error?.status === 429 ? TOO_MANY_ATTEMPTS : failed,
   };
 }
 
@@ -141,8 +142,14 @@ async function savePassword(supabase: Supabase, password: string) {
   return false;
 }
 
-export async function sendCode(email: string): Promise<FormState> {
-  const { error } = await createAnonymousClient().auth.resend({ type: "signup", email });
+export async function sendCode(
+  email: string,
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const refused = await checkCaptcha(formData);
+  if (refused) return { message: refused };
+  const { error } = await (await createAnonymousClient()).auth.resend({ type: "signup", email });
   return codeSent(error);
 }
 
@@ -151,6 +158,8 @@ export async function sendCode(email: string): Promise<FormState> {
  * message, so nobody can find out who is a customer.
  */
 function codeSent(error: AuthError | null): FormState {
+  // This one is about the visitor, and does not depend on the account.
+  if (error?.code === "over_request_rate_limit") return { message: TOO_MANY_ATTEMPTS };
   if (error && error.status !== 429) {
     console.error("Could not send a code", error.status, error.code);
     return { message: "No pudimos enviar el código. Intenta de nuevo." };
@@ -161,8 +170,14 @@ function codeSent(error: AuthError | null): FormState {
   };
 }
 
-export async function sendRecoveryCode(email: string): Promise<FormState> {
-  const { error } = await createAnonymousClient().auth.resetPasswordForEmail(email);
+export async function sendRecoveryCode(
+  email: string,
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const refused = await checkCaptcha(formData);
+  if (refused) return { message: refused };
+  const { error } = await (await createAnonymousClient()).auth.resetPasswordForEmail(email);
   return codeSent(error);
 }
 
@@ -174,7 +189,7 @@ export async function requestRecovery(
   const values = readFields(formData, ["email"]);
   const email = emailSchema.safeParse(values.email);
   if (!email.success) return { errors: { email: z.flattenError(email.error).formErrors }, values };
-  const { success, message } = await sendRecoveryCode(email.data);
+  const { success, message } = await sendRecoveryCode(email.data, {}, formData);
   return success ? { confirmEmail: email.data, values } : { message, values };
 }
 
@@ -231,11 +246,14 @@ async function enter(supabase: Supabase, userId: string, next: unknown) {
 export async function login(_previous: AuthState, formData: FormData): Promise<AuthState> {
   const { email, password } = readFields(formData, ["email", "password"]);
   const values = { email };
+  const refused = await checkCaptcha(formData);
+  if (refused) return { message: refused, values };
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
   if (error) {
     // Supabase only says this when the password is correct.
     if (error.code === "email_not_confirmed") return { confirmEmail: email.trim(), values };
+    if (error.status === 429) return { message: TOO_MANY_ATTEMPTS, values };
     return { message: "El correo o la contraseña no son correctos.", values };
   }
 

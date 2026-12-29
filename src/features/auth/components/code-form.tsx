@@ -1,6 +1,9 @@
+"use client";
+
 import type { ComponentProps } from "react";
 import { Field } from "@/shared/components/field";
 import type { FormState } from "@/shared/lib/form-state";
+import { useCaptcha } from "./captcha";
 
 /** The field for the code of an email. */
 export function CodeField(props: Omit<ComponentProps<typeof Field>, "label" | "name">) {
@@ -18,7 +21,7 @@ export function CodeField(props: Omit<ComponentProps<typeof Field>, "label" | "n
 }
 
 type Props = {
-  action: () => void;
+  action: (formData: FormData) => void;
   state: FormState;
   pending: boolean;
   onCorrect?: () => void;
@@ -26,9 +29,10 @@ type Props = {
 
 /** Asks for another code, or goes back to correct the email. */
 export function ResendCodeForm({ action, state, pending, onCorrect }: Props) {
+  const captcha = useCaptcha(state);
   return (
     <form action={action}>
-      <button className="secondary" disabled={pending}>
+      <button className="secondary" disabled={pending || !captcha.ready}>
         Enviar otro código
       </button>{" "}
       {onCorrect && (
@@ -36,6 +40,7 @@ export function ResendCodeForm({ action, state, pending, onCorrect }: Props) {
           Cambiar el correo
         </button>
       )}
+      {captcha.field}
       {state.message && <p role={state.success ? "status" : "alert"}>{state.message}</p>}
     </form>
   );

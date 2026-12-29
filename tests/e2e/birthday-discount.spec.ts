@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createAccount, givePoints, loginAsAdmin, loginAsCustomer, redeemPoints } from "./accounts";
+import { chooseDay, openDays } from "./calendar";
 
 test("an admin corrects a birth date, and the customer books with the birthday discount", async ({
   page,
@@ -10,11 +11,10 @@ test("an admin corrects a birth date, and the customer books with the birthday d
   await loginAsCustomer(page, customer);
   await expect(page.getByText("Fecha de nacimiento: 20/05/2000")).toBeVisible();
   await page.goto("/bookings/new");
-  const day = page.getByLabel("Día");
-  const dates = await day
-    .getByRole("option")
-    .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
-  const birthday = dates[8]!;
+  const dates = await openDays(page).evaluateAll((days) =>
+    days.map((day) => (day as HTMLInputElement).value),
+  );
+  const birthday = dates[7]!;
 
   const context = await browser.newContext();
   const admin = await context.newPage();
@@ -36,22 +36,22 @@ test("an admin corrects a birth date, and the customer books with the birthday d
   await page.getByRole("radio", { name: "Corte: $15.000", exact: true }).check();
   const discount = page.getByLabel("Descuento");
   const option = discount.getByRole("option", { name: "50% por tu cumpleaños" });
-  await day.selectOption(birthday);
+  await chooseDay(page, birthday);
   await discount.selectOption({ label: "50% por tu cumpleaños" });
   await expect(page.getByText("Total a transferir: $7.500")).toBeVisible();
   await expect(page.getByText("Muestra tu DNI físico en la barbería.")).toBeVisible();
 
-  // It covers three open days, and the list has only open days.
-  await day.selectOption(dates[10]!);
+  // It covers three open days, and these are only the open days.
+  await chooseDay(page, dates[9]!);
   await expect(option).toHaveCount(1);
-  await day.selectOption(dates[11]!);
+  await chooseDay(page, dates[10]!);
   await expect(option).toHaveCount(0);
 
   // Another day takes the discount away.
-  await day.selectOption({ index: 1 });
+  await chooseDay(page, 0);
   await expect(option).toHaveCount(0);
   await expect(page.getByText("Total a transferir: $15.000")).toBeVisible();
-  await day.selectOption(birthday);
+  await chooseDay(page, birthday);
   await expect(page.getByText("Total a transferir: $7.500")).toBeVisible();
 
   await page.getByLabel("Comprobante").setInputFiles({
@@ -65,7 +65,7 @@ test("an admin corrects a birth date, and the customer books with the birthday d
 
   // The discount is used, and the code is still available.
   await page.goto("/bookings/new");
-  await day.selectOption(birthday);
+  await chooseDay(page, birthday);
   await expect(option).toHaveCount(0);
   await expect(discount.getByRole("option", { name: "20% con el código" })).toHaveCount(1);
 

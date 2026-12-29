@@ -23,7 +23,9 @@ beforeAll(async () => {
     `update public.opening_days set open = true, first_opens = '00:00', first_closes = '24:00',
      second_opens = null, second_closes = null`,
   );
-  const [row] = await db.query<{ id: string }>("select id from public.services where name = 'Corte'");
+  const [row] = await db.query<{ id: string }>(
+    "select id from public.services where name = 'Corte'",
+  );
   service = row!.id;
 });
 beforeEach(async () => {
@@ -215,7 +217,8 @@ describe("double points", () => {
   it("depend on the day of the booking", async () => {
     expect(await bookingRow(await book(PRICE, null, THURSDAY))).toMatchObject({ points: 200 });
     for (const weekday of [0, 1, 2, 3, 5, 6]) {
-      const id = await book(PRICE, null, next(weekday));
+      // Nobody can have this many pending bookings.
+      const id = await book(PRICE, null, next(weekday), await db.createUser());
       expect(await bookingRow(id), `${weekday}`).toMatchObject({ points: 100 });
     }
   });
