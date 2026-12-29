@@ -123,6 +123,20 @@ test("someone who used the email of another person cannot enter their account", 
   await loginAsCustomer(page, owner);
 });
 
+test("a password that is easy to guess is not accepted", async ({ page }) => {
+  const person = newPerson();
+  for (const [password, notice] of [
+    ["Argentina2022", "Es una contraseña fácil de adivinar."],
+    [person.email.toUpperCase(), "La contraseña no puede ser tu correo."],
+  ] as const) {
+    await fillForm(page, { ...person, password });
+    await page.getByRole("button", { name: "Sí, es correcto" }).click();
+    await expect(page.getByText(notice)).toBeVisible();
+    await expect(page.getByText("Prueba con tres o cuatro palabras")).toBeVisible();
+  }
+  await register(page, person);
+});
+
 test("a mistake in the email can be corrected before confirming", async ({ page }) => {
   const person = newPerson();
   await register(page, { ...person, email: `wrong-${person.email}` });

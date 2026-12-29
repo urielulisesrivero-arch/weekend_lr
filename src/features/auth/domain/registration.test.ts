@@ -26,6 +26,8 @@ describe("registrationSchema", () => {
     ["birthDate", "2999-01-01"],
     ["birthDate", "2001-02-30"],
     ["password", "corta"],
+    ["password", "Password1"],
+    ["password", "ana@example.com"],
   ])("rejects %s with value %j", (field, value) => {
     const result = registrationSchema.safeParse({ ...valid, [field]: value });
     expect(result.error?.issues.map((issue) => issue.path[0])).toEqual([field]);
