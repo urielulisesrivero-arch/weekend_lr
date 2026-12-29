@@ -31,6 +31,8 @@ test("a new admin adds their app before entering the panel", async ({ page }) =>
   await expect(image).toBeVisible();
   const width = () => image.evaluate((element: HTMLImageElement) => element.naturalWidth);
   await expect.poll(width).toBeGreaterThan(0);
+  // Each time it shows another key, and the phone keeps the previous one.
+  await expect(page.getByText("Solo sirve este código QR.")).toBeVisible();
   await expectNoProblems(page);
   const key = page.locator(".app-key");
   const previous = await key.innerText();

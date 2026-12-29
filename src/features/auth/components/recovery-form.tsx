@@ -71,6 +71,10 @@ function NewPasswordForm({ email, next, onCorrect }: Props) {
           action={changePasswordWithApp.bind(null, { password, next })}
           submitLabel="Cambiar mi contraseña"
         />
+        {/* The code of the email was already used, so a failure to save needs another one. */}
+        <button type="button" className="secondary" onClick={onCorrect}>
+          Pedir otro código por correo
+        </button>
         <p>Si perdiste tu celular, comunícate con quien administra la página.</p>
       </>
     );
