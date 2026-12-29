@@ -73,7 +73,7 @@ test("an admin deletes the data of a customer, and the booking stays", async ({
   await dialog.getByRole("button", { name: "Volver" }).click();
 
   await erase();
-  await expect(page.getByText("Tiene un turno pendiente o confirmado.")).toBeVisible();
+  await expect(page.getByText("Tiene un turno confirmado, o uno pendiente")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   await supabase.from("bookings").update({ status: "cancelled" }).eq("id", pending.data!.id);

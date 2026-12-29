@@ -1552,6 +1552,10 @@ main .past > li {
   background: var(--sand-soft);
   max-width: 28rem;
 }
+/* Something to check before going on. */
+.note.late {
+  background: var(--error-ground);
+}
 .pay h3 {
   margin: 0 0 0.5rem;
   font-size: 1rem;

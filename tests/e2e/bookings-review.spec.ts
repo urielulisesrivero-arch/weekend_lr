@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
   createAccount,
@@ -10,10 +11,13 @@ import {
 import { inbox, limitEmails } from "./inbox";
 
 const DAY_IN_MS = 86_400_000;
-const RECEIPT = "%PDF-1.4 test";
 
 /** Books without the UI, because the shop may be closed on the day that the test needs. */
-async function createBooking(person: Person, daysFromToday = 0) {
+async function createBooking(
+  person: Person,
+  daysFromToday = 0,
+  content = `%PDF-1.4 ${randomUUID()}`,
+) {
   const supabase = serviceClient();
   const customer = await supabase.from("profiles").select("id").eq("email", person.email).single();
   const service = await supabase.from("services").select("id").eq("name", "Corte").single();
@@ -21,7 +25,7 @@ async function createBooking(person: Person, daysFromToday = 0) {
   const receipt_path = `${customer.data.id}/${randomUUID()}.pdf`;
   const upload = await supabase.storage
     .from("receipts")
-    .upload(receipt_path, Buffer.from(RECEIPT), { contentType: "application/pdf" });
+    .upload(receipt_path, Buffer.from(content), { contentType: "application/pdf" });
   if (upload.error) throw upload.error;
   const booking = await supabase
     .from("bookings")
@@ -55,8 +59,9 @@ async function points(customerId: string) {
   return data?.points ?? 0;
 }
 
+/** By its title, because a repeated receipt also names the customers of other bookings. */
 const item = (page: Page, person: Person) =>
-  page.getByRole("listitem").filter({ hasText: person.fullName });
+  page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: person.fullName }) });
 
 async function openList(page: Page, name: string) {
   const link = page.getByRole("navigation", { name: "Qué turnos ver" }).getByRole("link", { name });
@@ -80,7 +85,8 @@ test("an admin opens the receipt and confirms, and the customer gets the points"
   browser,
 }) => {
   const customer = await createAccount();
-  const booking = await createBooking(customer);
+  const content = "%PDF-1.4 test";
+  const booking = await createBooking(customer, 0, content);
   await loginAsAdmin(page, await createAccount("admin"));
   await page.getByRole("link", { name: "Turnos" }).click();
   await expect(item(page, customer)).toContainText(`${customer.fullName} $15.000`);
@@ -88,7 +94,7 @@ test("an admin opens the receipt and confirms, and the customer gets the points"
   const link = item(page, customer).getByRole("link", { name: "Ver comprobante" });
   const receipt = await page.request.get((await link.getAttribute("href"))!);
   expect(receipt.headers()["content-type"]).toContain("application/pdf");
-  expect(await receipt.text()).toBe(RECEIPT);
+  expect(await receipt.text()).toBe(content);
 
   expect(await points(booking.customer_id)).toBe(0);
   await item(page, customer).getByRole("button", { name: "Confirmar: " }).click();
@@ -330,7 +336,9 @@ test("a customer is asked to write to cancel on the same day", async ({ page }) 
   await createBooking(customer);
   await loginAsCustomer(page, customer);
   await page.goto("/bookings");
-  await expect(page.getByRole("listitem")).toContainText("Es hoy: para cancelarlo, escríbenos.");
+  await expect(page.getByRole("listitem")).toContainText(
+    "Es hoy y todavía no lo confirmamos. Escríbenos antes de venir, o si quieres cancelarlo.",
+  );
   await expect(page.getByRole("button", { name: "Cancelar turno: Corte" })).toHaveCount(0);
 });
 
@@ -380,7 +388,7 @@ test("a customer sees the bookings to come first, with the hours of each day", a
     "Atendemos de 09:05 a 12:55 y de 17:05 a 21:55 Oncativo 2417, esquina Paso de la Patria",
   );
   await expect(bookings.nth(1)).toContainText("Ese día ahora está cerrado.");
-  await expect(bookings.nth(3)).not.toContainText("Ese día");
+  await expect(bookings.nth(3)).not.toContainText("Ese día ahora");
 
   for (const next of [first, first + 1]) {
     await page.getByRole("button", { name: shown(next) }).click();
@@ -472,4 +480,90 @@ test("nobody gets an email when the customer cancels or does not come", async ({
   await page.getByRole("dialog").getByRole("button", { name: "Sí, continuar" }).click();
   await expect(page.getByText("Cancelamos tu turno.")).toBeVisible();
   expect([...(await answers(cancels)), ...(await answers(misses))]).toEqual([]);
+});
+
+test("an admin is told before confirming that the receipt is the one of another booking", async ({
+  page,
+}) => {
+  const [first, second, other] = [
+    await createAccount(),
+    await createAccount(),
+    await createAccount(),
+  ];
+  const content = `%PDF-1.4 ${randomUUID()}`;
+  // Days that passed are on the first page, however many bookings other tests left.
+  await createBooking(first, -4, content);
+  await createBooking(second, -3, content);
+  await createBooking(other, -3);
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/bookings");
+  await expect(item(page, second)).toContainText(
+    `Este comprobante es el mismo archivo que se usó en otro turno: el de ${first.fullName}`,
+  );
+  await expect(item(page, first)).toContainText(second.fullName);
+  await expect(item(page, other)).not.toContainText("Este comprobante es el mismo");
+  // It is only a notice, because one transfer can pay for both.
+  await item(page, second).getByRole("button", { name: "Confirmar: " }).click();
+  await expect(page.getByText("Confirmamos el turno")).toBeVisible();
+  await expect(item(page, first)).toContainText("(confirmado)");
+
+  await page.context().clearCookies();
+  await loginAsCustomer(page, first);
+  await page.goto("/bookings");
+  await expect(page.getByRole("listitem")).toContainText("Pendiente");
+  await expect(page.getByRole("main")).not.toContainText(second.fullName);
+  await expect(page.getByRole("main")).not.toContainText("mismo archivo");
+});
+
+test("a pending booking whose day is close or passed is highlighted, and can be resolved", async ({
+  page,
+}) => {
+  const [late, tomorrow] = [await createAccount(), await createAccount()];
+  const { id } = await createBooking(late, -2);
+  await createBooking(tomorrow, 1);
+  await loginAsCustomer(page, late);
+  await page.goto("/bookings");
+  await expect(page.getByRole("listitem")).toContainText("no llegamos a confirmarlo. Escríbenos");
+  await page.context().clearCookies();
+
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/bookings");
+  await expect(item(page, late)).toContainText("Su día ya pasó.");
+  await expect(item(page, tomorrow)).toContainText("Es mañana.");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await item(page, late).getByRole("button", { name: "Confirmar: " }).click();
+  await expect(item(page, late)).toHaveCount(0);
+  // Not in the history, because other tests may have filled its first page.
+  const booking = await serviceClient().from("bookings").select("status").eq("id", id).single();
+  expect(booking.data).toEqual({ status: "confirmed" });
+});
+
+test("the receipt of an old cancelled booking is deleted, but it is still recognized", async ({
+  page,
+}) => {
+  const [first, second] = [await createAccount(), await createAccount()];
+  const content = `%PDF-1.4 ${randomUUID()}`;
+  const supabase = serviceClient();
+  // Far away, so it is on the first page of the history.
+  const old = await createBooking(first, 3650, content);
+  const { data } = await supabase
+    .from("bookings")
+    .update({
+      status: "cancelled",
+      reviewed_at: new Date(Date.now() - 8 * DAY_IN_MS).toISOString(),
+    })
+    .eq("id", old.id)
+    .select("receipt_path")
+    .single();
+  // What the daily task does. It would skip this file, because it was uploaded just now.
+  const removed = await supabase.storage.from("receipts").remove([data!.receipt_path]);
+  expect(removed.error).toBeNull();
+  await createBooking(second, -3, content);
+
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/bookings");
+  await expect(item(page, second)).toContainText(first.fullName);
+  await page.goto("/admin/bookings?view=history");
+  await expect(item(page, first)).toContainText("El comprobante se borra a los 7 días.");
+  await expect(item(page, first).getByRole("link", { name: "Ver comprobante" })).toHaveCount(0);
 });

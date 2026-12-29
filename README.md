@@ -60,13 +60,19 @@ If a pull request has migrations, apply them to the test project right before yo
 
 | Task | When, in Argentina | What it does |
 |---|---|---|
-| `/api/cron/receipts` | Between 5:00 and 6:00 | Deletes the receipts that no booking uses, a day after they were uploaded |
+| `/api/cron/receipts` | Between 5:00 and 6:00 | Deletes the receipts that no booking uses, a day after they were uploaded, and the ones of cancelled and rejected bookings, after 7 days |
 | `/api/cron/reminders` | Between 9:00 and 10:00 | Reminds the customers of their confirmed bookings of the next day |
 | `/api/cron/birthday` | Between 10:00 and 11:00 | Sends the birthday emails |
 
-The receipt of a booking is only deleted with the [data of its customer](#personal-data), whatever its status. If a customer takes more than a day to book after uploading a receipt, the page asks for it again.
+The receipt of a cancelled or rejected booking is deleted 7 days after that change, as the owner decided. The number is in `20261229000400_delete_unconfirmed_receipts.sql` and in `RECEIPT_DAYS`. The other receipts are only deleted with the [data of their customer](#personal-data). If a customer takes more than a day to book after uploading a receipt, the page asks for it again.
 
 A customer can have 10 receipts without a booking, and 5 pending bookings from today on, so nobody can fill the storage or the panel. The database checks it, in `20261228000700_customer_limits.sql`. The pages have the same numbers in `MAX_UNUSED_RECEIPTS` and `MAX_PENDING`, so change both places together.
+
+The receipts of the bookings that were cancelled, rejected, or never answered count too: a customer can have 20 in 30 days without a confirmed payment, `MAX_UNCONFIRMED_RECEIPTS`. Without it, booking and cancelling would fill the storage. The last version of that check is in `20261229000200_receipts_of_unconfirmed_bookings.sql`.
+
+"Turnos" warns the admins when a pending booking has the same file as another one, and says which. It compares the fingerprint that Supabase gives to each file. The booking keeps a copy in `receipt_etag`, so it still works after the file is deleted. But it does not notice another screenshot or photo of the same transfer. Admins still have to look for the payment in the account of the shop.
+
+A pending booking never changes by itself, not even when its day passes. "Turnos" puts those first and says what to do with each one.
 
 ## Personal data
 

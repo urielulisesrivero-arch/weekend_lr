@@ -41,6 +41,20 @@ export function isActive(status: BookingStatus) {
   return status === "pending" || status === "confirmed";
 }
 
+/** What the customer has to do about a booking whose day came. Empty when there is nothing to do. */
+export function describeDay(
+  { status, booking_date }: { status: BookingStatus; booking_date: string },
+  today: string,
+) {
+  if (status === "pending" && booking_date < today) {
+    return "Ese día ya pasó y no llegamos a confirmarlo. Escríbenos para resolverlo.";
+  }
+  if (!isActive(status) || booking_date !== today) return "";
+  return status === "pending"
+    ? "Es hoy y todavía no lo confirmamos. Escríbenos antes de venir, o si quieres cancelarlo."
+    : "Es hoy: para cancelarlo, escríbenos.";
+}
+
 /**
  * How many pending bookings from today on a customer can have, enough to book for a family. A
  * trigger has the same number.
