@@ -21,5 +21,8 @@ it("saves each receipt in the customer's folder, under a new name", () => {
 
 it("says what to do after too many receipts, and after any other problem", () => {
   expect(receiptErrorMessage({ message: "database error, code: WR001" })).toContain("mañana");
+  expect(receiptErrorMessage({ message: "database error, code: WR002" })).toContain(
+    "Si ya transferiste, escríbenos",
+  );
   expect(receiptErrorMessage({ message: "Failed to fetch" })).toContain("Intenta de nuevo");
 });

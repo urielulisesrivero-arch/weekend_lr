@@ -1,5 +1,6 @@
 import { createClient } from "@/shared/lib/supabase/server";
 import { listBalances } from "@/features/payments/server/balance";
+import type { RepeatedReceipt } from "../domain/repeated-receipt";
 import type { ReviewView } from "../domain/review";
 import { withPayment, type BookingRow, type CustomerBooking } from "./list-bookings";
 
@@ -9,6 +10,8 @@ export type BookingToReview = CustomerBooking & {
   customer: { id: string; full_name: string; phone: string; birth_date: string } | null;
   /** The balance of the customer today, in cents. Below zero, they owe money. */
   balance: number;
+  /** Other bookings with the same file as receipt. Only looked for while it is pending. */
+  repeated: RepeatedReceipt[];
 };
 
 const PAGE_SIZE = 50;
@@ -21,6 +24,16 @@ export async function countPendingBookings() {
     .select("id", { count: "exact", head: true })
     .eq("status", "pending");
   return count ?? 0;
+}
+
+/** The database compares the files, and answers only to admins. */
+async function listRepeatedReceipts(bookingIds: string[]) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("list_repeated_receipts", {
+    p_booking_ids: bookingIds,
+  });
+  if (error) throw new Error("Could not look for repeated receipts", { cause: error });
+  return data as (RepeatedReceipt & { booking_id: string })[];
 }
 
 /**
@@ -49,16 +62,20 @@ export async function listBookingsToReview(view: ReviewView, page: number, today
     .order("id")
     // One more than the page, to know whether there is another one.
     .range(first, first + PAGE_SIZE)
-    .overrideTypes<Omit<BookingRow<BookingToReview>, "balance">[], { merge: false }>();
+    .overrideTypes<Omit<BookingRow<BookingToReview>, "balance" | "repeated">[], { merge: false }>();
   if (error) throw new Error("Could not load the bookings", { cause: error });
   const rows = data.slice(0, PAGE_SIZE);
-  const balances = await listBalances([...new Set(rows.flatMap((row) => row.customer?.id ?? []))]);
+  const [balances, repeated] = await Promise.all([
+    listBalances([...new Set(rows.flatMap((row) => row.customer?.id ?? []))]),
+    view === "pending" ? listRepeatedReceipts(rows.map(({ id }) => id)) : [],
+  ]);
   return {
     hasMore: data.length > PAGE_SIZE,
     bookings: rows.map(
       (row): BookingToReview => ({
         ...withPayment(row),
         balance: (row.customer && balances.get(row.customer.id)) ?? 0,
+        repeated: repeated.filter(({ booking_id }) => booking_id === row.id),
       }),
     ),
   };

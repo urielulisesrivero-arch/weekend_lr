@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { MAX_PENDING } from "@/features/bookings/domain/booking";
-import { MAX_UNUSED_RECEIPTS } from "@/features/payments/domain/receipt";
+import { MAX_UNCONFIRMED_RECEIPTS, MAX_UNUSED_RECEIPTS } from "@/features/payments/domain/receipt";
 import { createDatabase, type TestDatabase } from "./database";
 
 let db: TestDatabase;
@@ -84,6 +84,57 @@ describe("the receipts without a booking", () => {
         "insert into storage.objects (bucket_id, name) values ('news', gen_random_uuid() || '.jpg')",
       ),
     );
+  });
+});
+
+describe("the receipts of bookings without a confirmed payment", () => {
+  const cancel = (id: string) => db.as(customer, "select public.cancel_booking($1)", [id]);
+  const bookAndCancel = async () => cancel(await book());
+
+  it("have a limit, so booking and cancelling does not fill the storage", async () => {
+    await times(MAX_UNCONFIRMED_RECEIPTS, bookAndCancel);
+    await expect(upload()).rejects.toMatchObject({
+      message: "too_many_unconfirmed_receipts",
+      code: "WR002",
+    });
+    await book(await db.createUser());
+  });
+
+  it("count together with the ones that no booking uses", async () => {
+    await times(MAX_UNCONFIRMED_RECEIPTS - 2, bookAndCancel);
+    await times(2, () => upload());
+    await expect(upload()).rejects.toThrow("too_many_unconfirmed_receipts");
+  });
+
+  it("count when the booking was rejected, or its day passed without an answer", async () => {
+    await times(MAX_UNCONFIRMED_RECEIPTS - 2, bookAndCancel);
+    await db.as(admin, "select public.set_booking_status($1, 'rejected')", [await book()]);
+    const forgotten = await book();
+    await db.query(
+      "update public.bookings set booking_date = private.shop_now()::date - 1 where id = $1",
+      [forgotten],
+    );
+    await expect(upload()).rejects.toThrow("too_many_unconfirmed_receipts");
+  });
+
+  it("do not count once an admin confirms the payment, also if it is cancelled later", async () => {
+    await times(MAX_UNCONFIRMED_RECEIPTS - 1, bookAndCancel);
+    const paid = await book();
+    await expect(upload()).rejects.toThrow("too_many_unconfirmed_receipts");
+    await db.as(admin, "select public.set_booking_status($1, 'confirmed')", [paid]);
+    await cancel(paid);
+    await upload();
+  });
+
+  it("do not count after 30 days", async () => {
+    await times(MAX_UNCONFIRMED_RECEIPTS, bookAndCancel);
+    await db.query(
+      `update public.bookings set created_at = now() - interval '31 days'
+       where id = (select id from public.bookings where customer_id = $1 limit 1)`,
+      [customer],
+    );
+    await upload();
+    await expect(upload()).rejects.toThrow("too_many_unconfirmed_receipts");
   });
 });
 

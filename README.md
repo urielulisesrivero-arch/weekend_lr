@@ -68,6 +68,12 @@ The receipt of a booking is only deleted with the [data of its customer](#person
 
 A customer can have 10 receipts without a booking, and 5 pending bookings from today on, so nobody can fill the storage or the panel. The database checks it, in `20261228000700_customer_limits.sql`. The pages have the same numbers in `MAX_UNUSED_RECEIPTS` and `MAX_PENDING`, so change both places together.
 
+The receipts of the bookings that were cancelled, rejected, or never answered count too: a customer can have 20 in 30 days without a confirmed payment, `MAX_UNCONFIRMED_RECEIPTS`. Without it, booking and cancelling would fill the storage. The last version of that check is in `20261229000200_receipts_of_unconfirmed_bookings.sql`.
+
+"Turnos" warns the admins when a pending booking has the same file as another one, and says which. It compares the fingerprint that Supabase keeps of each file, so it does not notice another screenshot or photo of the same transfer. Admins still have to look for the payment in the account of the shop.
+
+A pending booking never changes by itself, not even when its day passes. "Turnos" puts those first and says what to do with each one.
+
 ## Personal data
 
 `/privacy` tells customers what the site saves, for what, where, and for how long. Update it in the same pull request that saves something new, uses another service, or keeps something for another time. The owner has to approve the text.

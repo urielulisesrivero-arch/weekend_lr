@@ -81,3 +81,32 @@ test("a customer who uploads too many receipts reads what to do", async ({ page 
   // The one that was there still works.
   await expect(page.getByText("Sigue el comprobante que ya habías subido.")).toBeVisible();
 });
+
+test("a customer with too many receipts of cancelled bookings reads what to do", async ({
+  page,
+}) => {
+  const customer = await createAccount();
+  const customer_id = await customerId(customer);
+  const supabase = serviceClient();
+  const service = await supabase.from("services").select("id").eq("name", "Corte").single();
+  if (service.error) throw service.error;
+  const { error } = await supabase.from("bookings").insert(
+    Array.from({ length: 20 }, () => ({
+      customer_id,
+      service_id: service.data.id,
+      booking_date: "2031-01-16",
+      status: "cancelled",
+      price_cents: 1500000,
+      points: 100,
+      receipt_path: `${customer_id}/${randomUUID()}.pdf`,
+    })),
+  );
+  if (error) throw error;
+  await loginAsCustomer(page, customer);
+  await page.goto("/bookings/new");
+  await page.getByLabel("Comprobante").setInputFiles(receipt);
+  await expect(page.getByText("Si ya transferiste, escríbenos para resolverlo.")).toBeVisible();
+  // So they do not move the bookings of other tests to another page.
+  const deleted = await supabase.from("bookings").delete().eq("customer_id", customer_id);
+  expect(deleted.error).toBeNull();
+});

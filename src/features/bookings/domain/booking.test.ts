@@ -1,5 +1,11 @@
 import { expect, it } from "vitest";
-import { bookingErrorMessage, bookingSchema, describeMissing, isPaymentInFavor } from "./booking";
+import {
+  bookingErrorMessage,
+  bookingSchema,
+  describeDay,
+  describeMissing,
+  isPaymentInFavor,
+} from "./booking";
 
 const valid = {
   service_id: "c632867b-1e5e-4149-a346-fc8ff75c07be",
@@ -68,6 +74,23 @@ it.each([
   [{ message: "anything else" }, "No pudimos reservar"],
 ])("explains %j", (error, text) => {
   expect(bookingErrorMessage(error)).toContain(text);
+});
+
+it.each([
+  ["pending", "2026-12-23", "Ese día ya pasó"],
+  ["pending", "2026-12-24", "todavía no lo confirmamos"],
+  ["confirmed", "2026-12-24", "para cancelarlo, escríbenos"],
+] as const)("tells the customer what to do about a %s booking for %s", (status, day, text) => {
+  expect(describeDay({ status, booking_date: day }, "2026-12-24")).toContain(text);
+});
+
+it.each([
+  ["pending", "2026-12-25"],
+  ["confirmed", "2026-12-23"],
+  ["cancelled", "2026-12-24"],
+  ["rejected", "2026-12-23"],
+] as const)("says nothing about the day of a %s booking for %s", (status, day) => {
+  expect(describeDay({ status, booking_date: day }, "2026-12-24")).toBe("");
 });
 
 it("says what is missing to book", () => {

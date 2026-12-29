@@ -7,6 +7,11 @@ const EXTENSIONS: Record<string, string> = {
 const MAX_BYTES = 5 * 1024 * 1024;
 /** How many receipts without a booking a customer can have. A trigger has the same number. */
 export const MAX_UNUSED_RECEIPTS = 10;
+/**
+ * How many receipts a customer can have in 30 days without a confirmed payment, counting the ones of
+ * cancelled and rejected bookings. The same trigger has this number.
+ */
+export const MAX_UNCONFIRMED_RECEIPTS = 20;
 
 export const RECEIPT_TYPES = Object.keys(EXTENSIONS).join(",");
 
@@ -25,6 +30,9 @@ export function receiptPath(customerId: string, type: string) {
 
 /** Explains why the storage refused a receipt. It only passes on the code of the database. */
 export function receiptErrorMessage({ message }: { message: string }) {
+  if (message.includes("WR002")) {
+    return "Subiste muchos comprobantes este mes y todavía no confirmamos esos pagos. Si ya transferiste, escríbenos para resolverlo.";
+  }
   return message.includes("WR001")
     ? "Subiste muchos comprobantes sin reservar. Prueba de nuevo mañana, o escríbenos."
     : "No pudimos subir el comprobante. Intenta de nuevo.";

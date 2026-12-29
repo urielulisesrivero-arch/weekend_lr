@@ -1,4 +1,4 @@
-import { describeStatus, type BookingStatus } from "./booking";
+import { describeStatus, type BookingPayment, type BookingStatus } from "./booking";
 
 /** The status as an admin reads it. The one of a missed booking speaks to the customer. */
 export function describeStatusToAdmin(booking: Parameters<typeof describeStatus>[0]) {
@@ -59,6 +59,36 @@ export function reviewOptions(
   if (booking.status !== "confirmed") return [];
   // Nobody can miss a booking before its day.
   return booking.booking_date <= today ? ["cancelled", "no_show"] : ["cancelled"];
+}
+
+const DAY_IN_MS = 86_400_000;
+
+/** What to do with a pending booking whose day is close or already passed. */
+export function describeUrgency(
+  {
+    status,
+    paid_with_balance,
+    booking_date,
+  }: Pick<BookingPayment, "status" | "paid_with_balance"> & { booking_date: string },
+  today: string,
+): { title: string; advice: string; late: boolean } | undefined {
+  if (status !== "pending") return undefined;
+  if (booking_date < today) {
+    return {
+      late: true,
+      title: "Su día ya pasó.",
+      advice: paid_with_balance
+        ? "Si vino, confírmalo. Si no vino, cancélalo: la plata vuelve a su saldo."
+        : 'Si recibiste el pago, confírmalo. Si además no vino, búscalo después en Historial y marca "No vino": el pago queda a su favor. Si no lo recibiste, recházalo.',
+    };
+  }
+  if (booking_date === today) {
+    return { late: false, title: "Es hoy.", advice: "Respóndele antes de que venga." };
+  }
+  const tomorrow = new Date(Date.parse(today) + DAY_IN_MS).toISOString().slice(0, 10);
+  return booking_date === tomorrow
+    ? { late: false, title: "Es mañana.", advice: "Respóndele hoy, así sabe si puede venir." }
+    : undefined;
 }
 
 /** What an admin starts writing to a customer. `day` has its weekday, like "Jueves 24/12/2026". */

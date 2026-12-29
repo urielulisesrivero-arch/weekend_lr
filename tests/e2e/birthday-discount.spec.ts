@@ -57,7 +57,8 @@ test("an admin corrects a birth date, and the customer books with the birthday d
   await page.getByLabel("Comprobante").setInputFiles({
     name: "comprobante.pdf",
     mimeType: "application/pdf",
-    buffer: Buffer.from("%PDF-1.4 test"),
+    // Not the file of another test, because the panel would name this customer there too.
+    buffer: Buffer.from(`%PDF-1.4 ${customer.email}`),
   });
   await page.getByRole("button", { name: "Reservar" }).click();
   const booking = page.getByRole("listitem").filter({ hasText: "$7.500" });

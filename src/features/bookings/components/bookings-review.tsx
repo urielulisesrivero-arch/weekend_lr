@@ -10,7 +10,13 @@ import { Icon } from "@/shared/components/icon";
 import { Link } from "@/shared/components/link";
 import { ResultMessage } from "@/shared/components/result-message";
 import { isActive, isPaymentInFavor } from "../domain/booking";
-import { bookingMessage, describeStatusToAdmin, reviewOptions } from "../domain/review";
+import { describeRepeatedReceipt } from "../domain/repeated-receipt";
+import {
+  bookingMessage,
+  describeStatusToAdmin,
+  describeUrgency,
+  reviewOptions,
+} from "../domain/review";
 import { reviewBooking } from "../server/actions";
 import type { BookingToReview } from "../server/list-bookings-to-review";
 import { DayLeaf } from "./day-leaf";
@@ -48,6 +54,7 @@ export function BookingsReview({
               </li>
             );
           }
+          const urgency = describeUrgency(booking, today);
           const title = `el turno de ${customer.full_name} del ${day.toLowerCase()}`;
           return (
             <li key={booking.id}>
@@ -67,6 +74,20 @@ export function BookingsReview({
                 <span className={`badge ${booking.status}`}>{describeStatusToAdmin(booking)}</span>
                 {isPaymentInFavor(booking) && " El pago quedó a favor del cliente."}
               </p>
+              {urgency && (
+                <p className={urgency.late ? "note late" : "note"}>
+                  <Icon name="clock" />
+                  <span>
+                    <strong>{urgency.title}</strong> {urgency.advice}
+                  </span>
+                </p>
+              )}
+              {booking.repeated.length > 0 && (
+                <p className="note late">
+                  <Icon name="copy" />
+                  <span>{describeRepeatedReceipt(booking.repeated)}</span>
+                </p>
+              )}
               {booking.rejection_reason && <p>Motivo: {booking.rejection_reason}</p>}
               {booking.birthday_year !== null && (
                 <p>

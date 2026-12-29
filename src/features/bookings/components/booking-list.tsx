@@ -8,7 +8,7 @@ import { ConfirmButton } from "@/shared/components/confirm-button";
 import { Icon } from "@/shared/components/icon";
 import { Link } from "@/shared/components/link";
 import { ResultMessage } from "@/shared/components/result-message";
-import { describeStatus, isActive, isPaymentInFavor } from "../domain/booking";
+import { describeDay, describeStatus, isActive, isPaymentInFavor } from "../domain/booking";
 import { canCancel, cancelWarning } from "../domain/cancel";
 import { cancelBooking } from "../server/actions";
 import type { CustomerBooking } from "../server/list-bookings";
@@ -124,9 +124,7 @@ function BookingSummary({ booking, today }: { booking: CustomerBooking; today: s
         {booking.birthday_year !== null &&
           isActive(booking.status) &&
           " Tiene el descuento de cumpleaños: muestra tu DNI físico en la barbería."}{" "}
-        {isActive(booking.status) &&
-          booking.booking_date === today &&
-          "Es hoy: para cancelarlo, escríbenos."}
+        {describeDay(booking, today)}
       </p>
       {booking.rejection_reason && <p>Motivo: {booking.rejection_reason}</p>}
     </>

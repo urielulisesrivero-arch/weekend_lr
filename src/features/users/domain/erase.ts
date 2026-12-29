@@ -2,7 +2,7 @@ import { describeBalance } from "@/features/payments/domain/balance";
 
 const MESSAGES: Record<string, string> = {
   has_active_bookings:
-    "Tiene un turno pendiente o confirmado. Resuélvelo en Turnos y después elimina sus datos.",
+    "Tiene un turno confirmado, o uno pendiente, quizás de un día que ya pasó. Resuélvelo en Turnos y después elimina sus datos.",
   user_is_admin: "Es una cuenta de admin, y solo se pueden eliminar los datos de los clientes.",
   user_not_found: "Esa cuenta ya no existe.",
 };
