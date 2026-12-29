@@ -1,4 +1,4 @@
-import { formatDate } from "../domain/closed-date";
+import { formatDate, shopToday } from "../domain/closed-date";
 import {
   describeHours,
   describeShifts,
@@ -14,13 +14,23 @@ type Props = { days: OpeningDay[]; closed: ClosedDate[]; special: SpecialDate[] 
 export function OpeningHours({ days, closed, special }: Props) {
   // A closed date wins over a special one.
   const open = special.filter((date) => !closed.some((item) => item.closed_on === date.special_on));
+  const today = new Date(shopToday()).getUTCDay();
   return (
     <section aria-labelledby="opening-hours-title">
       <h2 id="opening-hours-title">Horarios</h2>
       <ul className="rows">
         {days.map((day) => (
-          <li key={day.weekday}>
-            <strong>{weekdayName(day.weekday)}:</strong> <span>{describeHours(day)}</span>
+          <li key={day.weekday} className={day.weekday === today ? "today" : undefined}>
+            <strong>
+              {day.weekday === today ? (
+                <>
+                  Hoy<span className="visually-hidden"> ({weekdayName(day.weekday)})</span>
+                </>
+              ) : (
+                weekdayName(day.weekday)
+              )}
+            </strong>{" "}
+            <span>{describeHours(day)}</span>
           </li>
         ))}
       </ul>

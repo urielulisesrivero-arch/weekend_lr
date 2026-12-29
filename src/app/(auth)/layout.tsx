@@ -4,7 +4,7 @@ import { captchaSiteKey } from "@/features/auth/server/captcha";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="narrow">
+    <div className="narrow auth">
       <CaptchaProvider siteKey={captchaSiteKey()}>{children}</CaptchaProvider>
     </div>
   );

@@ -1,3 +1,4 @@
+import { Icon } from "@/shared/components/icon";
 import { whatsappUrl } from "../domain/whatsapp";
 
 type Props = {
@@ -10,12 +11,14 @@ type Props = {
 export function PhoneLink({ customer: { full_name, phone }, message }: Props) {
   return (
     <a
+      className="button quiet"
       href={whatsappUrl(phone, message)}
       target="_blank"
       rel="noreferrer"
       aria-label={`${phone} (WhatsApp): escribir a ${full_name}`}
     >
-      {phone} (WhatsApp)
+      <Icon name="whatsapp" />
+      {phone}
     </a>
   );
 }

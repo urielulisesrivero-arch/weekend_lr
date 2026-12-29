@@ -11,6 +11,7 @@ import { Haircuts } from "@/features/services/components/haircuts";
 import { ServicePrices } from "@/features/services/components/service-prices";
 import { listServices } from "@/features/services/server/list-services";
 import { ShopLocation } from "@/features/settings/components/shop-location";
+import { Icon } from "@/shared/components/icon";
 import { Link } from "@/shared/components/link";
 import { Logo } from "@/shared/components/logo";
 import shop from "./shop.jpg";
@@ -35,20 +36,23 @@ export default async function HomePage() {
           <p>Barbería en La Rioja. Reserva tu turno y suma puntos en cada visita.</p>
           {/* Without a session, it asks to sign in or register, and then opens the booking. */}
           <Link className="button" href="/bookings/new">
+            <Icon name="book" />
             Reservar un turno
           </Link>
           {profile ? (
             <Link className="button" href="/profile">
+              <Icon name="user" />
               Mi perfil
             </Link>
           ) : (
             <>
               <Link className="button" href="/login">
+                <Icon name="login" />
                 Iniciar sesión
               </Link>
-              <Link className="button" href="/register">
-                Crear cuenta
-              </Link>
+              <p className="hero-register">
+                ¿Primera vez? <Link href="/register">Crear cuenta</Link>
+              </p>
             </>
           )}
         </div>
@@ -66,7 +70,18 @@ export default async function HomePage() {
         <div>
           <ShopLocation />
           <p>
-            Instagram: <a href="https://www.instagram.com/weekend_lr/">weekend_lr</a>
+            <a
+              className="instagram"
+              href="https://www.instagram.com/weekend_lr/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Icon name="instagram" />
+              <span>
+                <strong>@weekend_lr</strong>
+                <small>Mira nuestro trabajo en Instagram</small>
+              </span>
+            </a>
           </p>
         </div>
       </div>

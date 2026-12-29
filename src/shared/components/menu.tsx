@@ -2,9 +2,10 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { Icon, type IconName } from "./icon";
 import { Link } from "./link";
 
-export type MenuLink = { href: string; label: string; count?: ReactNode };
+export type MenuLink = { href: string; label: string; count?: ReactNode; icon: IconName };
 
 type Props = { label: string; className?: string; links: MenuLink[] };
 
@@ -19,7 +20,8 @@ export function useCurrentLink<T extends MenuLink>(links: T[]): T | undefined {
 export function MenuLinks({ links, current }: { links: MenuLink[]; current?: MenuLink }) {
   return links.map((link) => (
     <Link key={link.href} href={link.href} aria-current={link === current ? "page" : undefined}>
-      {link.label} {link.count}
+      <Icon name={link.icon} />
+      <span>{link.label}</span> {link.count}
     </Link>
   ));
 }

@@ -49,7 +49,8 @@ test("an admin changes a day and closes a date, and the home page shows it", asy
   await expect(reopen).toBeVisible();
 
   await page.goto("/");
-  await expect(page.getByText(`${day}: 10:30 a 13:30`)).toBeVisible();
+  const hours = page.getByRole("region", { name: "Horarios" });
+  await expect(hours.getByRole("listitem").filter({ hasText: day })).toContainText("10:30 a 13:30");
   await expect(page.getByText(shown)).toBeVisible();
 
   await page.goto("/admin/schedule");

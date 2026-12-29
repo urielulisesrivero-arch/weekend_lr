@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Field } from "@/shared/components/field";
+import { Icon } from "@/shared/components/icon";
 import type { FormState } from "@/shared/lib/form-state";
 import { parsePhone } from "../domain/phone";
 
@@ -59,7 +60,10 @@ export function PhoneConfirmedForm(props: Props) {
         errors={phoneError ? [phoneError] : state.errors?.phone}
       />
       {after}
-      <button disabled={pending}>{submitLabel}</button>
+      <button disabled={pending}>
+        <Icon name="check" />
+        {submitLabel}
+      </button>
       {state.message && <p role={state.success ? "status" : "alert"}>{state.message}</p>}
       <dialog ref={dialog} aria-labelledby="phone-check-title">
         <h2 id="phone-check-title">¿Este es tu número?</h2>

@@ -1,3 +1,4 @@
+import { Icon } from "@/shared/components/icon";
 import { PLACE_URL, REVIEW_URL, SHOP_ADDRESS } from "../domain/place";
 import { RatingStars } from "./rating-stars";
 
@@ -16,7 +17,8 @@ export function ShopLocation() {
         style={{ border: 0, maxWidth: "100%" }}
       />
       <p>
-        <a href={PLACE_URL} target="_blank" rel="noreferrer">
+        <a className="button quiet" href={PLACE_URL} target="_blank" rel="noreferrer">
+          <Icon name="pin" />
           Abrir en Google Maps
         </a>
       </p>

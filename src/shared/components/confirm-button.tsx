@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type ReactNode } from "react";
+import { Icon, type IconName } from "./icon";
 
 /** Milliseconds. Enough for the second tap of a double tap, which can fall on the dialog. */
 const DOUBLE_TAP = 500;
@@ -12,6 +13,8 @@ type Props = {
   warning: string;
   /** Leaves out the notice that there is no way back. */
   canUndo?: boolean;
+  icon?: IconName;
+  tone?: "danger" | "primary";
   action: (formData: FormData) => void;
   disabled: boolean;
   /** The fields to send, if any. */
@@ -24,6 +27,8 @@ export function ConfirmButton({
   name,
   warning,
   canUndo = false,
+  icon,
+  tone,
   action,
   disabled,
   children,
@@ -38,7 +43,8 @@ export function ConfirmButton({
   }
   return (
     <>
-      <button type="button" disabled={disabled} aria-label={name} onClick={open}>
+      <button type="button" className={tone} disabled={disabled} aria-label={name} onClick={open}>
+        {icon && <Icon name={icon} />}
         {label}
       </button>{" "}
       <dialog ref={dialog} aria-labelledby={titleId}>

@@ -21,6 +21,14 @@ test("a visitor sees where the shop is", async ({ page }) => {
   );
 });
 
+test("a visitor can open the Instagram of the shop", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "@weekend_lr" })).toHaveAttribute(
+    "href",
+    "https://www.instagram.com/weekend_lr/",
+  );
+});
+
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
   test(`a visitor can rate the shop in Google, with motion: ${reducedMotion}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion });

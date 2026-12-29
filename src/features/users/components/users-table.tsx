@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Icon } from "@/shared/components/icon";
 import { Link } from "@/shared/components/link";
 import { ResultMessage } from "@/shared/components/result-message";
 import { setUserActive } from "../server/actions";
@@ -60,13 +61,15 @@ export function UsersTable({ users, currentUserId, empty }: Props) {
                   {user.role === "admin" ? "Admin" : "Usuario"}
                 </td>
                 <td role="cell" data-label="Estado">
-                  {user.active ? "Activo" : "De baja"}
+                  <span className="badge">{user.active ? "Activo" : "De baja"}</span>
                 </td>
                 <td role="cell">
                   <Link
+                    className="button quiet"
                     href={`/admin/users/${user.id}`}
                     aria-label={`Saldo y notas de ${user.email}`}
                   >
+                    <Icon name="wallet" />
                     Saldo y notas
                   </Link>
                   {user.id !== currentUserId && (

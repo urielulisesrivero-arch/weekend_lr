@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef } from "react";
+import { Icon } from "./icon";
 import { MenuLinks, useCurrentLink, type MenuLink } from "./menu";
 
 type Props = { label: string; links: (MenuLink & { daily?: boolean })[] };
@@ -26,7 +27,8 @@ export function TabMenu({ label, links }: Props) {
         aria-label={inside && `Más, sección abierta: ${inside.label}`}
         data-current={inside && true}
       >
-        Más
+        <Icon name="more" />
+        <span>Más</span>
       </button>
       {/* The click also closes it for the section that is already open. */}
       <div ref={more} id={id} popover="auto" onClick={close}>

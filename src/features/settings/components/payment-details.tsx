@@ -14,13 +14,15 @@ export function PaymentDetails({ settings, total }: Props) {
   const empty = !transfer_alias && !cvu && !mercado_pago_url;
   return (
     <section aria-labelledby="payment-details-title">
-      <h2 id="payment-details-title">Datos para transferir</h2>
+      <h3 id="payment-details-title">Datos para transferir</h3>
       {empty && <p>Todavía no cargamos los datos de pago. Escríbenos antes de transferir.</p>}
       {(!empty || total !== undefined) && (
-        <ul className="rows">
+        <ul className="rows pay-rows">
           {total !== undefined && (
-            <li>
-              <strong>Total a transferir: ${formatPesos(total)}</strong>{" "}
+            <li className="total">
+              <span>
+                <small>Total a transferir</small> <strong>${formatPesos(total)}</strong>
+              </span>{" "}
               <span>
                 {/* With the key, a new total does not keep saying that it was copied. */}
                 <CopyButton key={total} text={plainPesos(total)} label="Copiar total" />
@@ -29,7 +31,9 @@ export function PaymentDetails({ settings, total }: Props) {
           )}
           {transfer_alias && (
             <li>
-              <span>Alias: {transfer_alias}</span>{" "}
+              <span>
+                <small>Alias</small> {transfer_alias}
+              </span>{" "}
               <span>
                 <CopyButton text={transfer_alias} label="Copiar alias" />
               </span>
@@ -37,13 +41,21 @@ export function PaymentDetails({ settings, total }: Props) {
           )}
           {cvu && (
             <li>
-              <span>CVU: {cvu}</span>{" "}
+              <span>
+                <small>CVU</small> {cvu}
+              </span>{" "}
               <span>
                 <CopyButton text={cvu} label="Copiar CVU" />
               </span>
             </li>
           )}
-          {account_holder && <li>Titular: {account_holder}</li>}
+          {account_holder && (
+            <li>
+              <span>
+                <small>Titular</small> {account_holder}
+              </span>
+            </li>
+          )}
         </ul>
       )}
       {mercado_pago_url && (

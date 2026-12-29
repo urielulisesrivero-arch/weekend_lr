@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { Icon } from "@/shared/components/icon";
 import { createClient } from "@/shared/lib/supabase/browser";
 import { checkReceipt, receiptErrorMessage, receiptPath, RECEIPT_TYPES } from "../domain/receipt";
 
@@ -61,7 +62,7 @@ export function ReceiptUpload({ customerId, onChange }: Props) {
 
   return (
     <div>
-      <label htmlFor="receipt">Comprobante (imagen o PDF, hasta 5 MB)</label>
+      <label htmlFor="receipt">Comprobante de la transferencia</label>
       {/* The browser would say that there is no file after closing its window, so it is hidden. */}
       <input
         ref={input}
@@ -78,11 +79,16 @@ export function ReceiptUpload({ customerId, onChange }: Props) {
       />
       <button
         type="button"
+        className="drop"
         disabled={uploading}
         aria-describedby="receipt-status"
         onClick={() => input.current?.click()}
       >
-        {receipt ? "Cambiar comprobante" : "Subir comprobante"}
+        <Icon name={receipt ? "receipt" : "upload"} />
+        <span>
+          {receipt ? "Cambiar comprobante" : "Subir comprobante"}
+          <small>Imagen o PDF, hasta 5 MB</small>
+        </span>
       </button>
       {error && <p role="alert">{error}</p>}
       <p id="receipt-status" role="status">

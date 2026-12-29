@@ -11,7 +11,7 @@ const receipt = {
 
 async function book(page: Page) {
   await page.goto("/bookings/new");
-  await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
+  await page.getByRole("radio", { name: "Barba $10.000", exact: true }).check();
   await chooseDay(page, 0);
   await page.getByLabel("Comprobante").setInputFiles(receipt);
   await expect(page.getByText("Comprobante subido")).toBeVisible();

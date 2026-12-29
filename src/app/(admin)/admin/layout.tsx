@@ -1,5 +1,5 @@
 import { LogoutButton } from "@/features/auth/components/logout-button";
-import { Menu } from "@/shared/components/menu";
+import { Menu, type MenuLink } from "@/shared/components/menu";
 import { TabMenu } from "@/shared/components/tab-menu";
 
 // Each page checks that the person is an admin, because layouts do not run on every navigation.
@@ -8,18 +8,30 @@ export default function AdminLayout({
   pendingBookings,
   pendingMissions,
 }: LayoutProps<"/admin">) {
-  const links = [
-    { href: "/admin/bookings", label: "Turnos", count: pendingBookings, daily: true },
-    { href: "/admin/services", label: "Servicios" },
-    { href: "/admin/points", label: "Beneficios" },
-    { href: "/admin/missions", label: "Misiones", count: pendingMissions, daily: true },
-    { href: "/admin/codes", label: "Códigos", daily: true },
-    { href: "/admin/schedule", label: "Días y horarios" },
-    { href: "/admin/users", label: "Usuarios" },
-    { href: "/admin/news", label: "Novedades" },
-    { href: "/admin/statistics", label: "Estadísticas" },
-    { href: "/admin/settings", label: "Pagos y contacto" },
-    { href: "/profile", label: "Mi perfil" },
+  const links: (MenuLink & { daily?: boolean })[] = [
+    {
+      href: "/admin/bookings",
+      label: "Turnos",
+      icon: "calendar",
+      count: pendingBookings,
+      daily: true,
+    },
+    { href: "/admin/services", label: "Servicios", icon: "scissors" },
+    { href: "/admin/points", label: "Beneficios", icon: "points" },
+    {
+      href: "/admin/missions",
+      label: "Misiones",
+      icon: "target",
+      count: pendingMissions,
+      daily: true,
+    },
+    { href: "/admin/codes", label: "Códigos", icon: "ticket", daily: true },
+    { href: "/admin/schedule", label: "Días y horarios", icon: "clock" },
+    { href: "/admin/users", label: "Usuarios", icon: "users" },
+    { href: "/admin/news", label: "Novedades", icon: "megaphone" },
+    { href: "/admin/statistics", label: "Estadísticas", icon: "chart" },
+    { href: "/admin/settings", label: "Pagos y contacto", icon: "wallet" },
+    { href: "/profile", label: "Mi perfil", icon: "user" },
   ];
   return (
     <div className="panel">

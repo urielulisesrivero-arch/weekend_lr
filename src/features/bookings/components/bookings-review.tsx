@@ -6,12 +6,14 @@ import { formatDate } from "@/features/schedule/domain/closed-date";
 import { formatDay } from "@/features/schedule/domain/opening-day";
 import { formatPesos } from "@/features/services/domain/price";
 import { PhoneLink } from "@/features/users/components/phone-link";
+import { Icon } from "@/shared/components/icon";
 import { Link } from "@/shared/components/link";
 import { ResultMessage } from "@/shared/components/result-message";
 import { isActive, isPaymentInFavor } from "../domain/booking";
 import { bookingMessage, describeStatusToAdmin, reviewOptions } from "../domain/review";
 import { reviewBooking } from "../server/actions";
 import type { BookingToReview } from "../server/list-bookings-to-review";
+import { DayLeaf } from "./day-leaf";
 import { ReviewButton } from "./review-button";
 
 export function BookingsReview({
@@ -27,7 +29,7 @@ export function BookingsReview({
     <>
       <ResultMessage state={state} />
       {bookings.length === 0 && <p>No hay turnos en esta lista.</p>}
-      <ul>
+      <ul className="tickets admin">
         {bookings.map((booking) => {
           const { customer } = booking;
           const day = formatDay(booking.booking_date);
@@ -49,19 +51,15 @@ export function BookingsReview({
           const title = `el turno de ${customer.full_name} del ${day.toLowerCase()}`;
           return (
             <li key={booking.id}>
-              <h2>
-                {day}: {customer.full_name}
+              <DayLeaf date={booking.booking_date} label={day} status={booking.status} />
+              <h2 className="ticket-title">
+                <span>{customer.full_name}</span>{" "}
+                <span className="price">${formatPesos(booking.price_cents)}</span>
               </h2>
               <p>
-                {booking.services.name}, ${formatPesos(booking.price_cents)}. Puntos:{" "}
-                {booking.points}. Teléfono:{" "}
-                <PhoneLink
-                  customer={customer}
-                  message={bookingMessage(booking.services.name, day)}
-                />
-              </p>
-              <p>
-                <span className={`badge ${booking.status}`}>{describeStatusToAdmin(booking)}.</span>
+                {booking.services.name}, suma {booking.points}{" "}
+                {booking.points === 1 ? "punto" : "puntos"}{" "}
+                <span className={`badge ${booking.status}`}>{describeStatusToAdmin(booking)}</span>
                 {isPaymentInFavor(booking) && " El pago quedó a favor del cliente."}
               </p>
               {booking.rejection_reason && <p>Motivo: {booking.rejection_reason}</p>}
@@ -77,29 +75,35 @@ export function BookingsReview({
                   )}
                 </p>
               )}
-              <p>
-                {booking.balance !== 0 && <>Saldo de hoy: {describeBalance(booking.balance)}. </>}
-                <Link
-                  href={`/admin/users/${customer.id}`}
-                  aria-label={`Saldo y notas de ${customer.full_name}, turno del ${day}`}
-                >
-                  Saldo y notas
-                </Link>
-              </p>
-              {booking.paid_with_balance ? (
-                <p>Pagado con su plata a favor, sin comprobante.</p>
-              ) : (
-                <p>
+              {booking.balance !== 0 && <p>Saldo de hoy: {describeBalance(booking.balance)}.</p>}
+              <p className="links">
+                {booking.paid_with_balance ? (
+                  <span>Pagado con su plata a favor, sin comprobante.</span>
+                ) : (
                   <a
+                    className="button quiet"
                     href={`/admin/bookings/${booking.id}/receipt`}
                     target="_blank"
                     rel="noreferrer"
                     aria-label={`Ver comprobante de ${customer.full_name} del ${day}`}
                   >
+                    <Icon name="receipt" />
                     Ver comprobante
                   </a>
-                </p>
-              )}
+                )}
+                <PhoneLink
+                  customer={customer}
+                  message={bookingMessage(booking.services.name, day)}
+                />
+                <Link
+                  className="button quiet"
+                  href={`/admin/users/${customer.id}`}
+                  aria-label={`Saldo y notas de ${customer.full_name}, turno del ${day}`}
+                >
+                  <Icon name="wallet" />
+                  Saldo y notas
+                </Link>
+              </p>
               <div className="actions">
                 {reviewOptions(booking, today).map((status) => (
                   <ReviewButton
