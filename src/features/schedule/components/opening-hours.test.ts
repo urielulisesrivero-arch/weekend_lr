@@ -28,9 +28,11 @@ function readWeek(closed: string[], specialDates: SpecialDate[]) {
       special: specialDates,
     }),
   );
-  return [...html.matchAll(/<li.*?<\/li>/g)]
-    .slice(0, days.length)
-    .map(([line]) => line.replace(/<[^>]+>/g, ""));
+  const lines = html
+    .split("<li")
+    .slice(1, days.length + 1)
+    .map((item) => item.split("</li>")[0]!);
+  return lines.map((line) => [...line.matchAll(/>([^<]+)/g)].map(([, text]) => text).join(""));
 }
 
 const week = (today: string) => [
