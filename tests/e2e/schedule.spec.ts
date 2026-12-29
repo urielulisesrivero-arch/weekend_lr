@@ -81,7 +81,7 @@ test("an admin changes a day and closes a date, and the home page shows it", asy
   await expect(again).toBeFocused();
   await expect(line(page, day)).toHaveText(`${day}: Cerrado`);
   await page.goto("/");
-  await expect(page.getByText(`${day}: Cerrado`)).toBeVisible();
+  await expect(hours.getByRole("listitem").filter({ hasText: day })).toContainText("Cerrado");
 });
 
 test("an admin opens a single date, and customers can book it", async ({ page }, testInfo) => {
