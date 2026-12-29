@@ -278,7 +278,7 @@ The emails have a code instead of a link, because Brevo changes the links to cou
 
 The code has 6 numbers and lasts 15 minutes. The page can send another one, after a minute. Whoever closes the page can sign in with their password to enter the code, or register again if the password is not accepted.
 
-A password has at least 8 characters, and cannot be one of the most used, such as `Contraseña123`, nor the email of the person. The list is in `src/features/auth/domain/common-password.ts`. It is written by hand, so it does not have every leaked password. Customers who already had one of those go on with it, but admins cannot sign in until they choose another in `/recover`. An admin who is already signed in finds out the next time.
+A password has at least 8 characters, and cannot be one of the most used, such as `Contraseña123` or `boca juniors`, nor only a date, nor the email of the person. The list is in `src/features/auth/domain/common-password.ts`. It is written by hand, so it does not have every leaked password. Customers who already had one of those go on with it, but admins cannot sign in until they choose another in `/recover`. An admin who is already signed in finds out the next time.
 
 Only the site checks that list. Whoever registers with the API of Supabase can still choose a common password, which only puts their own account at risk. To refuse them there too, Supabase has its own list of leaked passwords, in Authentication, but it needs the Pro plan. None of the hooks of the free plan gets the new password.
 
