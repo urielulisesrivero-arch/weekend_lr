@@ -68,6 +68,27 @@ it("does not mix the files without a fingerprint, nor the ones that no booking u
   expect(await find(admin, [])).toEqual([]);
 });
 
+it("still finds it after the file of a cancelled booking is deleted", async () => {
+  await addBooking(ana, "2030-04-10", "gone", "cancelled");
+  await db.query(`delete from storage.objects where metadata ->> 'eTag' = '"gone"'`);
+  const again = await addBooking(await db.createUser(), "2030-04-11", "gone");
+  expect(await find(admin, [again])).toMatchObject([
+    { booking_date: "2030-04-10", full_name: "Ana Prueba" },
+  ]);
+});
+
+it("deletes the fingerprint with the data of the customer", async () => {
+  const customer = await db.createUser();
+  const id = await addBooking(customer, "2030-05-10", "erased", "cancelled");
+  const other = await addBooking(await db.createUser(), "2030-05-11", "erased");
+  const etag = async () =>
+    (await db.query("select receipt_etag from public.bookings where id = $1", [id]))[0];
+  expect(await etag()).toEqual({ receipt_etag: '"erased"' });
+  await db.as(admin, "select public.erase_customer($1)", [customer]);
+  expect(await etag()).toEqual({ receipt_etag: null });
+  expect(await find(admin, [other])).toEqual([]);
+});
+
 it("only answers to admins", async () => {
   const id = await addBooking(ana, "2030-03-10", "private");
   await addBooking(eva, "2030-03-11", "private");

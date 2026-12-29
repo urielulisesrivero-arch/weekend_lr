@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { describeBalance } from "@/features/payments/domain/balance";
+import { RECEIPT_DAYS } from "@/features/payments/domain/receipt";
 import { formatDate } from "@/features/schedule/domain/closed-date";
 import { formatDay } from "@/features/schedule/domain/opening-day";
 import { formatPesos } from "@/features/services/domain/price";
@@ -105,6 +106,8 @@ export function BookingsReview({
               <p className="links">
                 {booking.paid_with_balance ? (
                   <span>Pagado con su plata a favor, sin comprobante.</span>
+                ) : booking.receipt_deleted ? (
+                  <span>El comprobante se borra a los {RECEIPT_DAYS} días.</span>
                 ) : (
                   <a
                     className="button quiet"

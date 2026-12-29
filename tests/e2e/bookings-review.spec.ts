@@ -522,7 +522,7 @@ test("a pending booking whose day is close or passed is highlighted, and can be 
     await createAccount(),
     await createAccount(),
   ];
-  await createBooking(late, -2);
+  const { id } = await createBooking(late, -2);
   await createBooking(tomorrow, 1);
   await createBooking(later, 5);
   await loginAsCustomer(page, late);
@@ -539,6 +539,37 @@ test("a pending booking whose day is close or passed is highlighted, and can be 
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await item(page, late).getByRole("button", { name: "Confirmar: " }).click();
   await expect(item(page, late)).toHaveCount(0);
-  await openList(page, "Historial");
-  await expect(item(page, late).getByRole("button", { name: "No vino: " })).toBeVisible();
+  // Not in the history, because other tests may have filled its first page.
+  const booking = await serviceClient().from("bookings").select("status").eq("id", id).single();
+  expect(booking.data).toEqual({ status: "confirmed" });
+});
+
+test("the receipt of an old cancelled booking is deleted, but it is still recognized", async ({
+  page,
+}) => {
+  const [first, second] = [await createAccount(), await createAccount()];
+  const content = `%PDF-1.4 ${randomUUID()}`;
+  const supabase = serviceClient();
+  // Far away, so it is on the first page of the history.
+  const old = await createBooking(first, 3650, content);
+  const { data } = await supabase
+    .from("bookings")
+    .update({
+      status: "cancelled",
+      reviewed_at: new Date(Date.now() - 8 * DAY_IN_MS).toISOString(),
+    })
+    .eq("id", old.id)
+    .select("receipt_path")
+    .single();
+  // What the daily task does. It would skip this file, because it was uploaded just now.
+  const removed = await supabase.storage.from("receipts").remove([data!.receipt_path]);
+  expect(removed.error).toBeNull();
+  await createBooking(second, 4, content);
+
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/bookings");
+  await expect(item(page, second)).toContainText(first.fullName);
+  await page.goto("/admin/bookings?view=history");
+  await expect(item(page, first)).toContainText("El comprobante se borra a los 7 días.");
+  await expect(item(page, first).getByRole("link", { name: "Ver comprobante" })).toHaveCount(0);
 });

@@ -1,4 +1,5 @@
 import { createClient } from "@/shared/lib/supabase/server";
+import { isReceiptDeleted } from "@/features/payments/domain/receipt";
 import { listBalances } from "@/features/payments/server/balance";
 import type { RepeatedReceipt } from "../domain/repeated-receipt";
 import type { ReviewView } from "../domain/review";
@@ -12,6 +13,12 @@ export type BookingToReview = CustomerBooking & {
   balance: number;
   /** Other bookings with the same file as receipt. Only looked for while it is pending. */
   repeated: RepeatedReceipt[];
+  /** The daily task deletes the ones of the old cancelled and rejected bookings. */
+  receipt_deleted: boolean;
+};
+
+type Row = Omit<BookingRow<BookingToReview>, "balance" | "repeated" | "receipt_deleted"> & {
+  reviewed_at: string | null;
 };
 
 const PAGE_SIZE = 50;
@@ -43,7 +50,7 @@ async function listRepeatedReceipts(bookingIds: string[]) {
 export async function listBookingsToReview(view: ReviewView, page: number, today: string) {
   const supabase = await createClient();
   const table = supabase.from("bookings").select(
-    `id, booking_date, price_cents, points, status, birthday_year, paid_with_balance, rejection_reason, services(name), point_movements(kind),
+    `id, booking_date, price_cents, points, status, birthday_year, paid_with_balance, rejection_reason, reviewed_at, services(name), point_movements(kind),
        customer:profiles!bookings_customer_id_fkey(id, full_name, phone, birth_date)`,
   );
   const filtered = {
@@ -62,7 +69,7 @@ export async function listBookingsToReview(view: ReviewView, page: number, today
     .order("id")
     // One more than the page, to know whether there is another one.
     .range(first, first + PAGE_SIZE)
-    .overrideTypes<Omit<BookingRow<BookingToReview>, "balance" | "repeated">[], { merge: false }>();
+    .overrideTypes<Row[], { merge: false }>();
   if (error) throw new Error("Could not load the bookings", { cause: error });
   const rows = data.slice(0, PAGE_SIZE);
   const [balances, repeated] = await Promise.all([
@@ -76,6 +83,7 @@ export async function listBookingsToReview(view: ReviewView, page: number, today
         ...withPayment(row),
         balance: (row.customer && balances.get(row.customer.id)) ?? 0,
         repeated: repeated.filter(({ booking_id }) => booking_id === row.id),
+        receipt_deleted: isReceiptDeleted(row, Date.now()),
       }),
     ),
   };

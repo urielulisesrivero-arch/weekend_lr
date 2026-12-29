@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { checkReceipt, receiptErrorMessage, receiptPath } from "./receipt";
+import { checkReceipt, isReceiptDeleted, receiptErrorMessage, receiptPath } from "./receipt";
 
 const LIMIT = 5 * 1024 * 1024;
 
@@ -17,6 +17,18 @@ it("saves each receipt in the customer's folder, under a new name", () => {
   const path = receiptPath("user-id", "application/pdf");
   expect(path).toMatch(/^user-id\/[0-9a-f-]{36}\.pdf$/);
   expect(receiptPath("user-id", "application/pdf")).not.toBe(path);
+});
+
+it.each([
+  ["cancelled", "2026-12-22T11:59:00Z", true],
+  ["rejected", "2026-12-22T11:59:00Z", true],
+  ["cancelled", "2026-12-22T12:01:00Z", false],
+  ["confirmed", "2026-01-01T12:00:00Z", false],
+  ["no_show", "2026-01-01T12:00:00Z", false],
+  ["cancelled", null, false],
+])("knows if the receipt of a %s booking, changed at %s, is gone: %s", (status, at, gone) => {
+  const now = Date.parse("2026-12-29T12:00:00Z");
+  expect(isReceiptDeleted({ status, reviewed_at: at }, now)).toBe(gone);
 });
 
 it("says what to do after too many receipts, and after any other problem", () => {

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { RECEIPT_DAYS } from "@/features/payments/domain/receipt";
 import { createDatabase, type TestDatabase } from "./database";
 
 let db: TestDatabase;
@@ -313,14 +314,37 @@ describe("the receipts that no booking uses", () => {
     expect(await unused()).not.toContain(recent);
   });
 
-  it.each(["pending", "confirmed", "rejected", "cancelled", "no_show"])(
+  it.each(["pending", "confirmed", "no_show"])(
     "never include the one of a %s booking",
     async (status) => {
       const receipt = await upload(customer);
       const id = await book({ receipt });
-      await db.query("update public.bookings set status = $2 where id = $1", [id, status]);
+      await db.query(
+        "update public.bookings set status = $2, reviewed_at = now() - interval '1 year' where id = $1",
+        [id, status],
+      );
       await age(receipt, "1 year");
       expect(await unused()).not.toContain(receipt);
+    },
+  );
+
+  it.each(["cancelled", "rejected"])(
+    `include the one of a %s booking after ${RECEIPT_DAYS} days`,
+    async (status) => {
+      const receipt = await upload(customer);
+      const id = await book({ receipt });
+      await db.as(admin, "select public.set_booking_status($1, $2)", [id, status]);
+      await age(receipt, "1 year");
+      const since = (time: string) =>
+        db.query("update public.bookings set reviewed_at = now() - $2::interval where id = $1", [
+          id,
+          time,
+        ]);
+      expect(await unused()).not.toContain(receipt);
+      await since(`${RECEIPT_DAYS} days -1 minute`);
+      expect(await unused()).not.toContain(receipt);
+      await since(`${RECEIPT_DAYS} days 1 minute`);
+      expect(await unused()).toContain(receipt);
     },
   );
 

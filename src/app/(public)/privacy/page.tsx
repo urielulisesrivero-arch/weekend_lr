@@ -41,7 +41,8 @@ export default async function PrivacyPage() {
         </li>
         <li>
           <strong>Comprobantes de pago:</strong> para confirmar que pagaste el turno. Pueden mostrar
-          datos de tu banco.
+          datos de tu banco. También guardamos un código que identifica al archivo, sin mostrar lo
+          que dice, para notar si se usa en otro turno.
         </li>
         <li>
           <strong>Turnos, puntos, códigos, misiones y saldo:</strong> para llevar tu cuenta. La
@@ -107,7 +108,9 @@ export default async function PrivacyPage() {
           <strong>Tus datos y tus turnos:</strong> mientras tengas la cuenta.
         </li>
         <li>
-          <strong>El comprobante de un turno:</strong> mientras tengas la cuenta.
+          <strong>El comprobante de un turno:</strong> mientras tengas la cuenta. Si el turno se
+          cancela o se rechaza, lo borramos a los 7 días, o al día siguiente. Solo queda el código
+          que lo identifica.
         </li>
         <li>
           <strong>Un comprobante que subiste y no usaste para reservar:</strong> hasta dos días.

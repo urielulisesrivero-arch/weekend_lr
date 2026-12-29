@@ -12,6 +12,20 @@ export const MAX_UNUSED_RECEIPTS = 10;
  * cancelled and rejected bookings. The same trigger has this number.
  */
 export const MAX_UNCONFIRMED_RECEIPTS = 20;
+/** How long the receipt of a cancelled or rejected booking is kept. The database has the same number. */
+export const RECEIPT_DAYS = 7;
+
+/** Whether the daily task deletes the receipt of this booking, or already did. */
+export function isReceiptDeleted(
+  { status, reviewed_at }: { status: string; reviewed_at: string | null },
+  now: number,
+) {
+  return (
+    (status === "cancelled" || status === "rejected") &&
+    reviewed_at !== null &&
+    Date.parse(reviewed_at) < now - RECEIPT_DAYS * 86_400_000
+  );
+}
 
 export const RECEIPT_TYPES = Object.keys(EXTENSIONS).join(",");
 
