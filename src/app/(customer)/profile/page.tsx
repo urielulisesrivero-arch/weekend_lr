@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LogoutButton } from "@/features/auth/components/logout-button";
+import { LogoutEverywhere } from "@/features/auth/components/logout-everywhere";
 import { homePath } from "@/features/auth/domain/next-path";
 import { requireProfile } from "@/features/auth/server/session";
 import { BookingAlertsForm } from "@/features/bookings/components/booking-alerts-form";
@@ -50,6 +51,7 @@ export default async function ProfilePage() {
         <Link href="/privacy">Privacidad: qué guardamos y cómo pedir que lo eliminemos</Link>
       </p>
       <LogoutButton />
+      <LogoutEverywhere />
     </>
   );
 }

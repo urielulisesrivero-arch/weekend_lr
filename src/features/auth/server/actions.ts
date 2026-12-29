@@ -320,6 +320,17 @@ export async function login(_previous: AuthState, formData: FormData): Promise<A
   };
 }
 
+/** Supabase forgets every session of the person, so no device can renew its own. */
+export async function logoutEverywhere(): Promise<FormState> {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signOut({ scope: "global" });
+  if (error) {
+    console.error("Could not close the sessions", error.status, error.code);
+    return { message: "No pudimos cerrar tus sesiones. Intenta de nuevo." };
+  }
+  redirect("/login?reason=closed");
+}
+
 export async function logout() {
   const supabase = await createClient();
   await supabase.auth.signOut({ scope: "local" });

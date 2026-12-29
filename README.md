@@ -116,7 +116,7 @@ If an admin loses or changes their phone:
 
 3. Ask them to sign in at that moment and scan the new QR code. If the phone was stolen, they change their password in `/recover` instead of signing in, and then scan it.
 
-A session that was open can last up to one more hour. To stop it at once, deactivate the account from another admin in "Usuarios", and activate it again after that hour.
+A session that was open can last up to one more hour, also after closing all of them in "Mi perfil". To stop it at once, deactivate the account from another admin in "Usuarios", and activate it again after that hour.
 
 If someone stops being an admin, run the first of those lines too. Otherwise they need the app to recover their password, and the page does not ask customers for its code.
 
@@ -283,6 +283,8 @@ A password has at least 8 characters, and cannot be one of the most used, such a
 Only the site checks that list. Whoever registers with the API of Supabase can still choose a common password, which only puts their own account at risk. To refuse them there too, Supabase has its own list of leaked passwords, in Authentication, but it needs the Pro plan. The free plan has nothing that reads a new password: its hooks do not run then.
 
 Whoever forgot their password asks for a code in `/recover`, and writes it there with the new password. The answer is the same if the email has no account. The change closes the sessions of the other devices, which can take up to one hour.
+
+Sessions do not expire on their own, also the ones of the admins, as the owner decided. Supabase can close them after some time without use, but only in the Pro plan. Whoever loses a phone closes the session of all their devices in "Mi perfil". The other devices cannot renew theirs, so they are out in an hour at most.
 
 Anyone with an open session can call the API of Supabase without the page, so a borrowed phone must not be enough to take the account. With the settings above, a new password needs the current one, and also a code from the email if the session is older than 24 hours. A session opened with a code can change it during its first 24 hours, which is what `/recover` does. Each change sends an email to the person. If the email of an account changes, in the API or in the dashboard, a trigger copies it to the profile.
 

@@ -16,6 +16,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       {(deactivated || reason === "deactivated") && (
         <p role="alert">Tu cuenta está dada de baja. Comunícate con la barbería.</p>
       )}
+      {reason === "closed" && (
+        <p role="status">
+          Cerramos tu sesión en todos los dispositivos. En los otros puede tardar hasta una hora.
+        </p>
+      )}
       <LoginForm next={next} />
       <p>
         <Link href={withNext("/recover", next)}>Olvidé mi contraseña</Link>
