@@ -22,8 +22,8 @@ test("a customer books a day after uploading the receipt, and sees it pending", 
 
   const reserve = page.getByRole("button", { name: "Reservar" });
   await expect(reserve).toBeDisabled();
-  await page.getByRole("radio", { name: "Corte y barba: $17.000" }).check();
-  await expect(page.getByText("Total a transferir: $17.000")).toBeVisible();
+  await page.getByRole("radio", { name: "Corte y barba $17.000" }).check();
+  await expect(page.getByText("Total a transferir $17.000")).toBeVisible();
 
   // Every Sunday is closed in the starting schedule, and Saturdays only open in the afternoon.
   const days = calendar(page);
@@ -58,7 +58,7 @@ test("a customer books a day after uploading the receipt, and sees it pending", 
 test("a customer does not see the bookings of another customer", async ({ page, browser }) => {
   await loginAsCustomer(page, await createAccount());
   await page.goto("/bookings/new");
-  await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
+  await page.getByRole("radio", { name: "Barba $10.000", exact: true }).check();
   await chooseDay(page, 0);
   await page.getByLabel("Comprobante").setInputFiles(receipt);
   await page.getByRole("button", { name: "Reservar" }).click();
@@ -87,7 +87,7 @@ test("a customer is warned when the price changes before booking", async ({ page
 
   await loginAsCustomer(page, await createAccount());
   await page.goto("/bookings/new");
-  await page.getByRole("radio", { name: `${name}: $15.000` }).check();
+  await page.getByRole("radio", { name: `${name} $15.000` }).check();
   await chooseDay(page, 0);
   await page.getByLabel("Comprobante").setInputFiles(receipt);
   await expect(page.getByText("Comprobante subido")).toBeVisible();
@@ -99,15 +99,13 @@ test("a customer is warned when the price changes before booking", async ({ page
 
   await page.getByRole("button", { name: "Reservar" }).click();
   await expect(page.getByText("El precio de este servicio cambió")).toBeVisible();
-  await expect(page.getByText("Total a transferir: $20.000")).toBeVisible();
+  await expect(page.getByText("Total a transferir $20.000")).toBeVisible();
   await page.goto("/bookings");
   await expect(page.getByText("Todavía no tienes turnos.")).toBeVisible();
 
   // Other tests book from the same list of services.
   await admin.getByRole("button", { name: `Desactivar ${name}` }).click();
-  await expect(
-    admin.getByRole("button", { name: `Activar ${name}`, exact: true }),
-  ).toBeVisible();
+  await expect(admin.getByRole("button", { name: `Activar ${name}`, exact: true })).toBeVisible();
   await context.close();
 });
 
@@ -131,7 +129,7 @@ test("a customer can choose the same receipt again when the upload fails", async
 test("a customer always sees which receipt is uploaded, and can change it", async ({ page }) => {
   await loginAsCustomer(page, await createAccount());
   await page.goto("/bookings/new");
-  await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
+  await page.getByRole("radio", { name: "Barba $10.000", exact: true }).check();
   await chooseDay(page, 0);
   const file = page.getByLabel("Comprobante");
   const preview = page.getByRole("img", { name: "Vista previa del comprobante" });
@@ -182,12 +180,12 @@ test("a customer copies the total, which changes with the service", async ({ pag
   await expect(copy).toHaveCount(0);
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
   const notice = page.getByRole("status").filter({ hasText: "Copiado." });
-  await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
+  await page.getByRole("radio", { name: "Barba $10.000", exact: true }).check();
   await copy.click();
   await expect(notice).toBeVisible();
   expect(await clipboard()).toBe("10000");
 
-  await page.getByRole("radio", { name: "Corte y barba: $17.000" }).check();
+  await page.getByRole("radio", { name: "Corte y barba $17.000" }).check();
   // The old total is the one that was copied.
   await expect(notice).toHaveCount(0);
   await copy.click();
@@ -223,12 +221,12 @@ test("a receipt that no booking uses is deleted after a day", async ({ page, req
   /** Like a person, who opens the window to choose a file. */
   const choose = async () => {
     const chooser = page.waitForEvent("filechooser");
-    await page.getByRole("button", { name: /comprobante$/ }).click();
+    await page.getByRole("button", { name: /^(Subir|Cambiar) comprobante/ }).click();
     await (await chooser).setFiles(receipt);
     await expect(page.getByText("Comprobante subido")).toBeVisible();
   };
   await page.goto("/bookings/new");
-  await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
+  await page.getByRole("radio", { name: "Barba $10.000", exact: true }).check();
   await chooseDay(page, 0);
   await choose();
   await choose();
@@ -257,12 +255,12 @@ test("the notice of a new booking is shown only once", async ({ page }) => {
   await loginAsCustomer(page, await createAccount());
   const notice = page.getByText("Reservamos tu turno.");
   const book = async () => {
-    await page.getByRole("navigation").getByRole("link", { name: "Reservar un turno" }).click();
-    await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
+    await page.getByRole("navigation").getByRole("link", { name: "Reservar" }).click();
+    await page.getByRole("radio", { name: "Barba $10.000", exact: true }).check();
     // Not today, because it could not be cancelled.
     await chooseDay(page, 2);
     await page.getByLabel("Comprobante").setInputFiles(receipt);
-    await page.getByRole("button", { name: "Reservar", exact: true }).click();
+    await page.getByRole("button", { name: "Reservar turno", exact: true }).click();
     await expect(notice).toBeVisible();
     await expect(page).toHaveURL(/\/bookings$/);
   };
@@ -292,7 +290,7 @@ test("the form says what is missing, and that the booking is being sent", async 
   // Screen readers announce the changes of a status.
   const status = page.getByRole("status").filter({ hasText: /reserva/i });
   await expect(status).toHaveText("Para reservar falta: el servicio, el día y el comprobante.");
-  await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
+  await page.getByRole("radio", { name: "Barba $10.000", exact: true }).check();
   await expect(status).toHaveText("Para reservar falta: el día y el comprobante.");
   await page.getByLabel("Comprobante").setInputFiles(receipt);
   await expect(status).toHaveText("Para reservar falta: el día.");

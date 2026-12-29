@@ -8,8 +8,8 @@ test("a customer redeems points and books with the discount", async ({ page }) =
   await givePoints(person, 500);
   await loginAsCustomer(page, person);
   await page.getByRole("link", { name: "Mis puntos" }).click();
-  await expect(page.getByText("Tienes 500 puntos.")).toBeVisible();
-  await expect(page.getByText("Te faltan 100 puntos")).toBeVisible();
+  await expect(page.getByText("Tienes 500 puntos")).toBeVisible();
+  await expect(page.getByText("Te faltan 100", { exact: true })).toBeVisible();
 
   // One tap spends nothing.
   await page.getByRole("button", { name: "Canjear 20% de descuento" }).click();
@@ -18,21 +18,21 @@ test("a customer redeems points and books with the discount", async ({ page }) =
   await dialog.getByRole("button", { name: "Volver" }).click();
   await expect(dialog).toBeHidden();
   await page.reload();
-  await expect(page.getByText("Tienes 500 puntos.")).toBeVisible();
+  await expect(page.getByText("Tienes 500 puntos")).toBeVisible();
 
   await redeemPoints(page, 20);
-  await expect(page.getByText("Tienes 100 puntos.")).toBeVisible();
+  await expect(page.getByText("Tienes 100 puntos")).toBeVisible();
   const message = await page.getByRole("status").filter({ hasText: "Tu código es" }).innerText();
   const code = /[A-Z0-9]{5}(?=\.)/.exec(message)![0];
   const item = page.getByRole("listitem").filter({ hasText: code });
   await expect(item).toContainText("Listo para usar");
   await expect(page.getByRole("listitem").filter({ hasText: "-400 puntos" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Reservar un turno" }).click();
-  await page.getByRole("radio", { name: "Corte: $15.000", exact: true }).check();
-  await expect(page.getByText("Total a transferir: $15.000")).toBeVisible();
+  await page.getByRole("link", { name: "Reservar" }).click();
+  await page.getByRole("radio", { name: "Corte $15.000", exact: true }).check();
+  await expect(page.getByText("Total a transferir $15.000")).toBeVisible();
   await page.getByLabel("Descuento").selectOption({ label: `20% con el código ${code}` });
-  await expect(page.getByText("Total a transferir: $12.000")).toBeVisible();
+  await expect(page.getByText("Total a transferir $12.000")).toBeVisible();
   await chooseDay(page, 0);
   await page.getByLabel("Comprobante").setInputFiles({
     name: "comprobante.pdf",
@@ -67,7 +67,9 @@ test("an admin changes a reward", async ({ page }, testInfo) => {
   await form.getByRole("button").click();
   await expect(form.getByRole("status")).toBeVisible();
   await page.goto("/points");
-  await expect(page.getByText("85% de descuento por 1200 puntos")).toBeVisible();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "85% de descuento 1200 puntos" }),
+  ).toBeVisible();
 
   await page.goto("/admin/points");
   await form.getByLabel("Puntos").fill("1000");
@@ -104,7 +106,7 @@ test.describe("on a small screen", () => {
       await open.click();
       await page.mouse.click(...place);
       await page.reload();
-      await expect(page.getByText("Tienes 500 puntos.")).toBeVisible();
+      await expect(page.getByText("Tienes 500 puntos")).toBeVisible();
     }
   });
 
@@ -123,7 +125,7 @@ test.describe("on a small screen", () => {
     }
 
     const copy = page.getByRole("button", { name: /^Copiar/ }).first();
-    const code = (await copy.innerText()).replace("Copiar ", "");
+    const code = /^Copiar (\S+)/.exec(await copy.innerText())![1];
     await copy.click();
     await expect(page.getByText("Copiado.")).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { Field } from "./field";
+import { Icon } from "./icon";
 
 /** A password that the person can show while they write it. Sending the form hides it again. */
 export function PasswordField(props: Omit<ComponentProps<typeof Field>, "type" | "beside">) {
@@ -27,8 +28,8 @@ export function PasswordField(props: Omit<ComponentProps<typeof Field>, "type" |
       beside={
         <>
           <button ref={button} type="button" onClick={() => setVisible(!visible)}>
-            {visible ? "Ocultar" : "Mostrar"}
-            <span className="visually-hidden"> la contraseña</span>
+            <Icon name={visible ? "eyeOff" : "eye"} />
+            <span className="visually-hidden">{visible ? "Ocultar" : "Mostrar"} la contraseña</span>
           </button>
           <span aria-live="polite" className="visually-hidden">
             {visible !== undefined &&

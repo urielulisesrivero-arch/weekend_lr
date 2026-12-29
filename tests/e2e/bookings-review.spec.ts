@@ -83,7 +83,7 @@ test("an admin opens the receipt and confirms, and the customer gets the points"
   const booking = await createBooking(customer);
   await loginAsAdmin(page, await createAccount("admin"));
   await page.getByRole("link", { name: "Turnos" }).click();
-  await expect(item(page, customer)).toContainText("Corte, $15.000");
+  await expect(item(page, customer)).toContainText(`${customer.fullName} $15.000`);
 
   const link = item(page, customer).getByRole("link", { name: "Ver comprobante" });
   const receipt = await page.request.get((await link.getAttribute("href"))!);
@@ -143,7 +143,7 @@ test("an admin writes to a customer on WhatsApp from the panel", async ({ page }
 
   // The message names the booking.
   await page.goto("/admin/bookings");
-  await expect(phone).toHaveText("+5491123456789 (WhatsApp)");
+  await expect(phone).toHaveText("+5491123456789");
   const url = new URL((await phone.getAttribute("href"))!);
   expect(url.origin + url.pathname).toBe(chat);
   expect(url.searchParams.get("text")).toMatch(
@@ -203,20 +203,20 @@ test("a booking rejected before reasons existed is shown without one", async ({ 
   if (error) throw error;
   await loginAsCustomer(page, customer);
   await page.goto("/bookings");
-  await expect(page.getByRole("listitem")).toContainText("Rechazado.");
+  await expect(page.getByRole("listitem")).toContainText("Rechazado");
   await expect(page.getByRole("listitem")).not.toContainText("Motivo");
 });
 
 for (const { label, status, warning, done } of [
   {
     label: "Cancelar",
-    status: "Cancelado. El pago quedó a favor del cliente.",
+    status: "Cancelado El pago quedó a favor del cliente.",
     warning: "queda a favor del cliente",
     done: "Cancelamos el turno.",
   },
   {
     label: "No vino",
-    status: "El cliente no vino. El pago quedó a favor del cliente.",
+    status: "El cliente no vino El pago quedó a favor del cliente.",
     warning: "queda a favor del cliente",
     done: "Marcamos que el cliente no vino.",
   },
@@ -289,7 +289,7 @@ for (const { confirmed, status, warning } of [
     status: "El pago quedó a tu favor.",
     warning: "el pago queda a tu favor",
   },
-  { confirmed: false, status: "Cancelado.", warning: "ni queda a tu favor" },
+  { confirmed: false, status: "Cancelado", warning: "ni queda a tu favor" },
 ]) {
   test(`a customer cancels a ${confirmed ? "confirmed" : "pending"} booking`, async ({ page }) => {
     const customer = await createAccount();
@@ -304,7 +304,7 @@ for (const { confirmed, status, warning } of [
     await loginAsCustomer(page, customer);
     await page.goto("/bookings");
     const row = page.getByRole("listitem");
-    await row.getByRole("button", { name: "Cancelar: Corte" }).click();
+    await row.getByRole("button", { name: "Cancelar turno: Corte" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText(warning);
     // The warning is in the middle of the screen, not against an edge.
@@ -315,7 +315,7 @@ for (const { confirmed, status, warning } of [
     await dialog.getByRole("button", { name: "Volver" }).click();
     await expect(row).not.toContainText("Cancelado");
 
-    await row.getByRole("button", { name: "Cancelar: Corte" }).click();
+    await row.getByRole("button", { name: "Cancelar turno: Corte" }).click();
     await dialog.getByRole("button", { name: "Sí, continuar" }).click();
     await expect(page.getByRole("status")).toContainText("Cancelamos tu turno.");
     await expect(row).toContainText(status);
@@ -331,7 +331,7 @@ test("a customer is asked to write to cancel on the same day", async ({ page }) 
   await loginAsCustomer(page, customer);
   await page.goto("/bookings");
   await expect(page.getByRole("listitem")).toContainText("Es hoy: para cancelarlo, escríbenos.");
-  await expect(page.getByRole("button", { name: "Cancelar: Corte" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cancelar turno: Corte" })).toHaveCount(0);
 });
 
 test("a customer sees the bookings to come first, with the hours of each day", async ({
@@ -377,7 +377,7 @@ test("a customer sees the bookings to come first, with the hours of each day", a
     shown(-3),
   ]);
   await expect(bookings.nth(0)).toContainText(
-    "Ese día atendemos de 09:05 a 12:55 y de 17:05 a 21:55, en Oncativo 2417, esquina Paso de la Patria.",
+    "Atendemos de 09:05 a 12:55 y de 17:05 a 21:55 Oncativo 2417, esquina Paso de la Patria",
   );
   await expect(bookings.nth(1)).toContainText("Ese día ahora está cerrado.");
   await expect(bookings.nth(3)).not.toContainText("Ese día");
@@ -468,7 +468,7 @@ test("nobody gets an email when the customer cancels or does not come", async ({
   await page.context().clearCookies();
   await loginAsCustomer(page, cancels);
   await page.goto("/bookings");
-  await page.getByRole("button", { name: "Cancelar: Corte" }).click();
+  await page.getByRole("button", { name: "Cancelar turno: Corte" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Sí, continuar" }).click();
   await expect(page.getByText("Cancelamos tu turno.")).toBeVisible();
   expect([...(await answers(cancels)), ...(await answers(misses))]).toEqual([]);

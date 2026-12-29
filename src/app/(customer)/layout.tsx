@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { WhatsappButton } from "@/features/settings/components/whatsapp-button";
-import { Menu } from "@/shared/components/menu";
+import { Menu, type MenuLink } from "@/shared/components/menu";
 
-const LINKS = [
-  { href: "/bookings/new", label: "Reservar un turno" },
-  { href: "/bookings", label: "Mis turnos" },
-  { href: "/points", label: "Mis puntos" },
-  { href: "/profile", label: "Mi perfil" },
+const LINKS: MenuLink[] = [
+  { href: "/bookings/new", label: "Reservar", icon: "book" },
+  { href: "/bookings", label: "Mis turnos", icon: "calendar" },
+  { href: "/points", label: "Mis puntos", icon: "points" },
+  { href: "/profile", label: "Mi perfil", icon: "user" },
 ];
 
 export default function CustomerLayout({ children }: { children: ReactNode }) {

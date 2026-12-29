@@ -88,7 +88,7 @@ test("an admin changes the payment and contact details, and customers see them",
   expect(menu!.y).toBeGreaterThan(320);
   expect(button!.y + button!.height).toBeLessThan(menu!.y);
   await visitor.setViewportSize(size);
-  await expect(visitor.getByText("Alias: alias.de.prueba")).toBeVisible();
+  await expect(visitor.getByText("Alias alias.de.prueba")).toBeVisible();
   await visitor.getByRole("button", { name: "Copiar alias" }).click();
   await expect(visitor.getByText("Copiado.")).toBeVisible();
   expect(await visitor.evaluate(() => navigator.clipboard.readText())).toBe("alias.de.prueba");
@@ -99,8 +99,8 @@ test("an admin changes the payment and contact details, and customers see them",
     "0000003100012345678907",
   );
   await expect(visitor.getByText("Este link solo funciona con Mercado Pago.")).toBeVisible();
-  await expect(visitor.getByText("CVU: 0000003100012345678907")).toBeVisible();
-  await expect(visitor.getByText("Titular: Ana Prueba")).toBeVisible();
+  await expect(visitor.getByText("CVU 0000003100012345678907")).toBeVisible();
+  await expect(visitor.getByText("Titular Ana Prueba")).toBeVisible();
   await expect(visitor.getByRole("link", { name: "Pagar con Mercado Pago" })).toHaveAttribute(
     "href",
     "https://link.mercadopago.com.ar/prueba",
@@ -120,7 +120,7 @@ test("an admin changes the payment and contact details, and customers see them",
   expect(await inbox(otherAdmin)).toHaveLength(2);
   await expect(async () => {
     await visitor.reload();
-    await expect(visitor.getByText("Alias: alias.nuevo")).toBeVisible({ timeout: 1000 });
+    await expect(visitor.getByText("Alias alias.nuevo")).toBeVisible({ timeout: 1000 });
   }).toPass();
   await context.close();
 });

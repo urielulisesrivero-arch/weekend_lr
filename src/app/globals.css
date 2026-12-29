@@ -21,6 +21,11 @@
   --width: 66rem;
   /* Lines up full-width bands with the content. */
   --side: max(var(--gutter), calc(50vw - var(--width) / 2));
+  --block: light-dark(#141414, #2c2927);
+  --on-block: #f3f1ec;
+  --sand: #e5d8c3;
+  --sand-soft: light-dark(#f3ecdf, #37322b);
+  --teeth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='18'%3E%3Cpath d='M0 0h14v6h-2.500v8.500a3 3 0 0 1-3 3h-3a3 3 0 0 1-3-3V6H0z'/%3E%3C/svg%3E");
 }
 
 /* The person chose a mode. Without this, the site follows the device. */
@@ -108,6 +113,8 @@ a {
   margin-inline-end: -0.625rem;
   padding: 0;
   border: 0;
+  display: grid;
+  color: var(--ink);
 }
 .site-header a {
   display: inline-flex;
@@ -209,6 +216,7 @@ nav a {
   border-radius: var(--radius);
   font-weight: 600;
   text-decoration: none;
+  gap: 0.5rem;
 }
 nav a:hover {
   background: var(--beige);
@@ -240,6 +248,83 @@ nav a:is(:hover, [aria-current="page"]) .count {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.tabs .icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+@media (width > 40rem) {
+  nav.tabs {
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 2rem;
+  }
+  nav.tabs a {
+    border-radius: 0;
+    margin-bottom: -1px;
+    border-bottom: 3px solid transparent;
+    min-height: 3.25rem;
+  }
+  nav.tabs a:hover {
+    background: none;
+    border-color: var(--beige);
+  }
+  nav.tabs a[aria-current="page"] {
+    background: none;
+    color: var(--ink);
+    border-color: var(--ink);
+  }
+}
+@media (min-width: 60rem) {
+  .panel > nav:not(.tabs) {
+    gap: 0.125rem;
+  }
+  .panel > nav:not(.tabs) a {
+    width: 100%;
+  }
+  .panel > nav .count {
+    margin-inline-start: auto;
+  }
+}
+@media (max-width: 40rem) {
+  .tabs a,
+  .tabs > button[type="button"] {
+    position: relative;
+    flex-direction: column;
+    align-content: center;
+    justify-content: center;
+    gap: 0.1875rem;
+    border: 0;
+    background: none;
+    color: var(--soft);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .tabs a[aria-current="page"],
+  .tabs > button[data-current] {
+    background: none;
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .tabs > a .icon,
+  .tabs > button .icon {
+    box-sizing: content-box;
+    padding: 0.1875rem 0.875rem;
+    border-radius: 1rem;
+  }
+  .tabs > a[aria-current="page"] .icon,
+  .tabs > button[data-current] .icon {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .tabs > a .count {
+    position: absolute;
+    top: 0;
+    left: calc(50% + 0.5rem);
+    margin: 0;
+  }
+  .tabs > a[aria-current="page"] .count {
+    background: var(--beige);
+  }
+}
 
 /* Buttons */
 button,
@@ -247,7 +332,6 @@ button,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;
   padding: 0.5rem 1.125rem;
   border: 2px solid var(--ink);
   border-radius: var(--radius);
@@ -258,6 +342,10 @@ button,
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding-inline: 1.25rem;
+  border-width: 1.5px;
 }
 button:hover,
 .button:hover {
@@ -280,6 +368,60 @@ button.secondary:disabled {
   background: var(--line);
   color: var(--soft);
   cursor: not-allowed;
+}
+button:active,
+.button:active {
+  translate: 0 1px;
+}
+/* Only the main action is filled. */
+button.quiet,
+button[type="button"],
+.button.quiet,
+main li .button.quiet {
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  border-color: var(--field);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+}
+button.quiet:hover,
+.button.quiet:hover {
+  border-color: var(--ink);
+  background: var(--sand-soft);
+}
+button[type="button"].primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
+button[type="button"].danger {
+  border-color: transparent;
+  background: transparent;
+  color: var(--error);
+}
+button[type="button"].danger:hover {
+  background: var(--error-ground);
+}
+button.wide {
+  width: 100%;
+  max-width: 28rem;
+  min-height: 3.25rem;
+  font-size: 1.0625rem;
+}
+.site-header button[type="button"] {
+  width: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+/* After the ones above, because it changes all of them. */
+:is(button.quiet, button.primary, button.danger):disabled,
+.actions button.danger:disabled {
+  border-color: var(--line);
+  background: var(--line);
+  color: var(--soft);
 }
 
 /* Forms */
@@ -333,20 +475,22 @@ textarea {
   display: block;
   width: 100%;
   max-width: 28rem;
-  min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--field);
   border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
+  min-height: 3rem;
 }
 .with-button {
   display: flex;
   gap: 0.5rem;
   max-width: 28rem;
+  position: relative;
 }
 .with-button input {
   min-width: 0;
+  padding-inline-end: 3.25rem;
 }
 .with-button button {
   flex: none;
@@ -398,18 +542,33 @@ legend {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  min-height: 3.25rem;
-  margin: 0 0 0.5rem;
-  padding: 0.5rem 1rem;
   border: 1px solid var(--field);
   border-radius: var(--radius);
   background: var(--paper);
   cursor: pointer;
+  min-height: 4.25rem;
+  margin: 0;
+  padding: 0.5rem 1rem 0.5rem 0.625rem;
+  border-color: var(--line);
+  font-size: 1.0625rem;
 }
 .option:has(:checked) {
   border-color: var(--ink);
-  background: var(--beige);
-  box-shadow: inset 0 0 0 1px var(--ink);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+label {
+  font-size: 0.9375rem;
+}
+.with-button button[type="button"] {
+  position: absolute;
+  inset: 0.125rem 0.125rem auto auto;
+  min-width: 0;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 /* The days to book, as a calendar. Each day is a radio button. */
@@ -417,8 +576,8 @@ legend {
   width: 100%;
   table-layout: fixed;
   border-collapse: separate;
-  border-spacing: 0.125rem;
   background: none;
+  border-spacing: 0.25rem;
 }
 .calendar :is(th, td) {
   padding: 0;
@@ -442,6 +601,8 @@ legend {
   font-size: 0.9375rem;
   line-height: 1.2;
   cursor: pointer;
+  border-color: transparent;
+  font-weight: 700;
 }
 /* It covers the day, so a touch anywhere chooses it. */
 .calendar td input {
@@ -468,8 +629,8 @@ legend {
 }
 .calendar label:has(:checked) {
   border-color: var(--ink);
-  background: var(--ink);
   color: var(--paper);
+  background: var(--ink);
 }
 .calendar label:has(:focus-visible) {
   outline: 3px solid var(--ink);
@@ -560,13 +721,17 @@ main .rows :is(form, button) {
   margin: 0;
 }
 .badge {
-  display: inline-block;
   margin-block: 0.25rem;
   padding: 0.125rem 0.625rem;
   border: 1px solid var(--field);
   border-radius: var(--radius);
   font-size: 0.875rem;
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-color: transparent;
+  background: var(--sand-soft);
 }
 .badge.pending {
   border-color: var(--beige);
@@ -574,24 +739,14 @@ main .rows :is(form, button) {
 }
 .badge.confirmed {
   border-color: var(--ink);
-  background: var(--ink);
   color: var(--paper);
-}
-.figure {
-  width: fit-content;
-  padding: 1.25rem 1.5rem;
-  border-radius: var(--radius);
-  background: var(--beige);
-  font-size: clamp(1.75rem, 1.5rem + 1.5vw, 2.5rem);
-  font-stretch: 115%;
-  font-weight: 800;
-  line-height: 1.1;
+  background: var(--ink);
 }
 
 dl {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
-  gap: 0 0.75rem;
+  gap: 0 1rem;
 }
 dl dt {
   grid-row: 1;
@@ -599,6 +754,9 @@ dl dt {
   border-radius: var(--radius) var(--radius) 0 0;
   background: var(--paper);
   color: var(--soft);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 dl dd {
   grid-row: 2;
@@ -606,7 +764,8 @@ dl dd {
   padding: 0 1.25rem 1rem;
   border-radius: 0 0 var(--radius) var(--radius);
   background: var(--paper);
-  font-size: 1.75rem;
+  font-size: 2rem;
+  font-stretch: 112%;
 }
 
 table {
@@ -673,7 +832,10 @@ summary {
 .hero {
   display: grid;
   margin: calc(-1 * clamp(1.5rem, 4vw, 3rem)) calc(50% - 50vw) 0;
-  background: var(--paper);
+  position: relative;
+  background: var(--block);
+  color: var(--on-block);
+  margin-bottom: 1.25rem;
 }
 .hero-text {
   padding: clamp(2.5rem, 7vw, 5.5rem) var(--side);
@@ -684,21 +846,27 @@ summary {
 .hero h1 svg {
   display: block;
   width: 100%;
-  max-width: 30rem;
+  max-width: 27rem;
 }
 .hero p {
   max-width: 30ch;
-  font-size: 1.125rem;
+  font-size: 1.1875rem;
 }
 .hero .button {
-  margin: 0.5rem 0.5rem 0 0;
+  min-height: 3.375rem;
+  margin: 0.5rem 0.625rem 0 0;
+  border-color: var(--sand);
+  background: var(--sand);
+  color: #141414;
 }
 .hero .button:not(:first-of-type) {
+  border-color: rgb(243 241 236 / 45%);
   background: transparent;
-  color: var(--ink);
+  color: var(--on-block);
 }
 .hero .button:not(:first-of-type):hover {
-  background: var(--beige);
+  border-color: var(--sand);
+  background: rgb(243 241 236 / 12%);
 }
 .hero img {
   width: 100%;
@@ -715,7 +883,8 @@ summary {
     padding-inline-end: 3rem;
   }
   .hero img {
-    max-height: 36rem;
+    max-height: 38rem;
+    min-height: 34rem;
   }
 }
 iframe {
@@ -727,6 +896,98 @@ iframe {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
   gap: 0 3rem;
+}
+/* The dark half ends like the comb of the logo. */
+.hero::after {
+  position: absolute;
+  inset: auto 0 -17px;
+  height: 18px;
+  background: var(--block);
+  mask: var(--teeth) repeat-x;
+  content: "";
+}
+.hero .button:hover {
+  background: #f3ecdf;
+}
+.hero .hero-register {
+  margin: 1.25rem 0 0;
+  font-size: 1rem;
+}
+@media (max-width: 40rem) {
+  .hero .button {
+    display: flex;
+    margin-inline-end: 0;
+  }
+  .hero-text {
+    padding-block: 2rem 2.25rem;
+  }
+  .hero h1 {
+    margin-bottom: 1.5rem;
+  }
+}
+section > h2 {
+  font-size: clamp(1.5rem, 1.3rem + 1vw, 2rem);
+}
+.service-icon {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 3rem;
+  height: 3rem;
+  padding-inline: 0.625rem;
+  border-radius: 0.375rem;
+  background: var(--beige);
+}
+.services {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: 0 2.5rem;
+}
+main .services li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1.125rem 0;
+  border: 0;
+  border-top: 2px solid var(--ink);
+  border-radius: 0;
+  background: none;
+  font-size: 1.125rem;
+}
+.services .service-icon {
+  background: none;
+  padding: 0;
+  min-width: 2rem;
+}
+.services .service-icon .icon {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.services .price {
+  margin-inline-start: auto;
+  font-size: 1.5rem;
+}
+.services small .icon {
+  width: 1rem;
+  height: 1rem;
+  vertical-align: -0.125rem;
+}
+@media (max-width: 40rem) {
+  main .services li + li {
+    border-top: 1px solid var(--line);
+  }
+}
+main .rows .today {
+  margin-inline: -1.25rem;
+  padding-inline: 1.25rem;
+  background: var(--beige);
+  border-color: transparent;
+}
+main .rows .today + li {
+  border-color: transparent;
 }
 
 /* Asks for a review in Google. */
@@ -773,8 +1034,8 @@ iframe {
 /* The four haircuts to choose from, and the chosen one. On a phone, it takes the whole width. */
 #haircuts-title {
   margin-bottom: 0.5rem;
-  font-size: clamp(1.625rem, 7vw, 2.5rem);
-  text-transform: uppercase;
+  font-size: clamp(1.5rem, 1.3rem + 1vw, 2rem);
+  text-transform: none;
 }
 #haircuts-title + p {
   font-size: 1.125rem;
@@ -791,21 +1052,23 @@ iframe {
 }
 .haircut-choices label {
   position: relative;
-  border: 1px solid var(--field);
-  border-radius: var(--radius);
   overflow: hidden;
-  background: var(--paper);
   font-size: 0.875rem;
   line-height: 1.2;
   text-align: center;
-  padding-bottom: 0.375rem;
   cursor: pointer;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 3px solid transparent;
 }
 .haircut-choices label:has(:checked) {
   border-color: var(--ink);
-  background: var(--ink);
-  color: var(--paper);
-  box-shadow: 0 0 0 2px var(--ink);
+  background: none;
+  color: var(--ink);
+  box-shadow: none;
+  border-bottom-color: var(--ink);
 }
 .haircut-choices label:has(:focus-visible) {
   outline: 3px solid var(--ink);
@@ -817,6 +1080,7 @@ iframe {
   height: auto;
   margin-bottom: 0.375rem;
   background-size: cover;
+  border-radius: 0.375rem;
 }
 /* Keeps its place while the script that draws it loads. All of it fits on the screen. */
 haircut-360 {
@@ -869,8 +1133,8 @@ html:has(.panel) {
 @media (min-width: 60rem) {
   .panel {
     display: grid;
-    grid-template-columns: 12rem minmax(0, 1fr);
-    gap: 2rem;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: 2.5rem;
   }
   .panel > nav {
     position: sticky;
@@ -927,37 +1191,20 @@ html:has(.whatsapp) {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     margin: 0;
-    padding: 0.25rem 0.25rem max(0.25rem, env(safe-area-inset-bottom));
+    padding: 0.375rem 0.25rem max(0.25rem, env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
     background: var(--paper);
   }
-  .tabs a {
-    justify-content: center;
-    min-height: 3.25rem;
-    padding: 0.25rem;
-    font-size: 0.8125rem;
-    line-height: 1.2;
-    text-align: center;
-  }
+  .tabs a,
   .tabs button {
     min-height: 3.25rem;
     padding: 0.25rem;
-    border: 0;
-    font-size: 0.8125rem;
-  }
-  .tabs button[data-current] {
-    background: var(--ink);
-    color: var(--paper);
-  }
-  /* On a narrow phone, the number goes below the name. */
-  .tabs a:has(.count) {
-    flex-wrap: wrap;
-    align-content: center;
+    line-height: 1.2;
+    text-align: center;
   }
   .tabs .count {
     flex: none;
     min-width: 1.25rem;
-    margin-inline-start: 0.25rem;
     padding: 0 0.25rem;
     font-size: 0.75rem;
   }
@@ -980,6 +1227,10 @@ html:has(.whatsapp) {
     gap: 0.25rem;
   }
   .tabs [popover] a {
+    flex-direction: row;
+    justify-content: flex-start;
+    padding-inline: 1rem;
+    color: var(--ink);
     font-size: 1rem;
   }
   /* Each row of a table is a card, with the name of the column next to each fact. */
@@ -1053,4 +1304,619 @@ html:has(.whatsapp) {
   html:has(.tabs ~ .whatsapp) {
     scroll-padding-bottom: 9rem;
   }
+}
+
+/* Shared details */
+.icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+small {
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.price {
+  font-stretch: 112%;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.soft {
+  color: var(--soft);
+}
+
+/* The day, as the leaf of a calendar. */
+.leaf {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.125rem;
+  width: 4.5rem;
+  padding: 0.625rem 0.25rem;
+  border-radius: 0.5rem;
+  background: var(--sand-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.leaf strong {
+  font-size: 2rem;
+  font-stretch: 118%;
+  font-weight: 800;
+  line-height: 1;
+}
+.leaf.confirmed {
+  background: var(--ink);
+  color: var(--paper);
+}
+.leaf.pending {
+  background: var(--beige);
+}
+
+/* A booking looks like the tag of a piece of clothing. */
+main .tickets > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 1.125rem;
+  padding: 1.125rem;
+}
+.tickets > li > :not(dialog) {
+  grid-column: 2;
+  margin: 0;
+}
+.tickets > li > .leaf {
+  grid-column: 1;
+  grid-row: 1 / span 6;
+  align-self: start;
+}
+.tickets > li > h2 {
+  font-size: 1.1875rem;
+}
+.ticket-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.125rem 1rem;
+  font-size: 1.1875rem;
+  line-height: 1.25;
+}
+.facts {
+  display: grid;
+  gap: 0.25rem;
+  padding-block: 0.25rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.facts p,
+.with-icon {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+}
+.facts .icon {
+  margin-top: 0.125rem;
+}
+.with-icon {
+  margin-bottom: 1rem;
+}
+main .tickets li button {
+  margin: 0;
+}
+main .tickets:not(.admin) > li > button.danger {
+  justify-self: start;
+  margin-inline-start: -0.875rem;
+}
+main .past > li {
+  align-items: center;
+  padding: 0.75rem 1.125rem;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: none;
+  margin: 0;
+}
+.past .leaf {
+  width: 4.5rem;
+  padding-block: 0.375rem;
+  background: none;
+  color: var(--soft);
+}
+.past .leaf strong {
+  font-size: 1.375rem;
+  color: var(--ink);
+}
+.past .ticket-title {
+  font-size: 1rem;
+  margin-bottom: 0.125rem;
+}
+.badge .icon {
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 2.4;
+}
+.badge.rejected,
+.badge.no_show {
+  background: var(--error-ground);
+  color: var(--error);
+}
+.past .badge.confirmed {
+  background: transparent;
+  color: var(--ink);
+  padding-inline: 0;
+  border: 0;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-width: none;
+  padding-block: 0.375rem;
+  align-items: center;
+}
+.admin .actions {
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+.admin .links .button {
+  min-height: 2.75rem;
+  border-color: transparent;
+  background: var(--ground);
+}
+@media (min-width: 60rem) {
+  main .tickets.admin > li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+@media (max-width: 40rem) {
+  main .tickets > li {
+    column-gap: 0.875rem;
+  }
+  .leaf {
+    width: 4rem;
+  }
+  .admin > li > :is(.links, .actions) {
+    grid-column: 1 / -1;
+  }
+  main .tickets.admin > li > .leaf {
+    grid-row: 1 / span 2;
+  }
+  .admin .links .button,
+  .admin .actions > :is(button, form) {
+    flex: 1 1 auto;
+  }
+  .admin .actions > form button {
+    width: 100%;
+  }
+}
+
+/* Booking in three steps */
+.booking legend,
+.pay > h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0 0 0.75rem;
+  font-size: 1.1875rem;
+  font-stretch: 112%;
+  font-weight: 800;
+}
+.step {
+  display: inline-grid;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 1rem;
+}
+.booking fieldset > p {
+  margin: 0 0 0.5rem;
+}
+.option .price {
+  margin-inline-start: auto;
+}
+.option input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+}
+.option:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.option:has(:checked) .service-icon {
+  background: var(--ink);
+  color: var(--paper);
+}
+.calendar {
+  margin-top: 2rem;
+}
+.calendar label:has(small) {
+  background: var(--sand-soft);
+}
+.calendar label:has(:checked) small {
+  color: inherit;
+}
+.note {
+  display: flex;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius);
+  background: var(--sand-soft);
+  max-width: 28rem;
+}
+.pay h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+main .pay-rows li {
+  flex-wrap: nowrap;
+  padding-block: 0.625rem;
+}
+.pay-rows small {
+  display: block;
+  line-height: 1.3;
+}
+.pay-rows li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.pay-rows .total strong {
+  font-size: 1.625rem;
+  font-stretch: 112%;
+  font-weight: 800;
+  line-height: 1.2;
+}
+button[type="button"].drop {
+  width: 100%;
+  max-width: 28rem;
+  min-height: 5rem;
+  gap: 0.875rem;
+  margin-top: 0.25rem;
+  border-style: dashed;
+  justify-content: flex-start;
+  text-align: start;
+}
+.drop .icon {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.drop small {
+  display: block;
+  margin-top: 0.125rem;
+}
+.pay p[role="status"]:not(:empty) {
+  margin-top: 0.75rem;
+  padding: 0;
+  background: none;
+  color: var(--soft);
+}
+.pay > button.wide {
+  margin-top: 1rem;
+}
+@media (min-width: 60rem) {
+  .booking {
+    display: grid;
+    grid-template-columns: 28rem minmax(0, 28rem);
+    gap: 0 5rem;
+    align-items: start;
+  }
+  .pay {
+    position: sticky;
+    top: 1.5rem;
+    padding: 1.5rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: var(--paper);
+  }
+  main .pay .rows {
+    padding: 0;
+    border: 0;
+  }
+}
+@media (max-width: 60rem) {
+  .pay {
+    margin-top: 2.5rem;
+  }
+}
+
+/* Points. Each tooth of the comb is a part of the way. */
+.comb {
+  display: flex;
+  gap: 0.1875rem;
+  width: 100%;
+  border-top: 0.375rem solid var(--teeth-on, var(--ink));
+}
+.comb i {
+  flex: 1;
+  max-width: 1rem;
+  height: 1.125rem;
+  border-radius: 0 0 0.25rem 0.25rem;
+  background: var(--teeth-off, var(--line));
+}
+.comb i[data-lit] {
+  background: var(--teeth-on, var(--ink));
+}
+.points-card {
+  --teeth-on: var(--sand);
+  --teeth-off: rgb(243 241 236 / 22%);
+  max-width: 34rem;
+  padding: 1.5rem;
+  border-radius: 0.75rem;
+  background: var(--block);
+  color: var(--on-block);
+  margin-bottom: 1.25rem;
+}
+.points-card p {
+  margin: 0 0 1.25rem;
+  font-size: 1.125rem;
+}
+.points-card p strong {
+  font-size: clamp(4rem, 3rem + 5vw, 5.5rem);
+  font-stretch: 125%;
+  font-weight: 800;
+  line-height: 0.85;
+  letter-spacing: -0.03em;
+}
+.points-card .comb i {
+  max-width: none;
+  height: 1.75rem;
+}
+.points-card p:last-child {
+  margin: 0.875rem 0 0;
+  font-size: 1rem;
+}
+.rewards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+main .rewards li {
+  --teeth-off: var(--line);
+  --teeth-on: var(--field);
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 1.125rem;
+}
+.rewards li strong {
+  display: block;
+  font-size: 2.25rem;
+  font-stretch: 118%;
+  font-weight: 800;
+  line-height: 1;
+}
+.rewards li.ready {
+  --teeth-on: var(--ink);
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.rewards li > button {
+  width: 100%;
+}
+main .missions li {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 1rem;
+}
+.missions .plus {
+  flex: none;
+  min-width: 3.5rem;
+  font-size: 1.25rem;
+  font-stretch: 112%;
+  font-weight: 800;
+}
+.mission-progress {
+  display: grid;
+  gap: 0.25rem;
+  flex: none;
+  margin-inline-start: auto;
+  font-size: 0.875rem;
+  color: var(--soft);
+  width: 9rem;
+}
+main .missions li > form {
+  margin-inline-start: auto;
+}
+@media (max-width: 40rem) {
+  main .missions li {
+    flex-wrap: wrap;
+  }
+  .missions .plus + span {
+    flex: 1;
+  }
+  main .missions li > :is(form, .mission-progress, .badge) {
+    margin-inline-start: 4.5rem;
+  }
+}
+
+/* Accounts */
+.auth {
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--paper);
+}
+.auth h1 {
+  font-size: 1.875rem;
+  margin-bottom: 1.25rem;
+}
+.auth .switch {
+  margin: 1.25rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+main .identity {
+  max-width: 40rem;
+}
+main .identity li {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 1rem;
+}
+.identity small {
+  display: block;
+}
+.identity span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+p.plain[role="status"]:not(:empty) {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  background: none;
+}
+
+/* Panel */
+dl dt .icon {
+  color: var(--ink);
+}
+.cards .button {
+  white-space: nowrap;
+}
+.tickets > li > :not(.leaf, .actions, dialog) {
+  margin-bottom: 0.4375rem;
+}
+.tickets > li > :last-child:not(dialog) {
+  margin-bottom: 0;
+}
+main .tickets li > button.danger {
+  margin-bottom: -0.375rem;
+}
+.hero + section {
+  margin-top: 3.5rem;
+}
+.mission-progress .comb {
+  width: 100%;
+  --teeth-off: var(--line);
+}
+.mission-progress .comb i {
+  max-width: none;
+  height: 0.75rem;
+}
+@media (max-width: 40rem) {
+  .pay-rows li > span:first-child {
+    font-size: 0.9375rem;
+    letter-spacing: -0.01em;
+    font-variant-numeric: proportional-nums;
+  }
+  .pay-rows .quiet {
+    padding-inline: 0.625rem;
+    gap: 0.375rem;
+    font-size: 0.9375rem;
+  }
+  main .pay-rows li {
+    gap: 0.5rem;
+  }
+  main .rows.pay-rows {
+    padding-inline: 1rem;
+  }
+  .admin .links {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .admin .links .button {
+    flex-direction: column;
+    gap: 0.25rem;
+    min-height: 4rem;
+    padding: 0.5rem 0.25rem;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+  .admin .actions > :is(button, form) {
+    flex: 1 1 28%;
+  }
+  .admin .actions button {
+    padding-inline: 0.5rem;
+    gap: 0.375rem;
+  }
+  .admin .badge {
+    margin-top: 0.375rem;
+  }
+}
+@media (width > 40rem) {
+  .cards td .button.quiet {
+    min-height: 0;
+    padding: 0.25rem 0;
+    border: 0;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    font-weight: 400;
+    gap: 0.375rem;
+  }
+  .cards td:last-child .button.quiet {
+    white-space: nowrap;
+    margin-bottom: 0.375rem;
+  }
+}
+@media (width > 40rem) {
+  .cards td,
+  .cards th {
+    font-size: 0.875rem;
+    padding-inline: 0.375rem;
+  }
+  .cards td .button.quiet,
+  .cards td button {
+    font-size: 0.875rem;
+  }
+  .cards td button {
+    padding-inline: 0.75rem;
+    min-height: 2.5rem;
+  }
+}
+
+/* The light and the dark mode. Each one shows the icon of the other, which a click opens. */
+.site-header button .icon {
+  grid-area: 1 / 1;
+  width: 1.375rem;
+  height: 1.375rem;
+}
+.site-header button .icon:first-child {
+  stroke: light-dark(currentcolor, transparent);
+}
+.site-header button .icon:last-child {
+  stroke: light-dark(transparent, currentcolor);
+}
+
+/* The profile of the shop in Instagram. */
+.instagram {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 28rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  line-height: 1.35;
+  text-decoration: none;
+}
+.instagram:hover {
+  border-color: var(--ink);
+  background: var(--sand-soft);
+}
+.instagram > .icon {
+  box-sizing: content-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0.625rem;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--paper);
+}
+.instagram strong {
+  font-size: 1.125rem;
+}
+.instagram small {
+  display: block;
 }

@@ -297,7 +297,9 @@ If an email does not arrive, look for it in the transactional logs of Brevo, and
 
 ## Design
 
-`src/app/globals.css` has the colors and styles of the whole site: black, white, grey, and a bit of beige. It styles plain HTML, so a new form, list, or table already looks right. A few classes cover the rest, such as `button` for a link that looks like a button, `secondary`, `card`, `rows`, `badge`, `fields`, and `actions`.
+`src/app/globals.css` has the colors and styles of the whole site: black, white, grey, and a bit of beige. It styles plain HTML, so a new form, list, or table already looks right. A few classes cover the rest, such as `button` for a link that looks like a button, `secondary` and `quiet` for lighter buttons, `card`, `rows`, `badge`, `fields`, and `actions`.
+
+The icons next to the words are in `src/shared/components/icon.tsx`: `<Icon name="calendar" />`. Screen readers skip them, so a button that only shows an icon also needs a hidden text or an `aria-label`.
 
 Each color has a light and a dark version there, so use the variables instead of fixed colors. The site follows the mode of the device until the person presses the button in the header, which saves their choice in the `theme` cookie.
 

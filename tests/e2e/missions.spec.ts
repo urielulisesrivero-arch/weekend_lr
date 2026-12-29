@@ -34,7 +34,9 @@ test("a customer completes a mission that an admin added", async ({ page, browse
   await loginAsCustomer(visitor, person);
   await visitor.goto("/points");
   const mission = visitor.getByRole("listitem").filter({ hasText: name });
-  await expect(mission).toContainText(`${points} puntos. Una sola vez. Llevas 0 de 7 turnos.`);
+  await expect(mission).toContainText(
+    `+${points} puntos ${name} Una sola vez Llevas 0 de 7 turnos.`,
+  );
 
   const supabase = serviceClient();
   const customer = await supabase.from("profiles").select("id").eq("email", person.email).single();
@@ -99,7 +101,7 @@ test("an admin approves a mission that a customer did", async ({ page, browser }
   for (const answer of ["Rechazar", "Aprobar"]) {
     await done.click();
     await expect(mission).toContainText("El local la está revisando.");
-    await expect(visitor.getByText("Tienes 0 puntos.")).toBeVisible();
+    await expect(visitor.getByText("Tienes 0 puntos")).toBeVisible();
     await page.reload();
     await expect(request).toContainText(name);
     await expect(request.getByRole("link", { name: "(WhatsApp)" })).toHaveAttribute(
@@ -113,7 +115,7 @@ test("an admin approves a mission that a customer did", async ({ page, browser }
   }
   await expect(mission).toContainText("¡Cumplida!");
   await expect(done).toBeHidden();
-  await expect(visitor.getByText("Tienes 100 puntos.")).toBeVisible();
+  await expect(visitor.getByText("Tienes 100 puntos")).toBeVisible();
 
   // Other tests use the same database, so the mission does not stay in their pages.
   await page.getByRole("button", { name: `Desactivar ${name}` }).click();

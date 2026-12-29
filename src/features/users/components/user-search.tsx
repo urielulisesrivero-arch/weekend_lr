@@ -1,4 +1,5 @@
 import { Field } from "@/shared/components/field";
+import { Icon } from "@/shared/components/icon";
 import { Link } from "@/shared/components/link";
 import { SEARCH_MAX_LENGTH } from "../domain/search";
 
@@ -13,7 +14,11 @@ export function UserSearch({ search }: { search: string }) {
         maxLength={SEARCH_MAX_LENGTH}
         defaultValue={search}
       />
-      <button>Buscar</button> {search && <Link href="/admin/users">Ver todos</Link>}
+      <button>
+        <Icon name="search" />
+        Buscar
+      </button>{" "}
+      {search && <Link href="/admin/users">Ver todos</Link>}
     </form>
   );
 }

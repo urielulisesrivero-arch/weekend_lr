@@ -1,5 +1,7 @@
+import { Icon } from "@/shared/components/icon";
 import { formatPesos } from "../domain/price";
 import type { Service } from "../server/list-services";
+import { ServiceIcon } from "./service-icon";
 
 /** The services that customers can book now. */
 export function ServicePrices({ services }: { services: Service[] }) {
@@ -8,19 +10,22 @@ export function ServicePrices({ services }: { services: Service[] }) {
   return (
     <section aria-labelledby="prices-title">
       <h2 id="prices-title">Servicios y precios</h2>
-      <ul className="rows">
+      <ul className="services">
         {available.map(({ id, name, price_cents, points }) => (
           <li key={id}>
+            <ServiceIcon name={name} />
             <span>
               <strong>{name}</strong>
               {points > 0 && (
                 <>
                   <br />
-                  Suma {points} {points === 1 ? "punto" : "puntos"}
+                  <small>
+                    <Icon name="points" /> Suma {points} {points === 1 ? "punto" : "puntos"}
+                  </small>
                 </>
               )}
             </span>
-            <strong>${formatPesos(price_cents)}</strong>
+            <strong className="price">${formatPesos(price_cents)}</strong>
           </li>
         ))}
       </ul>

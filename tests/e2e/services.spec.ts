@@ -54,6 +54,13 @@ test("visitors see the prices on the home page, and the changes of an admin", as
   const haircut = services.getByRole("listitem").filter({ hasText: "Corte y barba" });
   await expect(haircut).toContainText("$17.000");
   await expect(haircut).toContainText("Suma 100 puntos");
+  // The longest of the services fits on the smallest phones.
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const price = (await haircut.getByText("$17.000").boundingBox())!;
+  expect(price.x + price.width).toBeLessThanOrEqual(320);
+  await page.setViewportSize(size);
 
   const name = `Color ${randomUUID().slice(0, 8)}`;
   const { error } = await serviceClient()

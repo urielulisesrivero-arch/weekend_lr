@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Icon } from "./icon";
 
 export function CopyButton({ text, label }: { text: string; label: string }) {
   const [message, setMessage] = useState("");
@@ -16,10 +17,14 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 
   return (
     <>
-      <button type="button" onClick={copy}>
-        {label}
+      <button type="button" className="quiet" onClick={copy}>
+        <Icon name={message === "Copiado." ? "check" : "copy"} />
+        <span className="visually-hidden">{label}</span>
+        <span aria-hidden>{message === "Copiado." ? "Copiado" : "Copiar"}</span>
       </button>{" "}
-      <span role="status">{message}</span>
+      <span role="status" className={message === "Copiado." ? "visually-hidden" : undefined}>
+        {message}
+      </span>
     </>
   );
 }

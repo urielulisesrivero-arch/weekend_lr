@@ -7,6 +7,7 @@ import { PeriodPicker } from "@/features/statistics/components/period-picker";
 import { SalesChart } from "@/features/statistics/components/sales-chart";
 import { parsePeriod } from "@/features/statistics/domain/period";
 import { getStatistics } from "@/features/statistics/server/get-statistics";
+import { Icon } from "@/shared/components/icon";
 
 export const metadata: Metadata = { title: "Estadísticas" };
 
@@ -23,15 +24,21 @@ export default async function StatisticsPage({ searchParams }: PageProps<"/admin
         Del {formatDate(period.from)} al {formatDate(period.to)}
       </h2>
       <dl>
-        <dt>Total vendido</dt>
+        <dt>
+          <Icon name="wallet" /> Total vendido
+        </dt>
         <dd>
           <strong>${formatPesos(statistics.total_cents)}</strong>
         </dd>
-        <dt>Turnos vendidos</dt>
+        <dt>
+          <Icon name="calendar" /> Turnos vendidos
+        </dt>
         <dd>
           <strong>{statistics.bookings}</strong>
         </dd>
-        <dt>Puntos canjeados</dt>
+        <dt>
+          <Icon name="points" /> Puntos canjeados
+        </dt>
         <dd>
           <strong>{statistics.points_redeemed}</strong>
         </dd>

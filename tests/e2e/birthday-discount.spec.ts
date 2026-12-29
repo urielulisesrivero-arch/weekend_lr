@@ -9,7 +9,7 @@ test("an admin corrects a birth date, and the customer books with the birthday d
   const customer = await createAccount();
   await givePoints(customer, 400);
   await loginAsCustomer(page, customer);
-  await expect(page.getByText("Fecha de nacimiento: 20/05/2000")).toBeVisible();
+  await expect(page.getByText("Fecha de nacimiento 20/05/2000")).toBeVisible();
   await page.goto("/bookings/new");
   const dates = await openDays(page).evaluateAll((days) =>
     days.map((day) => (day as HTMLInputElement).value),
@@ -33,12 +33,12 @@ test("an admin corrects a birth date, and the customer books with the birthday d
   await redeemPoints(page, 20);
   await expect(page.getByText("Tu código es")).toBeVisible();
   await page.goto("/bookings/new");
-  await page.getByRole("radio", { name: "Corte: $15.000", exact: true }).check();
+  await page.getByRole("radio", { name: "Corte $15.000", exact: true }).check();
   const discount = page.getByLabel("Descuento");
   const option = discount.getByRole("option", { name: "50% por tu cumpleaños" });
   await chooseDay(page, birthday);
   await discount.selectOption({ label: "50% por tu cumpleaños" });
-  await expect(page.getByText("Total a transferir: $7.500")).toBeVisible();
+  await expect(page.getByText("Total a transferir $7.500")).toBeVisible();
   await expect(page.getByText("Muestra tu DNI físico en la barbería.")).toBeVisible();
 
   // It covers three open days, and these are only the open days.
@@ -50,9 +50,9 @@ test("an admin corrects a birth date, and the customer books with the birthday d
   // Another day takes the discount away.
   await chooseDay(page, 0);
   await expect(option).toHaveCount(0);
-  await expect(page.getByText("Total a transferir: $15.000")).toBeVisible();
+  await expect(page.getByText("Total a transferir $15.000")).toBeVisible();
   await chooseDay(page, birthday);
-  await expect(page.getByText("Total a transferir: $7.500")).toBeVisible();
+  await expect(page.getByText("Total a transferir $7.500")).toBeVisible();
 
   await page.getByLabel("Comprobante").setInputFiles({
     name: "comprobante.pdf",
@@ -71,7 +71,7 @@ test("an admin corrects a birth date, and the customer books with the birthday d
 
   await admin.goto("/admin/bookings");
   const review = admin.getByRole("listitem").filter({ hasText: customer.fullName });
-  await expect(review).toContainText("Puntos: 0");
+  await expect(review).toContainText("suma 0 puntos");
   const [, month, date] = birthday.split("-");
   await expect(review).toContainText(`Pide el DNI físico en el local`);
   await expect(review).toContainText(`nació el ${date}/${month}/2000`);

@@ -55,7 +55,9 @@ export function DayCalendar({ days, dates, birthdayDates, value, onChange }: Pro
 
   return (
     <fieldset className="calendar">
-      <legend>Día</legend>
+      <legend>
+        <span className="step">2</span> Elige el día
+      </legend>
       <table>
         <thead>
           <tr>

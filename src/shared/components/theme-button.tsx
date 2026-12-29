@@ -3,6 +3,7 @@
 import { startTransition } from "react";
 import { saveTheme } from "@/shared/lib/save-theme";
 import { readTheme } from "@/shared/lib/theme";
+import { Icon } from "./icon";
 
 function changeTheme() {
   const root = document.documentElement;
@@ -16,12 +17,9 @@ function changeTheme() {
 export function ThemeButton() {
   return (
     <button type="button" aria-label="Cambiar entre modo claro y oscuro" onClick={changeTheme}>
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-        <path
-          fillRule="evenodd"
-          d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2.25v15.5a7.75 7.75 0 0 1 0-15.5Z"
-        />
-      </svg>
+      {/* The styles show the one of the mode that a click opens. */}
+      <Icon name="moon" />
+      <Icon name="sun" />
     </button>
   );
 }

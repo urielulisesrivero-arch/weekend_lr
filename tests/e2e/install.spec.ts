@@ -132,7 +132,7 @@ test("the buttons of points and missions wait for the connection", async ({ page
   await page.goto("/points");
   await page.getByRole("button", { name: "Canjear 20% de descuento" }).click();
   await clickAfterOffline(page, "Sí, continuar");
-  await expect(page.getByText("Tienes 0 puntos.")).toBeVisible();
+  await expect(page.getByText("Tienes 0 puntos")).toBeVisible();
 
   const admin = await (await browser.newContext()).newPage();
   await loginAsAdmin(admin, await createAccount("admin"));
@@ -145,7 +145,7 @@ test("the buttons of points and missions wait for the connection", async ({ page
     await expect(admin.getByRole("button", { name })).toBeHidden();
     await page.reload();
   }
-  await expect(page.getByText("Tienes 100 puntos.")).toBeVisible();
+  await expect(page.getByText("Tienes 100 puntos")).toBeVisible();
 
   // Other tests use the same database, so the mission does not stay in their pages.
   expect((await missions.update({ active: false }).eq("name", mission)).error).toBeNull();

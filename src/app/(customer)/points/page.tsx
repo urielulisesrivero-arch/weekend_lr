@@ -10,6 +10,7 @@ import {
   listRedemptions,
   listRewards,
 } from "@/features/points/server/points";
+import { Comb } from "@/shared/components/comb";
 
 export const metadata: Metadata = { title: "Mis puntos" };
 
@@ -22,12 +23,26 @@ export default async function PointsPage() {
     listRedemptions(profile.id),
     listMovements(profile.id),
   ]);
+  const next = [...rewards]
+    .sort((a, b) => a.points - b.points)
+    .find((reward) => reward.points > balance);
   return (
     <>
       <h1>Mis puntos</h1>
-      <p className="figure">
-        <strong>Tienes {balance} puntos.</strong>
-      </p>
+      <div className="points-card">
+        <p>
+          <span className="visually-hidden">Tienes </span>
+          <strong>{balance}</strong> puntos
+        </p>
+        {next && (
+          <>
+            <Comb value={balance} max={next.points} teeth={24} />
+            <p>
+              Te faltan {next.points - balance} para el {next.discount_percent}% de descuento
+            </p>
+          </>
+        )}
+      </div>
       <p>
         Sumas puntos con cada turno confirmado. Si el turno es un jueves, sumas el doble. Los turnos
         con el descuento de cumpleaños no suman.

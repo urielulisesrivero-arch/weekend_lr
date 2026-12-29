@@ -57,7 +57,7 @@ test("an admin checks a code and uses it once", async ({ page, browser }) => {
   await context.close();
 
   await page.goto("/points");
-  await expect(page.getByText("Tienes 0 puntos.")).toBeVisible();
+  await expect(page.getByText("Tienes 0 puntos")).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: code })).toContainText("Usado");
 });
 
@@ -76,7 +76,7 @@ test("an admin returns the points of a code that was not used", async ({ page, b
   await context.close();
 
   await page.goto("/points");
-  await expect(page.getByText("Tienes 400 puntos.")).toBeVisible();
+  await expect(page.getByText("Tienes 400 puntos")).toBeVisible();
   await expect(page.getByText("Devolución de un canje")).toBeVisible();
 });
 
@@ -84,7 +84,7 @@ test("a code used in a booking shows its day", async ({ page, browser }) => {
   const customer = await createAccount();
   const code = await redeem(page, customer);
   await page.goto("/bookings/new");
-  await page.getByRole("radio", { name: "Corte: $15.000", exact: true }).check();
+  await page.getByRole("radio", { name: "Corte $15.000", exact: true }).check();
   await page.getByLabel("Descuento").selectOption({ label: `20% con el código ${code}` });
   const [year, month, day] = (await chooseDay(page, 0)).split("-");
   await page.getByLabel("Comprobante").setInputFiles({

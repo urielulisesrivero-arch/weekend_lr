@@ -25,25 +25,25 @@ test("a customer books with the money in favor, and an admin settles the differe
   await loginAsCustomer(page, customer);
   await page.goto("/bookings");
   await expect(page.getByText("Tienes $15.000 a favor.")).toBeVisible();
-  await page.getByRole("navigation").getByRole("link", { name: "Reservar un turno" }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "Reservar" }).click();
 
   const receipt = page.getByRole("button", { name: "Subir comprobante" });
-  await page.getByRole("radio", { name: "Barba: $10.000", exact: true }).check();
+  await page.getByRole("radio", { name: "Barba $10.000", exact: true }).check();
   await expect(page.getByText("Te quedan $5.000 a favor.")).toBeVisible();
   await expect(receipt).toBeHidden();
   const useBalance = page.getByRole("checkbox", { name: "Usar mi plata a favor" });
   await useBalance.uncheck();
-  await expect(page.getByText("Total a transferir: $10.000")).toBeVisible();
+  await expect(page.getByText("Total a transferir $10.000")).toBeVisible();
   await expect(receipt).toBeVisible();
   await expect(page.getByText("Para reservar falta: el día y el comprobante.")).toBeVisible();
   await useBalance.check();
   await expect(page.getByText("Para reservar falta: el día.")).toBeVisible();
 
-  await page.getByRole("radio", { name: "Corte y barba: $17.000" }).check();
+  await page.getByRole("radio", { name: "Corte y barba $17.000" }).check();
   await expect(page.getByText("Pagas los $2.000 que faltan en la barbería.")).toBeVisible();
   await chooseDay(page, 1);
   await page.getByRole("button", { name: "Reservar" }).click();
-  await expect(page.getByRole("listitem")).toContainText("Pendiente: falta que lo confirmemos.");
+  await expect(page.getByRole("listitem")).toContainText("Pendiente: falta que lo confirmemos");
   await expect(page.getByText("Debes $2.000.")).toBeVisible();
   await page.goto("/bookings/new");
   await expect(useBalance).toHaveCount(0);
@@ -54,7 +54,7 @@ test("a customer books with the money in favor, and an admin settles the differe
   await loginAsAdmin(admin, await createAccount("admin"));
   await admin.goto("/admin/bookings");
   const booking = admin.getByRole("listitem").filter({ hasText: customer.fullName });
-  await expect(booking).toContainText("Pendiente: falta que lo confirmemos.");
+  await expect(booking).toContainText("Pendiente: falta que lo confirmemos");
   await expect(booking).toContainText("Pagado con su plata a favor, sin comprobante.");
   await expect(booking).toContainText("Debe $2.000");
   await expect(booking.getByRole("link", { name: "Ver comprobante" })).toHaveCount(0);
@@ -90,13 +90,13 @@ test("a customer books with the money in favor, and an admin settles the differe
 test("a customer who cancels gets the money in favor back", async ({ page }) => {
   await loginAsCustomer(page, await createCustomerWithBalance());
   await page.goto("/bookings/new");
-  await page.getByRole("radio", { name: "Corte: $15.000", exact: true }).check();
+  await page.getByRole("radio", { name: "Corte $15.000", exact: true }).check();
   await chooseDay(page, 1);
   await page.getByRole("button", { name: "Reservar" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByText("Tienes $15.000 a favor.")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Cancelar: Corte" }).click();
+  await page.getByRole("button", { name: "Cancelar turno: Corte" }).click();
   await expect(page.getByRole("dialog")).toContainText("el pago queda a tu favor");
   await page.getByRole("button", { name: "Sí, continuar" }).click();
   await expect(page.getByRole("listitem")).toContainText("El pago quedó a tu favor.");
@@ -107,8 +107,8 @@ test("a page that shows an old balance does not book with it", async ({ page }) 
   await loginAsCustomer(page, await createCustomerWithBalance());
   const old = await page.context().newPage();
   for (const [tab, service] of [
-    [old, "Corte: $15.000"],
-    [page, "Barba: $10.000"],
+    [old, "Corte $15.000"],
+    [page, "Barba $10.000"],
   ] as const) {
     await tab.goto("/bookings/new");
     await tab.getByRole("radio", { name: service, exact: true }).check();
