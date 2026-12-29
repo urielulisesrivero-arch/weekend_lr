@@ -1,11 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
 import {
   accountEmails,
+  appCode,
   createAccount,
   loginAsCustomer,
   newPerson,
+  otherDevice,
   readCode,
   serviceClient,
   submitLogin,
@@ -32,18 +33,17 @@ async function changePassword(page: Page, code: string, password: string) {
   await page.getByRole("button", { name: "Cambiar mi contraseña" }).click();
 }
 
+/** The code of the app, for the accounts that have one. */
+async function submitNewCode(page: Page, code: string) {
+  await page.getByLabel("Código de 6 números").fill(code);
+  await page.getByRole("button", { name: "Cambiar mi contraseña" }).click();
+}
+
 /** They would be different for someone with an account, which tells who is a customer. */
 async function expectNoCookies(page: Page) {
   const cookies = await page.context().cookies();
   expect(cookies.filter(({ name }) => name.startsWith("sb-"))).toEqual([]);
 }
-
-const otherDevice = () =>
-  createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
-    { auth: { persistSession: false, autoRefreshToken: false } },
-  );
 
 const renewed = (person: Person) => ({ ...person, password: `new-${person.password}` });
 
@@ -85,8 +85,31 @@ test("an admin recovers their password and enters their panel", async ({ page })
   const admin = await createAccount("admin");
   await page.goto("/login");
   await askForCode(page, admin.email);
-  await changePassword(page, await readCode(admin), renewed(admin).password);
+  const changed = renewed(admin);
+  await changePassword(page, await readCode(admin), changed.password);
+  // The email alone neither changes the password nor opens the panel.
+  await expect(page.getByText("Ahora escribe el código que muestra para Weekend")).toBeVisible();
+  const other = otherDevice();
+  expect((await other.auth.signInWithPassword(admin)).error).toBeNull();
+  const visit = await page.context().newPage();
+  await visit.goto("/admin/bookings");
+  await expect(visit).toHaveURL(/\/second-step\?/);
+  await visit.close();
+
+  const code = appCode(admin.appKey!);
+  await submitNewCode(page, code === "000000" ? "000001" : "000000");
+  await expect(page.getByText("El código no es correcto.")).toBeVisible();
+  await submitNewCode(page, appCode(admin.appKey!));
   await expect(page.getByRole("heading", { name: "Turnos", exact: true })).toBeVisible();
+  expect((await other.auth.signInWithPassword(changed)).error).toBeNull();
+});
+
+test("an admin without the app recovers their password and then adds it", async ({ page }) => {
+  const admin = await createAccount("new admin");
+  await page.goto("/login");
+  await askForCode(page, admin.email);
+  await changePassword(page, await readCode(admin), renewed(admin).password);
+  await expect(page.getByRole("button", { name: "Mostrar el código QR" })).toBeVisible();
 });
 
 test("a mistake does not use up the code", async ({ page }) => {

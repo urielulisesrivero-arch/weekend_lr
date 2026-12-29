@@ -29,7 +29,7 @@ export default async function ProfilePage() {
         corregirla.
       </p>
       <ContactForm fullName={profile.full_name} phone={profile.phone} />
-      {profile.role === "admin" && (
+      {profile.role === "admin" && profile.secondStep && (
         <BookingAlertsForm enabled={await getBookingAlerts(profile.id)} />
       )}
       <NewsForm acceptedAt={profile.news_accepted_at} />
