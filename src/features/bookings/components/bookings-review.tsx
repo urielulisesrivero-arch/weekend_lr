@@ -96,7 +96,7 @@ export function BookingsReview({
                 </p>
               )}
               {booking.rejection_reason && <p>Motivo: {booking.rejection_reason}</p>}
-              {booking.birthday_year !== null && (
+              {booking.birthday_year !== null && customer.birth_date && (
                 <p>
                   Descuento de cumpleaños.
                   {isActive(booking.status) && (
@@ -118,7 +118,8 @@ export function BookingsReview({
                 {booking.paid_with_balance ? (
                   <span>Pagado con su plata a favor, sin comprobante.</span>
                 ) : booking.pay_at_shop ? (
-                  booking.was_confirmed && <span>Pagó en el local.</span>
+                  booking.was_confirmed &&
+                  booking.status !== "rejected" && <span>Pagó en el local.</span>
                 ) : booking.receipt_deleted ? (
                   <span>El comprobante se borra a los {RECEIPT_DAYS} días.</span>
                 ) : (

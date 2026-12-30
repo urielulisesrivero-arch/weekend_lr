@@ -44,7 +44,7 @@ export type MissionRequest = {
   points: number;
   created_at: string;
   mission: { name: string };
-  customer: { full_name: string; phone: string };
+  customer: { full_name: string; phone: string | null };
 };
 
 /** What customers say they did, oldest first. */

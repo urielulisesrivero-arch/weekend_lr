@@ -96,6 +96,14 @@ A customer can book for up to 5 people, for example for themself and their child
 
 `bookings.service_id` is the service of the customer, and `booking_companions` has the ones of the others. The site does not ask who they are. The limit is in `create_booking` and in `MAX_PEOPLE`, so change both places together.
 
+## Customers without an account
+
+Some customers, like older people, do not use the site. An admin adds them in "Usuarios", "Agregar cliente", with only their name if the shop does not know more. Each time they come, the admin records the visit with its service. A visit is a confirmed booking of that day, already paid at the shop, so its points, missions, and sales are the same as always. The admin can also spend their points in a discount, or apply the birthday one.
+
+They are a row in `profiles` without `account_id` and email: there is no user in Supabase, so nobody can sign in as them, and they get no emails. `add_visit` and `remove_visit` only work with them. "Quitar" is for a visit recorded by mistake: it takes back its points and leaves no money in favor, unlike cancelling a booking in "Turnos".
+
+If one of them creates an account later, it is another customer, with its own points.
+
 ## Money that is paid at the shop
 
 A customer can book without a transfer and pay at the shop. The page says that the bookings paid by transfer have priority. In "Turnos", those bookings are in "Próximos" with "Paga en el local", after the ones of the same day that were paid by transfer. The button "Cobré" records the payment, and only then the booking counts for points, missions, and sales. If the customer does not come, "No vino" closes it without points, debt, or money in favor.

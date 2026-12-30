@@ -32,6 +32,7 @@ test("a customer cannot open the admin panel", async ({ page }) => {
   for (const path of [
     "/admin/bookings",
     "/admin/users",
+    "/admin/users/new",
     "/admin/services",
     "/admin/schedule",
     "/admin/settings",

@@ -7,6 +7,7 @@ import { readFields, type FormState } from "@/shared/lib/form-state";
 import { createClient } from "@/shared/lib/supabase/server";
 import { birthDateSchema } from "../domain/birth-date";
 import { contactSchema } from "../domain/contact";
+import { customerSchema } from "../domain/customer";
 import { eraseErrorMessage } from "../domain/erase";
 
 // The database functions check who is calling and what they may change.
@@ -40,6 +41,28 @@ export async function setUserActive(_previous: FormState, formData: FormData): P
     };
   }
   return { success: true, message: `${activate ? "Reactivamos" : "Dimos de baja"} a ${name}.` };
+}
+
+/** Adds a customer without an account and opens their page, or changes the one with this id. */
+export async function saveCustomer(
+  id: string | null,
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const values = readFields(formData, ["fullName", "phone", "birthDate"]);
+  const parsed = customerSchema.safeParse(values);
+  if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors, values };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("save_customer", {
+    p_id: id,
+    p_full_name: parsed.data.fullName,
+    p_phone: parsed.data.phone,
+    p_birth_date: parsed.data.birthDate,
+  });
+  if (error) return { message: "No pudimos guardar los datos. Intenta de nuevo.", values };
+  revalidatePath("/admin/users");
+  if (!id) redirect(`/admin/users/${data}?added`);
+  return { success: true, message: "Guardamos los datos.", values };
 }
 
 /** There is no page for the customer afterwards, so it goes back to the list. */

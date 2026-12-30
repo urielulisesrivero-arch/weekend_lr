@@ -23,8 +23,8 @@ export async function listActiveBookings(dates: string[]) {
       { merge: false }
     >();
   if (error) throw new Error("Could not load the bookings of some days", { cause: error });
-  // Without a customer when their data was deleted.
-  return data.filter((booking): booking is ClosedDayBooking => booking.customer !== null);
+  // Without a customer when their data was deleted. Without an email it is a visit: they already came.
+  return data.filter((booking): booking is ClosedDayBooking => Boolean(booking.customer?.email));
 }
 
 /**

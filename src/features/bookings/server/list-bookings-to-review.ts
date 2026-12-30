@@ -11,7 +11,12 @@ import { withPayment, type BookingRow, type CustomerBooking } from "./list-booki
 export type BookingToReview = CustomerBooking & {
   points: number;
   /** Null when their data was deleted. */
-  customer: { id: string; full_name: string; phone: string; birth_date: string } | null;
+  customer: {
+    id: string;
+    full_name: string;
+    phone: string | null;
+    birth_date: string | null;
+  } | null;
   /** The balance of the customer today, in cents. Below zero, they owe money. */
   balance: number;
   /** Other bookings with the same file as receipt. Only looked for while it is pending. */
