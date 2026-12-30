@@ -5,8 +5,9 @@ import { BIRTHDAY_DISCOUNT_PERCENT } from "@/features/birthday-discount/domain/b
 import { formatPesos } from "@/features/services/domain/price";
 import type { Service } from "@/features/services/server/list-services";
 import { ConfirmButton } from "@/shared/components/confirm-button";
+import { Icon } from "@/shared/components/icon";
 import type { FormState } from "@/shared/lib/form-state";
-import { BIRTHDAY, visitTotal, type VisitReward } from "../domain/visit";
+import { BIRTHDAY, balanceReminder, visitTotal, type VisitReward } from "../domain/visit";
 import { addVisit } from "../server/actions";
 
 type Props = {
@@ -18,11 +19,13 @@ type Props = {
   /** Whether there is already a visit today, to notice when it is recorded twice. */
   cameToday: boolean;
   today: string;
+  /** In cents. Below zero, the customer owes money. */
+  balance: number;
 };
 
 /** Records that the customer came today and paid. */
 export function VisitForm(props: Props) {
-  const { customerId, services, rewards, hasBirthDate, cameToday, today } = props;
+  const { customerId, services, rewards, hasBirthDate, cameToday, today, balance } = props;
   const [serviceId, setServiceId] = useState("");
   const [discountId, setDiscountId] = useState("");
   const [state, action, pending] = useActionState(async (previous: FormState, data: FormData) => {
@@ -37,6 +40,7 @@ export function VisitForm(props: Props) {
   const reward = rewards.find((item) => item.id === discountId);
   const birthday = discountId === BIRTHDAY;
   const total = service && visitTotal(service, birthday ? BIRTHDAY : (reward ?? null), today);
+  const reminder = balanceReminder(balance);
   const gives = total && `suma ${total.points} puntos${reward ? ` y usa ${reward.points}` : ""}`;
   return (
     <div role="group" aria-label="Cargar una visita">
@@ -80,6 +84,12 @@ export function VisitForm(props: Props) {
       {total && (
         <p>
           <strong>Total: ${formatPesos(total.price_cents)}.</strong> Con esta visita {gives}.
+        </p>
+      )}
+      {reminder && (
+        <p className="note">
+          <Icon name="wallet" />
+          <span>{reminder}</span>
         </p>
       )}
       {birthday && <p>Pide el DNI físico para comprobar la fecha.</p>}

@@ -67,6 +67,25 @@ test("an admin adds a customer without an account and records their visits", asy
   await expect(page.getByText(`La cargó ${admin.fullName}.`)).toBeVisible();
   await expect(record).toBeDisabled();
 
+  // Cancelling it as a booking would leave money in favor, so "Turnos" only leads to its page.
+  await page.goto("/admin/bookings?view=upcoming");
+  const ticket = page.getByRole("listitem").filter({ hasText: name });
+  await expect(ticket).toContainText("Es una visita cargada en el panel.");
+  await expect(ticket.getByRole("button")).toHaveCount(0);
+
+  await ticket.getByRole("link", { name: `Ver las visitas de ${name}` }).click();
+  await expect(page).toHaveURL(`/admin/users/${customer.data!.id}`);
+
+  // The money in favor is next to the total.
+  await expect(page.getByText("Tiene $5.000 a favor.")).toHaveCount(0);
+  await page.getByLabel("Tiene plata a favor, o pagó lo que debía").check();
+  await page.getByLabel("Monto en pesos").fill("5.000");
+  await page.getByLabel("Nota", { exact: true }).fill("Dejó una seña.");
+  await page.getByRole("button", { name: "Guardar nota" }).click();
+  await expect(
+    page.getByRole("group", { name: "Cargar una visita" }).getByText("Tiene $5.000 a favor."),
+  ).toBeVisible();
+
   // The second one of the day is noticed, and a mistake can be taken back.
   await page.getByLabel("Qué se hizo hoy").selectOption("Corte ($15.000)");
   await record.click();

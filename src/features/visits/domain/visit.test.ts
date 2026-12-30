@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { BIRTHDAY, visitErrorMessage, visitSchema, visitTotal } from "./visit";
+import { BIRTHDAY, balanceReminder, visitErrorMessage, visitSchema, visitTotal } from "./visit";
 
 const cut = { price_cents: 1_500_000, points: 100 };
 const reward = { id: "c632867b-1e5e-4149-a346-fc8ff75c07be", points: 400, discount_percent: 20 };
@@ -37,4 +37,14 @@ it("reads a visit with and without a reward", () => {
 it("explains why the database refused", () => {
   expect(visitErrorMessage({ message: "not_enough_points" })).toContain("No le alcanzan");
   expect(visitErrorMessage({ message: "x" })).toContain("Intenta de nuevo");
+});
+
+it("reminds of the money in favor and the debts", () => {
+  expect(balanceReminder(0)).toBeNull();
+  expect(balanceReminder(500_000)).toBe(
+    "Tiene $5.000 a favor. Si los usa, réstalos después en “Agregar una nota”.",
+  );
+  expect(balanceReminder(-500_000)).toBe(
+    "Debe $5.000. Si los paga ahora, súmalos después en “Agregar una nota”.",
+  );
 });

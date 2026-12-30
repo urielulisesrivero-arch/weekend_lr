@@ -61,6 +61,7 @@ export function BookingsReview({
               </li>
             );
           }
+          const isVisit = customer.email === null;
           const urgency = describeUrgency(booking, today);
           const title = `el turno de ${customer.full_name} del ${day.toLowerCase()}`;
           return (
@@ -114,6 +115,9 @@ export function BookingsReview({
                   <strong>Falta cobrar ${formatPesos(booking.to_collect)} en el local.</strong>
                 </p>
               )}
+              {isVisit && isActive(booking.status) && (
+                <p>Es una visita cargada en el panel. Si fue un error, quítala en sus visitas.</p>
+              )}
               <p className="links">
                 {booking.paid_with_balance ? (
                   <span>Pagado con su plata a favor, sin comprobante.</span>
@@ -141,23 +145,25 @@ export function BookingsReview({
                 <Link
                   className="button quiet"
                   href={`/admin/users/${customer.id}`}
-                  aria-label={`Saldo y notas de ${customer.full_name}, turno del ${day}`}
+                  aria-label={`${isVisit ? "Ver las visitas" : "Saldo y notas"} de ${customer.full_name}, turno del ${day}`}
                 >
-                  <Icon name="wallet" />
-                  Saldo y notas
+                  <Icon name={isVisit ? "user" : "wallet"} />
+                  {isVisit ? "Ver las visitas" : "Saldo y notas"}
                 </Link>
               </p>
               <div className="actions">
-                {reviewOptions(booking, today).map((status) => (
-                  <ReviewButton
-                    key={status}
-                    booking={booking}
-                    status={status}
-                    title={title}
-                    action={action}
-                    disabled={pending}
-                  />
-                ))}
+                {/* Cancelling a visit here would leave money in favor that nobody paid. */}
+                {!isVisit &&
+                  reviewOptions(booking, today).map((status) => (
+                    <ReviewButton
+                      key={status}
+                      booking={booking}
+                      status={status}
+                      title={title}
+                      action={action}
+                      disabled={pending}
+                    />
+                  ))}
                 {booking.to_collect > 0 && !isUnpaid(booking) && (
                   <ConfirmButton
                     label={`Cobré $${formatPesos(booking.to_collect)}`}

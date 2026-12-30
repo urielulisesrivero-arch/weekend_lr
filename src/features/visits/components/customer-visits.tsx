@@ -9,7 +9,7 @@ import { VisitList } from "./visit-list";
 export async function CustomerVisits({
   customer,
 }: {
-  customer: { id: string; birth_date: string | null };
+  customer: { id: string; birth_date: string | null; balance: number };
 }) {
   const [points, rewards, services, visits] = await Promise.all([
     getBalance(customer.id),
@@ -33,6 +33,7 @@ export async function CustomerVisits({
           (visit) => visit.status === "confirmed" && visit.booking_date === today,
         )}
         today={today}
+        balance={customer.balance}
       />
       <h2>Últimas visitas</h2>
       <VisitList customerId={customer.id} visits={visits} />

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BIRTHDAY_DISCOUNT_PERCENT } from "@/features/birthday-discount/domain/birthday";
+import { describeBalance } from "@/features/payments/domain/balance";
 import { discountedPrice, givesDoublePoints } from "@/features/points/domain/reward";
 
 /** Chosen in place of a reward. It cannot be one, because those have a UUID. */
@@ -20,6 +21,13 @@ export function visitTotal(
     price_cents: discountedPrice(service.price_cents, percent),
     points: birthday ? 0 : service.points * (givesDoublePoints(today) ? 2 : 1),
   };
+}
+
+/** For the admin, next to the total. A visit does not use the balance: a note does. */
+export function balanceReminder(cents: number) {
+  if (cents === 0) return null;
+  const [use, change] = cents > 0 ? ["Si los usa", "réstalos"] : ["Si los paga ahora", "súmalos"];
+  return `${describeBalance(cents)}. ${use}, ${change} después en “Agregar una nota”.`;
 }
 
 const number = z
