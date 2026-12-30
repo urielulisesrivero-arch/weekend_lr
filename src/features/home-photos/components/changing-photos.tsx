@@ -14,7 +14,7 @@ import type { HomePhoto } from "../server/list-home-photos";
 const SECONDS = 6;
 /** Pixels. Less than this is a tap, or someone who goes down the page. */
 const SWIPE = 40;
-/** The photo of the shop, which comes with the page. */
+/** The photo that comes with the page, for when there is no other one. */
 const SHOP = "shop";
 const CALM = "(prefers-reduced-motion: reduce)";
 
@@ -24,12 +24,15 @@ function watchCalm(onChange: () => void) {
   return () => query.removeEventListener("change", onChange);
 }
 
-/** Shows `children`, the photo of the shop, and then the ones that the admins chose, one by one. */
+/** Shows the photos that the admins chose, one by one. Without any, `children`, the photo of the shop. */
 export function ChangingPhotos({ photos, children }: { photos: HomePhoto[]; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   /** The one to show, and the one that stays in view until it loads. */
-  const [{ wanted, before }, setChosen] = useState({ wanted: SHOP, before: SHOP });
+  const [{ wanted, before }, setChosen] = useState(() => {
+    const first = photos[0]?.id ?? SHOP;
+    return { wanted: first, before: first };
+  });
   const [loaded, setLoaded] = useState<string[]>([]);
   const [broken, setBroken] = useState<string[]>([]);
   const [inView, setInView] = useState(false);
@@ -44,11 +47,11 @@ export function ChangingPhotos({ photos, children }: { photos: HomePhoto[]; chil
   const playing = choice ?? !calm;
 
   const slides = photos.filter(({ id }) => !broken.includes(id));
-  const order = [SHOP, ...slides.map(({ id }) => id)];
+  const order = slides.length > 0 ? slides.map(({ id }) => id) : [SHOP];
   const total = order.length;
   const isReady = (id: string) => id === SHOP || loaded.includes(id);
   // One that does not load is no longer in the order.
-  const shown = [wanted, before].find((id) => order.includes(id) && isReady(id)) ?? SHOP;
+  const shown = [wanted, before].find((id) => order.includes(id) && isReady(id)) ?? order[0]!;
   const target = order.includes(wanted) ? wanted : shown;
   const step = (by: number) => order[(order.indexOf(target) + by + total) % total]!;
   const next = step(1);
@@ -65,6 +68,15 @@ export function ChangingPhotos({ photos, children }: { photos: HomePhoto[]; chil
     const timer = setTimeout(() => setChosen({ wanted: next, before: shown }), SECONDS * 1000);
     return () => clearTimeout(timer);
   }, [playing, inView, nextReady, next, shown, total]);
+
+  /** The first photo comes with the page, so it can load, or fail, before React listens to it. */
+  function checkFirst(image: HTMLImageElement | null) {
+    if (!image?.complete || image.dataset.id !== photos[0]?.id) return;
+    const { id } = photos[0]!;
+    const update = (ids: string[]) => (ids.includes(id) ? ids : [...ids, id]);
+    if (image.naturalWidth > 0) setLoaded(update);
+    else setBroken(update);
+  }
 
   const back = () => setChosen({ wanted: step(-1), before: shown });
   const forward = () => setChosen({ wanted: next, before: shown });
@@ -94,7 +106,7 @@ export function ChangingPhotos({ photos, children }: { photos: HomePhoto[]; chil
       }}
       onTouchEnd={endTouch}
     >
-      <div data-shown={shown === SHOP}>{children}</div>
+      {shown === SHOP && <div data-shown>{children}</div>}
       {slides.map(({ id, url, alt }) => {
         // Only the one to show and the next one, so the page does not wait for all of them.
         const needed = id === target || (inView && id === next);
@@ -104,10 +116,12 @@ export function ChangingPhotos({ photos, children }: { photos: HomePhoto[]; chil
               // The browser of the admin already made it small.
               // eslint-disable-next-line @next/next/no-img-element
               <img
+                ref={checkFirst}
+                data-id={id}
                 src={url}
                 alt={alt}
                 decoding="async"
-                fetchPriority="low"
+                fetchPriority={id === photos[0]?.id ? "high" : "low"}
                 onLoad={() => setLoaded((ids) => (ids.includes(id) ? ids : [...ids, id]))}
                 onError={() => setBroken((ids) => [...ids, id])}
               />

@@ -354,7 +354,7 @@ Browsers keep the images for a year. After replacing any of them, change `VERSIO
 
 ## Photos of the home page
 
-The photo at the top changes every 6 seconds. The first one is always the shop, `src/app/(public)/shop.jpg`, and then come the ones that the admins add, order, and delete in "Fotos". Visitors can go back and forward with the buttons or with a finger, and pause them. They do not change by themselves for the people who asked their device for less movement.
+The photo at the top changes every 6 seconds. It shows the ones that the admins add, order, and delete in "Fotos". Without any, or if none of them loads, it shows the shop, `src/app/(public)/shop.jpg`. Visitors can go back and forward with the buttons or with a finger, and pause them. They do not change by themselves for the people who asked their device for less movement.
 
 There can be 12. The limit is in `MAX_HOME_PHOTOS` and in `add_home_photo`, in `20261229000500_home_photos.sql`, so change both places together.
 
