@@ -13,7 +13,7 @@ import type { Service } from "@/features/services/server/list-services";
 import { PaymentDetails } from "@/features/settings/components/payment-details";
 import type { ShopSettings } from "@/features/settings/domain/settings";
 import { Icon } from "@/shared/components/icon";
-import { BIRTHDAY, describeMissing } from "../domain/booking";
+import { BIRTHDAY, describeMissing, SHOP_PAYMENT_NOTICE } from "../domain/booking";
 import { createBooking } from "../server/actions";
 import { DayCalendar } from "./day-calendar";
 
@@ -21,6 +21,8 @@ type Props = {
   customerId: string;
   /** The money in favor, in cents. Below zero, the customer owes money. */
   balance: number;
+  /** Whether they already have a booking to pay at the shop, because only one is allowed. */
+  hasUnpaid: boolean;
   /** The days when the customer can use the birthday discount. */
   birthdayDates: string[];
   services: Service[];
@@ -33,7 +35,8 @@ type Props = {
 };
 
 export function BookingForm(props: Props) {
-  const { customerId, balance, birthdayDates, services, days, dates, codes, settings } = props;
+  const { customerId, balance, hasUnpaid, birthdayDates, services, days, dates, codes, settings } =
+    props;
   const [state, action, pending] = useActionState(createBooking, {});
   const statusId = useId();
   const [serviceId, setServiceId] = useState("");
@@ -41,8 +44,10 @@ export function BookingForm(props: Props) {
   const [discount, setDiscount] = useState("");
   const [receiptPath, setReceiptPath] = useState("");
   const [wantsBalance, setWantsBalance] = useState(true);
+  const [wantsShop, setWantsShop] = useState(false);
   // Looked up on every render, because a choice can stop being available.
   const usesBalance = balance > 0 && wantsBalance;
+  const paysAtShop = !usesBalance && !hasUnpaid && wantsShop;
   const service = services.find((item) => item.id === serviceId);
   const day = dates.find((item) => item.date === date);
   const discounts = [
@@ -62,7 +67,7 @@ export function BookingForm(props: Props) {
   const missing = describeMissing({
     service: Boolean(service),
     day: Boolean(day),
-    payment: usesBalance || receiptPath !== "",
+    payment: usesBalance || paysAtShop || receiptPath !== "",
   });
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -140,7 +145,10 @@ export function BookingForm(props: Props) {
           </p>
         )}
         {chosen?.value === BIRTHDAY && (
-          <p>Muestra tu DNI físico en la barbería. Este turno no suma puntos.</p>
+          <p>
+            Muestra tu DNI físico en la barbería. Este turno no suma puntos. Si no vienes y no lo
+            cancelas hasta el día anterior, pierdes el descuento de este año.
+          </p>
         )}
         {balance !== 0 && <p>{describeMyBalance(balance)}</p>}
         {balance > 0 && (
@@ -160,12 +168,54 @@ export function BookingForm(props: Props) {
             <strong>Total: ${formatPesos(price)}</strong> {describeRest(balance, price)}
           </p>
         )}
+        {!usesBalance && (
+          <fieldset>
+            <legend>Cómo quieres pagar</legend>
+            <p>
+              <label className="option">
+                <input
+                  type="radio"
+                  name="payment"
+                  checked={!paysAtShop}
+                  onChange={() => setWantsShop(false)}
+                />
+                <Icon name="receipt" />
+                <span>Transferir ahora</span>
+              </label>
+            </p>
+            <p>
+              <label className="option">
+                <input
+                  type="radio"
+                  name="payment"
+                  checked={paysAtShop}
+                  disabled={hasUnpaid}
+                  onChange={() => setWantsShop(true)}
+                />
+                <Icon name="wallet" />
+                <span>Pagar en el local</span>
+              </label>
+            </p>
+            <p>
+              {hasUnpaid
+                ? "Ya tienes un turno para pagar en el local. Este tienes que pagarlo por transferencia."
+                : SHOP_PAYMENT_NOTICE}
+            </p>
+          </fieldset>
+        )}
+        {paysAtShop && (
+          <p className="card">
+            {price !== undefined && <strong>Total: ${formatPesos(price)}. </strong>}
+            Los puntos se suman cuando pagas. Si no puedes venir, cancélalo hasta el día anterior.
+          </p>
+        )}
         {/* Hidden and not removed, so a receipt that is already uploaded is kept. */}
-        <div hidden={usesBalance}>
+        <div hidden={usesBalance || paysAtShop}>
           <PaymentDetails settings={settings} total={price} />
           <ReceiptUpload customerId={customerId} onChange={setReceiptPath} />
         </div>
         <input type="hidden" name="balance_cents" value={usesBalance ? balance : ""} />
+        <input type="hidden" name="pay_at_shop" value={String(paysAtShop)} />
         <input type="hidden" name="receipt_path" value={receiptPath} />
         <input type="hidden" name="price_cents" value={price ?? ""} />
         <button className="wide" disabled={pending || missing !== ""} aria-describedby={statusId}>

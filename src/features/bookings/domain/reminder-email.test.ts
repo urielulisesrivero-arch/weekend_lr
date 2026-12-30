@@ -5,6 +5,7 @@ const reminder = {
   full_name: " Ana <b>María</b> Pérez",
   service_name: "Corte & barba",
   has_birthday_discount: false,
+  pay_at_shop_cents: null as number | null,
 };
 const write = (changes: Partial<typeof reminder> = {}) =>
   writeReminderEmail(
@@ -28,6 +29,15 @@ describe("the reminder of a booking", () => {
     const { html } = write();
     expect(html).toContain("hoy es el último día para cancelarlo");
     expect(html).toContain('href="https://example.com/bookings"');
+  });
+
+  it("says how much to pay at the shop, and does not promise money in favor", () => {
+    expect(write().html).toContain("El pago queda a tu favor");
+    expect(write().html).not.toContain("en el local");
+    const { html } = write({ pay_at_shop_cents: 1500000 });
+    expect(html).toContain("Pagas $15.000 en el local.");
+    expect(html).toContain("Los turnos pagados por transferencia tienen prioridad.");
+    expect(html).not.toContain("a tu favor");
   });
 
   it("asks for the DNI only with the birthday discount", () => {

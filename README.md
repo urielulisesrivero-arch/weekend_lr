@@ -1,8 +1,8 @@
 # Weekend LR
 
-Barbershop booking web app (PWA) with bank transfer payments, a points system, and an admin panel.
+Barbershop booking web app (PWA) with bank transfer payments or payment at the shop, a points system, and an admin panel.
 
-Stack: Next.js and Supabase. Working today: registration, sign-in, roles, profile, user management, services with their prices and points, opening days and hours with special and closed dates, the payment and WhatsApp details of the shop, bookings with a payment receipt, points that customers redeem for discounts, missions that give extra points for paid bookings or for something that an admin approves, and a birthday discount. A cancelled or missed booking leaves its confirmed payment in favor of the customer, who books again with it, and admins write notes on that balance. Admins review bookings and their receipts, and see sales statistics, from the panel. Customers book a day, not a time or a barber, and can cancel until the day before.
+Stack: Next.js and Supabase. Working today: registration, sign-in, roles, profile, user management, services with their prices and points, opening days and hours with special and closed dates, the payment and WhatsApp details of the shop, bookings with a payment receipt or to pay at the shop, points that customers redeem for discounts, missions that give extra points for paid bookings or for something that an admin approves, and a birthday discount. A cancelled or missed booking leaves its confirmed payment in favor of the customer, who books again with it, and admins write notes on that balance. Admins review bookings and their receipts, and see sales statistics, from the panel. Customers book a day, not a time or a barber, and can cancel until the day before.
 
 Customers choose whether to receive news by email, when they register or from their profile. Admins write those emails from the panel, and a birthday email goes out on its own. Every email has a link to unsubscribe.
 
@@ -61,7 +61,7 @@ If a pull request has migrations, apply them to the test project right before yo
 | Task | When, in Argentina | What it does |
 |---|---|---|
 | `/api/cron/receipts` | Between 5:00 and 6:00 | Deletes the receipts that no booking uses, a day after they were uploaded, and the ones of cancelled and rejected bookings, after 7 days |
-| `/api/cron/reminders` | Between 9:00 and 10:00 | Reminds the customers of their confirmed bookings of the next day |
+| `/api/cron/reminders` | Between 9:00 and 10:00 | Reminds the customers of their bookings of the next day, confirmed or to pay at the shop |
 | `/api/cron/birthday` | Between 10:00 and 11:00 | Sends the birthday emails |
 
 The receipt of a cancelled or rejected booking is deleted 7 days after that change, as the owner decided. The number is in `20261229000400_delete_unconfirmed_receipts.sql` and in `RECEIPT_DAYS`. The other receipts are only deleted with the [data of their customer](#personal-data). If a customer takes more than a day to book after uploading a receipt, the page asks for it again.
@@ -91,6 +91,12 @@ When an email arrives:
 - **It did not run:** check in Vercel that Cron Jobs are on, and that the last publication worked. Then run the task by hand.
 
 ## Money that is paid at the shop
+
+A customer can book without a transfer and pay at the shop. The page says that the bookings paid by transfer have priority. In "Turnos", those bookings are in "Próximos" with "Paga en el local", after the ones of the same day that were paid by transfer. The button "Cobré" records the payment, and only then the booking counts for points, missions, and sales. If the customer does not come, "No vino" closes it without points, debt, or money in favor.
+
+The owner decided that a customer who misses a booking with the birthday discount loses the discount of that year, even without having paid. If the customer cancels it by the day before, or the shop cancels it, the discount can be used again.
+
+They have nothing to answer, so they are not in "Pendientes" until their day passes without a payment. A customer can have only one of them to come at a time, because not showing up costs nothing. The database checks it, in `20261231000100_pay_at_shop.sql`.
 
 A customer with some money in favor can book something more expensive, and owes the difference. "Turnos" shows it as "Falta cobrar", and its button records the payment once, so nobody has to write a note with the amount. If a note already covered a part, it asks only for the rest. Only the last booking with the balance can have a difference: to book again that way, the customer needs money in favor, which covers the earlier one first. Cancelling the booking later leaves that payment in favor too.
 

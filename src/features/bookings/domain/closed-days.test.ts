@@ -6,6 +6,7 @@ const booking = {
   booking_date: "2026-12-24",
   status: "confirmed" as const,
   paid_with_balance: false,
+  pay_at_shop: false,
   services: { name: "Corte" },
   customer: { full_name: "Ana Pérez", phone: "+5491123456789", email: "ana@example.com" },
 };
@@ -51,6 +52,10 @@ describe("the email about a closed day", () => {
     expect(write({ status: "pending", paid_with_balance: true }).html).toContain(offer);
     expect(write({ status: "pending" }).html).not.toContain(offer);
     expect(write({ status: "pending" }).html).toContain("no canceles el turno");
+    const unpaid = write({ status: "pending", pay_at_shop: true }).html;
+    expect(unpaid).toContain("Si prefieres, cancélalo");
+    expect(unpaid).not.toContain(offer);
+    expect(unpaid).not.toContain("no confirmamos tu pago");
     // On the same day, customers cannot cancel.
     expect(write({}, "2026-12-24").html).not.toContain("Mis turnos&#34;");
     expect(write({ status: "pending" }, "2026-12-24").html).not.toContain("no canceles");

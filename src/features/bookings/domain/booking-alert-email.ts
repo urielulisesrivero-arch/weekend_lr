@@ -1,3 +1,4 @@
+import { formatPesos } from "@/features/services/domain/price";
 import { formatDay } from "@/features/schedule/domain/opening-day";
 import { emailHtml, escapeHtml } from "@/shared/lib/email-html";
 
@@ -10,7 +11,9 @@ export const ALERTS_PER_CUSTOMER = 3;
 
 export type BookingToAlert = {
   booking_date: string;
+  price_cents: number;
   paid_with_balance: boolean;
+  pay_at_shop: boolean;
   point_movements: { kind: string }[];
   services: { name: string };
   customer: { full_name: string };
@@ -21,11 +24,27 @@ export function writeNewBookingEmail(booking: BookingToAlert, siteUrl: string) {
   const day = formatDay(booking.booking_date).toLowerCase();
   const text = [
     `${booking.customer.full_name} reservó un turno para el ${day} (${booking.services.name}).`,
-    booking.paid_with_balance
-      ? "Lo pagó con su plata a favor. Falta que lo confirmes."
-      : "Revisa el comprobante para confirmarlo.",
+    howToConfirm(booking),
   ].join("\n\n");
-  return { subject: `Turno nuevo: ${day}`, html: alertHtml(text, `${siteUrl}/admin/bookings`) };
+  const list = `${siteUrl}/admin/bookings${booking.pay_at_shop ? "?view=upcoming" : ""}`;
+  return { subject: `Turno nuevo: ${day}`, html: alertHtml(text, list) };
+}
+
+function howToConfirm({ price_cents, paid_with_balance, pay_at_shop }: BookingToAlert) {
+  if (pay_at_shop) {
+    return `Paga $${formatPesos(price_cents)} en el local. Cuando pague, márcalo como cobrado.`;
+  }
+  return paid_with_balance
+    ? "Lo pagó con su plata a favor. Falta que lo confirmes."
+    : "Revisa el comprobante para confirmarlo.";
+}
+
+/** What an admin knew about a booking that its customer cancelled. */
+function describeCancelled(confirmed: boolean, { pay_at_shop }: BookingToAlert) {
+  if (confirmed) return "Ya estaba confirmado, así que no lo esperes.";
+  return pay_at_shop
+    ? "Iba a pagar en el local, así que no lo esperes."
+    : "Todavía estaba pendiente.";
 }
 
 /** The email to the admins when a customer cancels. */
@@ -34,7 +53,7 @@ export function writeCancelledBookingEmail(booking: BookingToAlert, siteUrl: str
   const confirmed = booking.point_movements.some(({ kind }) => kind === "booking_earned");
   const text = [
     `${booking.customer.full_name} canceló su turno del ${day} (${booking.services.name}).`,
-    confirmed ? "Ya estaba confirmado, así que no lo esperes." : "Todavía estaba pendiente.",
+    describeCancelled(confirmed, booking),
     ...(confirmed || booking.paid_with_balance ? ["El pago quedó a su favor."] : []),
   ].join("\n\n");
   return {

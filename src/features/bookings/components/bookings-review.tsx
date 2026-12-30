@@ -12,7 +12,7 @@ import { Icon } from "@/shared/components/icon";
 import { Link } from "@/shared/components/link";
 import { ResultMessage } from "@/shared/components/result-message";
 import type { FormState } from "@/shared/lib/form-state";
-import { isActive, isPaymentInFavor } from "../domain/booking";
+import { isActive, isPaymentInFavor, isUnpaid } from "../domain/booking";
 import { describeRepeatedReceipt } from "../domain/repeated-receipt";
 import {
   bookingMessage,
@@ -117,6 +117,8 @@ export function BookingsReview({
               <p className="links">
                 {booking.paid_with_balance ? (
                   <span>Pagado con su plata a favor, sin comprobante.</span>
+                ) : booking.pay_at_shop ? (
+                  booking.was_confirmed && <span>Pagó en el local.</span>
                 ) : booking.receipt_deleted ? (
                   <span>El comprobante se borra a los {RECEIPT_DAYS} días.</span>
                 ) : (
@@ -148,15 +150,14 @@ export function BookingsReview({
                 {reviewOptions(booking, today).map((status) => (
                   <ReviewButton
                     key={status}
-                    bookingId={booking.id}
+                    booking={booking}
                     status={status}
                     title={title}
-                    paidWithBalance={booking.paid_with_balance}
                     action={action}
                     disabled={pending}
                   />
                 ))}
-                {booking.to_collect > 0 && (
+                {booking.to_collect > 0 && !isUnpaid(booking) && (
                   <ConfirmButton
                     label={`Cobré $${formatPesos(booking.to_collect)}`}
                     name={`Cobré $${formatPesos(booking.to_collect)}: ${title}`}

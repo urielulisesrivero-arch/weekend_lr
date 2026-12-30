@@ -1,10 +1,11 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { describeStatus } from "./booking";
 import {
   bookingMessage,
   describeStatusToAdmin,
   describeUrgency,
   parseView,
+  reviewAction,
   reviewErrorMessage,
   reviewOptions,
 } from "./review";
@@ -20,7 +21,7 @@ it.each([
   ["cancelled", "2026-12-23", []],
   ["no_show", "2026-12-23", []],
 ] as const)("offers the changes of a %s booking for %s", (status, booking_date, expected) => {
-  expect(reviewOptions({ status, booking_date }, today)).toEqual(expected);
+  expect(reviewOptions({ status, pay_at_shop: false, booking_date }, today)).toEqual(expected);
 });
 
 it.each([
@@ -32,13 +33,13 @@ it.each([
 ] as const)(
   "says the same to the customer and the admin about a %s booking, paid with the balance %s",
   (status, paid_with_balance, expected) => {
-    expect(describeStatus({ status, paid_with_balance })).toBe(expected);
-    expect(describeStatusToAdmin({ status, paid_with_balance })).toBe(expected);
+    expect(describeStatus({ status, paid_with_balance, pay_at_shop: false })).toBe(expected);
+    expect(describeStatusToAdmin({ status, paid_with_balance, pay_at_shop: false })).toBe(expected);
   },
 );
 
 it("tells each one in their own words that the customer did not come", () => {
-  const booking = { status: "no_show", paid_with_balance: false } as const;
+  const booking = { status: "no_show", paid_with_balance: false, pay_at_shop: false } as const;
   expect(describeStatus(booking)).toBe("No asististe");
   expect(describeStatusToAdmin(booking)).toBe("El cliente no vino");
 });
@@ -49,12 +50,17 @@ it.each([
   ["2026-12-24", "Es hoy.", false],
   ["2026-12-25", "Es mañana.", false],
 ])("highlights a pending booking for %s", (booking_date, title, late) => {
-  const booking = { status: "pending", paid_with_balance: false, booking_date } as const;
+  const booking = {
+    status: "pending",
+    paid_with_balance: false,
+    pay_at_shop: false,
+    booking_date,
+  } as const;
   expect(describeUrgency(booking, today)).toMatchObject({ title, late });
 });
 
 it("does not highlight a pending booking for later, nor one with an answer", () => {
-  const booking = { paid_with_balance: false, booking_date: "2026-12-26" };
+  const booking = { paid_with_balance: false, pay_at_shop: false, booking_date: "2026-12-26" };
   expect(describeUrgency({ ...booking, status: "pending" }, today)).toBeUndefined();
   for (const status of ["confirmed", "rejected", "cancelled", "no_show"] as const) {
     expect(describeUrgency({ ...booking, status, booking_date: today }, today)).toBeUndefined();
@@ -64,7 +70,7 @@ it("does not highlight a pending booking for later, nor one with an answer", () 
 });
 
 it("says what happens with the money of a pending booking whose day passed", () => {
-  const booking = { status: "pending", booking_date: "2026-12-23" } as const;
+  const booking = { status: "pending", pay_at_shop: false, booking_date: "2026-12-23" } as const;
   const advice = (paid_with_balance: boolean) =>
     describeUrgency({ ...booking, paid_with_balance }, today)!.advice;
   expect(advice(false)).toContain("el pago queda a su favor");
@@ -85,4 +91,43 @@ it("starts the message to a customer with the day and the service", () => {
   expect(bookingMessage("Corte y barba", "Jueves 24/12/2026")).toBe(
     "Hola, te escribimos de Weekend por tu turno del jueves 24/12/2026 (Corte y barba).",
   );
+});
+
+describe("a booking to pay at the shop", () => {
+  const booking = {
+    status: "pending",
+    paid_with_balance: false,
+    pay_at_shop: true,
+    price_cents: 1500000,
+  } as const;
+
+  it("tells each one what is missing", () => {
+    expect(describeStatus(booking)).toBe("Reservado: pagas en el local");
+    expect(describeStatusToAdmin(booking)).toBe("Paga en el local");
+    expect(describeStatus({ ...booking, status: "confirmed" })).toBe("Confirmado");
+  });
+
+  it("offers to collect it, and from its day, to say that the customer did not come", () => {
+    const options = (booking_date: string) => reviewOptions({ ...booking, booking_date }, today);
+    expect(options("2026-12-25")).toEqual(["confirmed", "cancelled"]);
+    expect(options(today)).toEqual(["confirmed", "no_show", "cancelled"]);
+    expect(options("2026-12-23")).toEqual(["confirmed", "no_show", "cancelled"]);
+  });
+
+  it("asks before recording the payment, and never promises money in favor", () => {
+    expect(reviewAction("confirmed", booking)).toMatchObject({ label: "Cobré $15.000" });
+    expect(reviewAction("confirmed", booking).warning).toContain("solo si ya pagó");
+    for (const status of ["cancelled", "no_show"] as const) {
+      expect(reviewAction(status, booking).warning).toContain("no debe nada");
+    }
+    const paid = { ...booking, status: "confirmed" } as const;
+    expect(reviewAction("no_show", paid).warning).toContain("El pago queda a favor");
+  });
+
+  it("is only urgent when its day passed", () => {
+    const urgency = (booking_date: string) => describeUrgency({ ...booking, booking_date }, today);
+    expect(urgency("2026-12-23")).toMatchObject({ title: "Su día ya pasó.", late: true });
+    expect(urgency(today)).toBeUndefined();
+    expect(urgency("2026-12-25")).toBeUndefined();
+  });
 });

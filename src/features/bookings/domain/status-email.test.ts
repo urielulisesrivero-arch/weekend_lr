@@ -5,6 +5,7 @@ const booking: BookingToNotify = {
   booking_date: "2026-12-24",
   birthday_year: null,
   paid_with_balance: false,
+  pay_at_shop: false,
   was_confirmed: false,
   rejection_reason: null,
   services: { name: "Corte" },

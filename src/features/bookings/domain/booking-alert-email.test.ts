@@ -3,7 +3,9 @@ import { writeCancelledBookingEmail, writeNewBookingEmail } from "./booking-aler
 
 const booking = {
   booking_date: "2026-12-24",
+  price_cents: 1500000,
   paid_with_balance: false,
+  pay_at_shop: false,
   point_movements: [] as { kind: string }[],
   services: { name: "Corte" },
   customer: { full_name: "Ana <b>Pérez</b>" },
@@ -41,4 +43,15 @@ it("says when the booking was confirmed, and when the payment stays in favor", (
   expect(confirmed).toContain("Ya estaba confirmado");
   expect(confirmed).toContain("El pago quedó a su favor.");
   expect(write({ paid_with_balance: true })).toContain("El pago quedó a su favor.");
+});
+
+it("says how much to collect when the customer pays at the shop, and links to that list", () => {
+  const unpaid = { ...booking, pay_at_shop: true };
+  const { html } = writeNewBookingEmail(unpaid, "https://example.com");
+  expect(html).toContain("Paga $15.000 en el local.");
+  expect(html).not.toContain("Revisa el comprobante");
+  expect(html).toContain('href="https://example.com/admin/bookings?view=upcoming"');
+  const cancelled = writeCancelledBookingEmail(unpaid, "https://example.com").html;
+  expect(cancelled).toContain("Iba a pagar en el local");
+  expect(cancelled).not.toContain("a su favor");
 });

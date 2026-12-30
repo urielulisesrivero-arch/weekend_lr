@@ -1,6 +1,6 @@
 import { formatDay } from "@/features/schedule/domain/opening-day";
 import { emailHtml, escapeHtml } from "@/shared/lib/email-html";
-import type { BookingStatus } from "./booking";
+import { isUnpaid, type BookingStatus } from "./booking";
 
 /** An active booking of a day when the shop is closed, or is about to be. */
 export type ClosedDayBooking = {
@@ -8,6 +8,7 @@ export type ClosedDayBooking = {
   booking_date: string;
   status: Extract<BookingStatus, "pending" | "confirmed">;
   paid_with_balance: boolean;
+  pay_at_shop: boolean;
   services: { name: string };
   customer: { full_name: string; phone: string; email: string };
 };
@@ -41,10 +42,12 @@ export function closedDayMessage({ booking_date, services }: ClosedDayBooking) {
   return `Hola, te escribimos de Weekend. El ${formatDay(booking_date).toLowerCase()} vamos a estar cerrados y tienes un turno (${services.name}). ¿Qué otro día te queda bien?`;
 }
 
-function whatToDo({ status, paid_with_balance, booking_date }: ClosedDayBooking, today: string) {
+function whatToDo(booking: ClosedDayBooking, today: string) {
+  const { status, paid_with_balance, booking_date } = booking;
   const write = "Escríbenos por WhatsApp desde nuestra página y buscamos otro día.";
   // Customers can cancel until the day before.
   if (booking_date <= today) return [write];
+  if (isUnpaid(booking)) return [write, 'Si prefieres, cancélalo en "Mis turnos".'];
   return [
     write,
     status === "confirmed" || paid_with_balance

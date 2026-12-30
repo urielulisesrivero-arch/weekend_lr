@@ -40,6 +40,7 @@ test("an admin corrects a birth date, and the customer books with the birthday d
   await discount.selectOption({ label: "50% por tu cumpleaños" });
   await expect(page.getByText("Total a transferir $7.500")).toBeVisible();
   await expect(page.getByText("Muestra tu DNI físico en la barbería.")).toBeVisible();
+  await expect(page.getByText("pierdes el descuento de este año")).toBeVisible();
 
   // It covers three open days, and these are only the open days.
   await chooseDay(page, dates[9]!);

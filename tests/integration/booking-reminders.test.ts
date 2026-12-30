@@ -26,13 +26,23 @@ beforeEach(async () => {
 });
 afterAll(() => db.close());
 
-async function book(changes: { days?: number; status?: string; birthday?: number } = {}) {
-  const { days = 1, status = "confirmed", birthday = null } = changes;
+async function book(
+  changes: { days?: number; status?: string; birthday?: number; atShop?: boolean } = {},
+) {
+  const { days = 1, status = "confirmed", birthday = null, atShop = false } = changes;
   const [row] = await db.query<{ id: string }>(
     `insert into public.bookings (customer_id, service_id, booking_date, price_cents, points,
-       receipt_path, status, birthday_year)
-     values ($1, $2, private.shop_now()::date + $3::integer, 1500000, 100, $4, $5, $6) returning id`,
-    [customer, service, days, `${customer}/${++receipts}.pdf`, status, birthday],
+       receipt_path, status, birthday_year, pay_at_shop)
+     values ($1, $2, private.shop_now()::date + $3::integer, 1500000, 100, $4, $5, $6, $7) returning id`,
+    [
+      customer,
+      service,
+      days,
+      atShop ? null : `${customer}/${++receipts}.pdf`,
+      status,
+      birthday,
+      atShop,
+    ],
   );
   return row!.id;
 }
@@ -51,6 +61,7 @@ describe("the reminders of the bookings", () => {
         full_name: "Ana Pérez",
         service_name: "Corte",
         has_birthday_discount: false,
+        pay_at_shop_cents: null,
       },
     ]);
     expect(reminders[0]!.email).toMatch(/@example\.com$/);
@@ -61,6 +72,15 @@ describe("the reminders of the bookings", () => {
     await book({ days: 0 });
     await book({ days: 2 });
     for (const status of ["pending", "rejected", "cancelled", "no_show"]) await book({ status });
+    expect(await claim()).toEqual([]);
+  });
+
+  it("include the ones to pay at the shop, with the amount until it is paid", async () => {
+    await book({ status: "pending", atShop: true });
+    expect(await claim()).toMatchObject([{ pay_at_shop_cents: 1500000 }]);
+    await book({ status: "confirmed", atShop: true });
+    expect(await claim()).toMatchObject([{ pay_at_shop_cents: null }]);
+    for (const status of ["rejected", "cancelled", "no_show"]) await book({ status, atShop: true });
     expect(await claim()).toEqual([]);
   });
 

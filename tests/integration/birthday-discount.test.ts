@@ -38,6 +38,7 @@ async function book({
   price = HALF,
   code = null as string | null,
   birthday = true,
+  atShop = false,
 } = {}) {
   const path = `${customer}/${++receipts}.pdf`;
   await db.as(customer, "insert into storage.objects (bucket_id, name) values ('receipts', $1)", [
@@ -45,8 +46,8 @@ async function book({
   ]);
   const [row] = await db.as<{ id: string }>(
     customer,
-    "select public.create_booking($1, $2, $3, $4, $5, $6) id",
-    [service, date, path, price, code, birthday],
+    "select public.create_booking($1, $2, $3, $4, $5, $6, null, $7) id",
+    [service, date, path, price, code, birthday, atShop],
   );
   return row!.id;
 }
@@ -127,6 +128,17 @@ describe("birthday discount", () => {
   it.each(["rejected", "cancelled"])("can be used again after a %s booking", async (status) => {
     await setStatus(await book(), status);
     await expect(book()).resolves.toBeTruthy();
+  });
+
+  it("is lost when the customer misses a booking to pay at the shop", async () => {
+    await setStatus(await book({ atShop: true }), "no_show");
+    await expect(book({ atShop: true })).rejects.toThrow("birthday_not_available");
+  });
+
+  it("is kept when the customer cancels a booking to pay at the shop, or the shop does", async () => {
+    await db.as(customer, "select public.cancel_booking($1)", [await book({ atShop: true })]);
+    await setStatus(await book({ atShop: true }), "cancelled");
+    await book({ atShop: true });
   });
 
   it("can be used again on the next birthday", async () => {

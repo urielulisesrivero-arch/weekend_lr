@@ -1,13 +1,15 @@
-import { describeStatus, type BookingPayment, type BookingStatus } from "./booking";
+import { formatPesos } from "@/features/services/domain/price";
+import { describeStatus, isUnpaid, type BookingPayment, type BookingStatus } from "./booking";
 
 /** The status as an admin reads it. The one of a missed booking speaks to the customer. */
 export function describeStatusToAdmin(booking: Parameters<typeof describeStatus>[0]) {
-  return booking.status === "no_show" ? "El cliente no vino" : describeStatus(booking);
+  if (booking.status === "no_show") return "El cliente no vino";
+  return isUnpaid(booking) ? "Paga en el local" : describeStatus(booking);
 }
 
 export const REVIEW_VIEWS = [
   { id: "pending", label: "Pendientes" },
-  { id: "upcoming", label: "Confirmados" },
+  { id: "upcoming", label: "Próximos" },
   { id: "history", label: "Historial" },
 ] as const;
 export type ReviewView = (typeof REVIEW_VIEWS)[number]["id"];
@@ -50,11 +52,45 @@ export const REVIEW_ACTIONS: Record<ReviewStatus, Action> = {
   },
 };
 
+/** The same changes for a booking that nobody paid yet, so no money or points go back. */
+const UNPAID_ACTIONS: Partial<Record<ReviewStatus, Partial<Action>>> = {
+  confirmed: {
+    warning: "Confirma solo si ya pagó en el local. Se suman los puntos de este turno a su cuenta.",
+  },
+  cancelled: {
+    warning:
+      "Todavía no pagó, así que no debe nada ni le queda plata a favor. Se devuelven los puntos canjeados para este turno.",
+  },
+  no_show: {
+    warning:
+      "No pagó, así que no suma puntos, no debe nada y no le queda plata a favor. Se devuelven los puntos canjeados para este turno.",
+  },
+};
+
+/** The label and the warning of a change. */
+export function reviewAction(
+  status: ReviewStatus,
+  booking: Pick<BookingPayment, "status" | "pay_at_shop"> & { price_cents: number },
+): Action {
+  const action = REVIEW_ACTIONS[status];
+  if (!isUnpaid(booking)) return action;
+  return {
+    ...action,
+    ...UNPAID_ACTIONS[status],
+    ...(status === "confirmed" && { label: `Cobré $${formatPesos(booking.price_cents)}` }),
+  };
+}
+
 /** The changes to offer. The database checks the status again. */
 export function reviewOptions(
-  booking: { status: BookingStatus; booking_date: string },
+  booking: Pick<BookingPayment, "status" | "pay_at_shop"> & { booking_date: string },
   today: string,
 ): ReviewStatus[] {
+  if (isUnpaid(booking)) {
+    return booking.booking_date <= today
+      ? ["confirmed", "no_show", "cancelled"]
+      : ["confirmed", "cancelled"];
+  }
   if (booking.status === "pending") return ["confirmed", "rejected", "cancelled"];
   if (booking.status !== "confirmed") return [];
   // Nobody can miss a booking before its day.
@@ -68,11 +104,21 @@ export function describeUrgency(
   {
     status,
     paid_with_balance,
+    pay_at_shop,
     booking_date,
-  }: Pick<BookingPayment, "status" | "paid_with_balance"> & { booking_date: string },
+  }: Omit<BookingPayment, "was_confirmed"> & { booking_date: string },
   today: string,
 ): { title: string; advice: string; late: boolean } | undefined {
   if (status !== "pending") return undefined;
+  if (pay_at_shop) {
+    return booking_date < today
+      ? {
+          late: true,
+          title: "Su día ya pasó.",
+          advice: 'Si vino y pagó, márcalo como cobrado. Si no vino, marca "No vino".',
+        }
+      : undefined;
+  }
   if (booking_date < today) {
     return {
       late: true,
