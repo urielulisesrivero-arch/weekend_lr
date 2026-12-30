@@ -9,6 +9,7 @@ import { Icon } from "@/shared/components/icon";
 import { Link } from "@/shared/components/link";
 import { ResultMessage } from "@/shared/components/result-message";
 import {
+  describeBooked,
   describeDay,
   describeStatus,
   isActive,
@@ -72,7 +73,7 @@ export function BookingList({ upcoming, past, today }: Props) {
                     label="Cancelar turno"
                     icon="close"
                     tone="danger"
-                    name={`Cancelar turno: ${booking.services.name} del ${formatDay(booking.booking_date).toLowerCase()}`}
+                    name={`Cancelar turno: ${describeBooked(booking)} del ${formatDay(booking.booking_date).toLowerCase()}`}
                     warning={cancelWarning(booking)}
                     action={action}
                     disabled={pending}
@@ -129,7 +130,7 @@ function BookingSummary({ booking, today }: { booking: CustomerBooking; today: s
         status={booking.status}
       />
       <div className="ticket-title">
-        <strong>{booking.services.name}</strong>{" "}
+        <strong>{describeBooked(booking)}</strong>{" "}
         <strong className="price">${formatPesos(booking.price_cents)}</strong>
       </div>
       <p>

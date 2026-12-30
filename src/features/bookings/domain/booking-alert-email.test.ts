@@ -8,6 +8,7 @@ const booking = {
   pay_at_shop: false,
   point_movements: [] as { kind: string }[],
   services: { name: "Corte" },
+  booking_companions: [],
   customer: { full_name: "Ana <b>Pérez</b>" },
 };
 
@@ -54,4 +55,14 @@ it("says how much to collect when the customer pays at the shop, and links to th
   const cancelled = writeCancelledBookingEmail(unpaid, "https://example.com").html;
   expect(cancelled).toContain("Iba a pagar en el local");
   expect(cancelled).not.toContain("a su favor");
+});
+
+it("names the service of everyone who comes", () => {
+  const family = {
+    ...booking,
+    services: { name: "Corte y barba" },
+    booking_companions: [{ services: { name: "Corte" } }],
+  };
+  const { html } = writeNewBookingEmail(family, "https://example.com");
+  expect(html).toContain("jueves 24/12/2026 (2 personas: Corte y barba, Corte)");
 });

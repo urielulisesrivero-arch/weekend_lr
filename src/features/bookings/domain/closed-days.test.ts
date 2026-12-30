@@ -8,6 +8,7 @@ const booking = {
   paid_with_balance: false,
   pay_at_shop: false,
   services: { name: "Corte" },
+  booking_companions: [],
   customer: { full_name: "Ana Pérez", phone: "+5491123456789", email: "ana@example.com" },
 };
 const pending = { ...booking, id: "b", status: "pending" as const };

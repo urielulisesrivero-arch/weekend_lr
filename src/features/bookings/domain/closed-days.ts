@@ -1,15 +1,14 @@
 import { formatDay } from "@/features/schedule/domain/opening-day";
 import { emailHtml, escapeHtml } from "@/shared/lib/email-html";
-import { isUnpaid, type BookingStatus } from "./booking";
+import { describeBooked, isUnpaid, type BookedServices, type BookingStatus } from "./booking";
 
 /** An active booking of a day when the shop is closed, or is about to be. */
-export type ClosedDayBooking = {
+export type ClosedDayBooking = BookedServices & {
   id: string;
   booking_date: string;
   status: Extract<BookingStatus, "pending" | "confirmed">;
   paid_with_balance: boolean;
   pay_at_shop: boolean;
-  services: { name: string };
   customer: { full_name: string; phone: string; email: string };
 };
 
@@ -38,8 +37,8 @@ export function closingToken(bookings: ClosedDayBooking[]) {
 }
 
 /** Already written in the WhatsApp chat with the customer. */
-export function closedDayMessage({ booking_date, services }: ClosedDayBooking) {
-  return `Hola, te escribimos de Weekend. El ${formatDay(booking_date).toLowerCase()} vamos a estar cerrados y tienes un turno (${services.name}). ¿Qué otro día te queda bien?`;
+export function closedDayMessage(booking: ClosedDayBooking) {
+  return `Hola, te escribimos de Weekend. El ${formatDay(booking.booking_date).toLowerCase()} vamos a estar cerrados y tienes un turno (${describeBooked(booking)}). ¿Qué otro día te queda bien?`;
 }
 
 function whatToDo(booking: ClosedDayBooking, today: string) {
@@ -65,7 +64,7 @@ export function writeClosedDayEmail(booking: ClosedDayBooking, siteUrl: string, 
     html: emailHtml(
       [
         `Hola, ${name}:`,
-        `El ${day} vamos a estar cerrados, así que no podremos atender tu turno (${booking.services.name}).`,
+        `El ${day} vamos a estar cerrados, así que no podremos atender tu turno (${describeBooked(booking)}).`,
         ...whatToDo(booking, today),
       ].join("\n\n"),
       `<a href="${escapeHtml(`${siteUrl}/bookings`)}">Ver mis turnos</a><br>Te escribimos porque reservaste un turno en Weekend Clothing and Barber.`,

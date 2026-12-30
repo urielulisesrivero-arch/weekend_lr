@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { MANY_HOME_PHOTOS } from "@/features/home-photos/domain/home-photo";
 import { createAccount, loginAsAdmin, serviceClient } from "./accounts";
 import { openAdminSection } from "./admin-section";
 
@@ -24,13 +25,19 @@ function randomPositions() {
 async function addPhoto(page: Page, alt: string) {
   names.push(alt);
   const buffer = await page.screenshot();
-  await page
-    .getByLabel("Elegir una foto")
-    .setInputFiles({ name: "a.png", mimeType: "image/png", buffer });
-  await page.getByLabel("Qué se ve en la foto").fill(alt);
-  await page.getByRole("button", { name: "Agregar al inicio" }).click();
-  await expect(page.getByText("Agregamos la foto al inicio.")).toBeVisible();
-  await expect(page.getByLabel("Elegir una foto")).toBeVisible();
+  const field = page.getByLabel("Elegir una foto");
+  const added = page.getByText("Agregamos la foto al inicio.");
+  const full = page.getByText(MANY_HOME_PHOTOS);
+  // With the photos of the other tests there can be no room, until one of them deletes its own.
+  await expect(async () => {
+    if (await full.isVisible()) await page.reload();
+    await field.setInputFiles({ name: "a.png", mimeType: "image/png", buffer }, { timeout: 1_000 });
+    await page.getByLabel("Qué se ve en la foto").fill(alt);
+    await page.getByRole("button", { name: "Agregar al inicio" }).click();
+    await expect(added.or(full).first()).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: alt })).toBeVisible();
+  }).toPass();
+  await expect(field.or(full)).toBeVisible();
 }
 
 const SHOP = /^El local por dentro/;
@@ -43,18 +50,19 @@ const forward = (page: Page) => page.getByRole("button", { name: "Foto siguiente
 async function readPhotos(page: Page) {
   await page.goto("/");
   const pause = page.getByRole("button", { name: "Pausar las fotos" });
-  // The buttons go away when another test deletes its photo, so nothing here waits for long.
-  if (await pause.isVisible()) await pause.click({ timeout: 1_000 });
+  // The buttons and the photos go away when another test deletes its own, so nothing waits for long.
+  const soon = { timeout: 1_000 };
+  if (await pause.isVisible()) await pause.click(soon);
   const counter = photos(page).getByText(/^Foto \d+ de \d+$/);
-  const first = (await shownPhoto(page).getAttribute("alt"))!;
+  const first = (await shownPhoto(page).getAttribute("alt", soon))!;
   // Nothing to count: one photo, or only the one of the shop.
   if ((await counter.count()) === 0) return SHOP.test(first) ? [] : [first];
-  const total = Number((await counter.innerText()).split(" ").at(-1));
+  const total = Number((await counter.innerText(soon)).split(" ").at(-1));
   const seen = [first];
   for (let position = 2; position <= total; position++) {
-    await forward(page).click({ timeout: 1_000 });
-    await expect(counter).toHaveText(`Foto ${position} de ${total}`, { timeout: 1_000 });
-    seen.push((await shownPhoto(page).getAttribute("alt"))!);
+    await forward(page).click(soon);
+    await expect(counter).toHaveText(`Foto ${position} de ${total}`, soon);
+    seen.push((await shownPhoto(page).getAttribute("alt", soon))!);
   }
   return seen;
 }
@@ -71,6 +79,8 @@ test("an admin adds, orders, and deletes the photos of the home page", async ({
   await expect(page.getByText("pídeles permiso antes")).toBeVisible();
   await addPhoto(page, first!);
   await addPhoto(page, second!);
+  // The title is the last thing to arrive when the page changes.
+  await expect(page).toHaveTitle(/./);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   // Someone without an account.

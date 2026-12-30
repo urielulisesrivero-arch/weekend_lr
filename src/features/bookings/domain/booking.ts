@@ -88,12 +88,36 @@ export const MAX_PENDING = 5;
 export const SHOP_PAYMENT_NOTICE =
   "Los turnos pagados por transferencia tienen prioridad. Si pagas en el local, puede que tengas que esperar más.";
 
+/** Who comes besides the customer, with the service of each one. */
+export type BookedServices = {
+  services: { name: string };
+  booking_companions: { services: { name: string } }[];
+};
+
+/** Like "Corte", or "2 personas: Corte y barba, Corte". The one of the customer goes first. */
+export function describeServices(names: string[]) {
+  return names.length > 1 ? `${names.length} personas: ${names.join(", ")}` : names.join();
+}
+
+/** The services of everyone in a booking. */
+export const describeBooked = ({ services, booking_companions }: BookedServices) =>
+  describeServices([services.name, ...booking_companions.map((item) => item.services.name)]);
+
+/** How many people fit in one booking, with the customer. `create_booking` has the same limit. */
+export const MAX_PEOPLE = 5;
+
 const list = new Intl.ListFormat("es");
 
 /** Tells the customer what they still have to choose or upload. Empty when nothing is missing. */
-export function describeMissing(ready: { service: boolean; day: boolean; payment: boolean }) {
+export function describeMissing(ready: {
+  service: boolean;
+  companions: boolean;
+  day: boolean;
+  payment: boolean;
+}) {
   const missing = [
     ...(ready.service ? [] : ["el servicio"]),
+    ...(ready.companions ? [] : ["el servicio de cada persona"]),
     ...(ready.day ? [] : ["el día"]),
     ...(ready.payment ? [] : ["el comprobante"]),
   ];
@@ -102,6 +126,8 @@ export function describeMissing(ready: { service: boolean; day: boolean; payment
 
 /** Chosen in place of a code. It cannot be one, because codes have five characters. */
 export const BIRTHDAY = "birthday";
+
+const TOO_MANY_PEOPLE = `Un turno puede ser para ${MAX_PEOPLE} personas como máximo.`;
 
 export const bookingSchema = z
   .object({
@@ -114,6 +140,9 @@ export const bookingSchema = z
       .regex(/^\d{0,12}$/)
       .transform((value) => (value ? Number(value) : null)),
     service_id: z.guid("Elige un servicio."),
+    companion_service_ids: z
+      .array(z.guid("Elige el servicio de cada persona."))
+      .max(MAX_PEOPLE - 1, TOO_MANY_PEOPLE),
     date: z.iso.date("Elige un día."),
     receipt_path: z.string(),
     /** Whether the customer pays at the shop instead of now. */
@@ -142,6 +171,7 @@ const MESSAGES: Record<string, string> = {
   day_closed: DAY_NOT_AVAILABLE,
   booking_in_the_past: DAY_NOT_AVAILABLE,
   booking_too_far: DAY_NOT_AVAILABLE,
+  too_many_people: TOO_MANY_PEOPLE,
   service_not_available: "Ese servicio ya no está disponible. Elige otro.",
   price_changed:
     "El precio de este servicio cambió. Si ya transferiste, escríbenos antes de reservar o volver a transferir.",

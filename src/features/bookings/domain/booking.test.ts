@@ -2,13 +2,16 @@ import { expect, it } from "vitest";
 import {
   bookingErrorMessage,
   bookingSchema,
+  describeBooked,
   describeDay,
   describeMissing,
   isPaymentInFavor,
+  MAX_PEOPLE,
 } from "./booking";
 
 const valid = {
   service_id: "c632867b-1e5e-4149-a346-fc8ff75c07be",
+  companion_service_ids: [] as string[],
   date: "2026-12-24",
   receipt_path: "user/receipt.pdf",
   price_cents: "1500000",
@@ -75,6 +78,7 @@ it.each([
   [{ message: "day_closed" }, "Ese día ya no está disponible"],
   [{ message: "booking_in_the_past" }, "Ese día ya no está disponible"],
   [{ message: "booking_too_far" }, "Ese día ya no está disponible"],
+  [{ message: "too_many_people" }, "5 personas como máximo"],
   [{ message: "service_not_available" }, "Ese servicio ya no está disponible"],
   [{ message: "price_changed" }, "El precio de este servicio cambió"],
   [{ message: "code_not_available" }, "Ese código de descuento ya no se puede usar"],
@@ -124,13 +128,34 @@ it("needs no receipt when it is paid at the shop", () => {
 });
 
 it("says what is missing to book", () => {
-  const all = { service: true, day: true, payment: true };
-  expect(describeMissing({ service: false, day: false, payment: false })).toBe(
+  const all = { service: true, companions: true, day: true, payment: true };
+  expect(describeMissing({ ...all, service: false, day: false, payment: false })).toBe(
     "Para reservar falta: el servicio, el día y el comprobante.",
   );
   expect(describeMissing({ ...all, service: false, payment: false })).toBe(
     "Para reservar falta: el servicio y el comprobante.",
   );
+  expect(describeMissing({ ...all, companions: false })).toBe(
+    "Para reservar falta: el servicio de cada persona.",
+  );
   expect(describeMissing({ ...all, day: false })).toBe("Para reservar falta: el día.");
   expect(describeMissing(all)).toBe("");
+});
+
+it("needs the service of each companion, up to the limit", () => {
+  const parse = (companion_service_ids: string[]) =>
+    bookingSchema.safeParse({ ...valid, companion_service_ids }).error?.issues[0]?.message;
+  const others = (count: number) => Array.from({ length: count }, () => valid.service_id);
+  expect(parse(others(MAX_PEOPLE - 1))).toBeUndefined();
+  expect(parse(others(MAX_PEOPLE))).toContain("5 personas como máximo");
+  expect(parse([valid.service_id, ""])).toBe("Elige el servicio de cada persona.");
+});
+
+it("names the service of everyone, first the one of the customer", () => {
+  const services = { name: "Corte y barba" };
+  expect(describeBooked({ services, booking_companions: [] })).toBe("Corte y barba");
+  const booking_companions = [{ services: { name: "Corte" } }, { services: { name: "Barba" } }];
+  expect(describeBooked({ services, booking_companions })).toBe(
+    "3 personas: Corte y barba, Corte, Barba",
+  );
 });

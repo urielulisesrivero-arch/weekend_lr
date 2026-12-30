@@ -56,11 +56,8 @@ test("a customer with too many pending bookings is told before paying", async ({
   await page.goto("/bookings/new");
   await expect(page.getByRole("button", { name: "Reservar" })).toBeVisible();
   // So they do not move the bookings of other tests to another page.
-  const cleaned = await supabase
-    .from("bookings")
-    .update({ status: "cancelled" })
-    .eq("customer_id", customer_id);
-  expect(cleaned.error).toBeNull();
+  const deleted = await supabase.from("bookings").delete().eq("customer_id", customer_id);
+  expect(deleted.error).toBeNull();
 });
 
 test("a customer who uploads too many receipts reads what to do", async ({ page }) => {

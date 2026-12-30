@@ -140,10 +140,11 @@ export default async function PrivacyPage() {
       </p>
       <p>
         Al eliminar tus datos se borran tu cuenta, tus puntos, tu saldo y sus notas. Los
-        comprobantes se borran en los dos días siguientes. Quedan el día, el servicio y el precio de
-        tus turnos, sin nada que diga que eran tuyos, para las cuentas de la barbería. También queda
-        anotado cuándo se eliminó una cuenta y quién lo hizo, sin decir de quién era. No se puede
-        deshacer. Los correos que ya te enviamos pueden seguir un tiempo en los registros de Brevo.
+        comprobantes se borran en los dos días siguientes. Quedan el día, los servicios y el precio
+        de tus turnos, sin nada que diga que eran tuyos, para las cuentas de la barbería. También
+        queda anotado cuándo se eliminó una cuenta y quién lo hizo, sin decir de quién era. No se
+        puede deshacer. Los correos que ya te enviamos pueden seguir un tiempo en los registros de
+        Brevo.
       </p>
 
       <h2>Tus derechos</h2>

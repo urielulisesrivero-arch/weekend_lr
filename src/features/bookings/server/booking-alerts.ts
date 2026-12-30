@@ -44,10 +44,11 @@ export async function alertAdmins(bookingId: string, change: "booked" | "cancell
     const { data: booking, error } = await supabase
       .from("bookings")
       .select(
-        `customer_id, booking_date, price_cents, paid_with_balance, pay_at_shop, services(name), point_movements(kind),
+        `customer_id, booking_date, price_cents, paid_with_balance, pay_at_shop, services(name), booking_companions(services(name)), point_movements(kind),
          customer:profiles!bookings_customer_id_fkey(full_name)`,
       )
       .eq("id", bookingId)
+      .order("position", { referencedTable: "booking_companions" })
       .single()
       .overrideTypes<BookingToAlert & { customer_id: string }, { merge: false }>();
     if (error) throw error;

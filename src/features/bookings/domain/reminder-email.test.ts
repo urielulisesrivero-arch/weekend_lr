@@ -4,6 +4,7 @@ import { writeReminderEmail } from "./reminder-email";
 const reminder = {
   full_name: " Ana <b>María</b> Pérez",
   service_name: "Corte & barba",
+  companion_services: [] as string[],
   has_birthday_discount: false,
   pay_at_shop_cents: null as number | null,
 };
@@ -38,6 +39,12 @@ describe("the reminder of a booking", () => {
     expect(html).toContain("Pagas $15.000 en el local.");
     expect(html).toContain("Los turnos pagados por transferencia tienen prioridad.");
     expect(html).not.toContain("a tu favor");
+  });
+
+  it("names the service of everyone who comes", () => {
+    expect(write({ companion_services: ["Corte", "Barba"] }).html).toContain(
+      "(3 personas: Corte &#38; barba, Corte, Barba)",
+    );
   });
 
   it("asks for the DNI only with the birthday discount", () => {

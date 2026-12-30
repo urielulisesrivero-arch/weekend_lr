@@ -34,6 +34,7 @@ function database(count: number) {
         email,
         full_name: "Ana",
         service_name: "Corte",
+        companion_services: [],
         has_birthday_discount: false,
         pay_at_shop_cents: null,
       }));

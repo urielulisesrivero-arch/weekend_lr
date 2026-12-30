@@ -9,6 +9,7 @@ const booking: BookingToNotify = {
   was_confirmed: false,
   rejection_reason: null,
   services: { name: "Corte" },
+  booking_companions: [],
   customer: { full_name: " Ana María Pérez" },
 };
 const write = (
