@@ -74,10 +74,12 @@ test("an admin adds, orders, and deletes the photos of the home page", async ({
   await expect(async () => expect(await shown()).toEqual([first, second])).toPass();
   expect((await new AxeBuilder({ page: visitor }).analyze()).violations).toEqual([]);
 
-  // The photo of another test can be in the middle.
+  // The photo of another test can be in the middle, or go away while the visitor looks at them.
   await expect(async () => {
-    await page.getByRole("button", { name: `Mover antes: ${second}` }).click();
-    await expect(page.getByText("Movimos la foto.")).toBeVisible();
+    if ((await shown())[0] === first) {
+      await page.getByRole("button", { name: `Mover antes: ${second}` }).click();
+      await expect(page.getByText("Movimos la foto.")).toBeVisible();
+    }
     expect(await shown()).toEqual([second, first]);
   }).toPass();
 
@@ -140,6 +142,37 @@ test.describe("the photos at the top", () => {
     await expect(photo).toHaveAccessibleName(SHOP);
     await forward(page).click();
     await expect(photo).toHaveAccessibleName(/^(?!El local)/);
+  });
+
+  test("wait for the one that the visitor asked for", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    let load = () => {};
+    const slow = new Promise<void>((resolve) => (load = resolve));
+    await page.route("**/public/home/**", async (route) => {
+      await slow;
+      await route.continue();
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(photos(page).locator("img")).toHaveCount(2);
+    // The photo does not load yet, so the one of the shop stays.
+    await forward(page).click();
+    await page.waitForTimeout(300);
+    await expect(shownPhoto(page)).toHaveAccessibleName(SHOP);
+    load();
+    await expect(shownPhoto(page)).toHaveAccessibleName(/^(?!El local)/);
+  });
+
+  test("skip the ones that do not load", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.route("**/public/home/**", (route) => route.abort());
+    await page.goto("/");
+    await expect(shownPhoto(page)).toHaveAccessibleName(SHOP);
+    // Only the one of the shop is left, after skipping all the other ones.
+    await expect(async () => {
+      if (await forward(page).isVisible()) await forward(page).click({ timeout: 500 });
+      await expect(forward(page)).toHaveCount(0, { timeout: 500 });
+    }).toPass();
+    await expect(shownPhoto(page)).toHaveAccessibleName(SHOP);
   });
 
   test("change with a finger", async ({ page }) => {
