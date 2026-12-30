@@ -108,7 +108,10 @@ test("the chosen haircut is big, and the page does not move when it changes", as
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("a haircut that cannot be loaded does not show the previous one", async ({ page }) => {
+test("a haircut that cannot be loaded does not show the previous one", async ({
+  page,
+  isMobile,
+}) => {
   await page.route("**/cortes-360/img/taper/lg/**", (route) => route.abort());
   await page.goto("/");
   await loaded(chosen(page, "Low Mullet"), "low-mullet");
@@ -120,6 +123,12 @@ test("a haircut that cannot be loaded does not show the previous one", async ({ 
       return data.every((value) => value === 0);
     });
   await expect.poll(empty).toBe(true);
+  // A beard does not float without a head.
+  if (isMobile) await page.getByRole("button", { name: "Barba Sin barba" }).click();
+  await page.getByText("Italiana", { exact: true }).click();
+  await expect.poll(() => downloads(page, "italian")).toBe(48);
+  await page.waitForLoadState("networkidle");
+  expect(await empty()).toBe(true);
 });
 
 test("a person tries a beard on, over the haircut", async ({ page, isMobile }) => {
@@ -195,6 +204,30 @@ test.describe("with movement", () => {
         return before === (await picture(viewer));
       })
       .toBe(true);
+  });
+
+  test("the head only keeps turning when it is let go while it moves", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "Phones have no mouse");
+    await page.goto("/");
+    const viewer = page.locator("haircut-360");
+    await loaded(viewer, "low-mullet");
+    const angle = () =>
+      viewer.evaluate((element) => (element as unknown as { angle: number }).angle);
+    const drag = async (rest: number) => {
+      await viewer.hover({ position: { x: 20, y: 50 } });
+      await page.mouse.down();
+      await viewer.hover({ position: { x: 220, y: 50 } });
+      await page.waitForTimeout(rest);
+      const before = await angle();
+      await page.mouse.up();
+      await page.waitForTimeout(500);
+      return Math.abs((await angle()) - before);
+    };
+    expect(await drag(0)).toBeGreaterThan(5);
+    expect(await drag(400)).toBe(0);
   });
 });
 

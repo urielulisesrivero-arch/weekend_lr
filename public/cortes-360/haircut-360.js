@@ -12,6 +12,7 @@
   var START = 37.5; /* the hair and the beard are both visible */
   var PARALLEL = 6;
   var DRAG = 300; /* degrees for a drag as long as the head is wide */
+  var REST = 100; /* ms without moving after which letting go does not spin the head */
 
   /* The frame on screen first, and then coarse to fine: a full, rough turn works long before
      every frame arrives. */
@@ -35,6 +36,7 @@
       this.goal = null; /* the angle that it turns to by itself */
       this.speed = 0; /* keeps turning a little after a drag */
       this.dragged = null; /* where the pointer is during a drag */
+      this.movedAt = 0; /* when the pointer last moved */
       this.touched = false;
       this.swing = null; /* when the first turn by itself started */
       this.shown = {}; /* the frames on the screen, for each layer */
@@ -134,6 +136,7 @@
 
     /* The nearest angle that all the layers have, so that the beard is never beside the face. */
     images() {
+      if (!this.shown.cut) return []; /* a beard alone would float */
       var self = this, n = this.index(), back = n > COUNT / 3 && n < (COUNT * 2) / 3;
       var sets = (back ? ["beard", "cut"] : LAYERS).map(function (layer) { return self.shown[layer]; }).filter(Boolean);
       for (var d = 0; d <= COUNT; d++) {
@@ -207,9 +210,14 @@
         self.angle += turn;
         self.speed = self.calm.matches ? 0 : (self.speed + turn) / 2;
         self.dragged = e.clientX;
+        self.movedAt = e.timeStamp;
       });
 
-      function end(e) { if (e.isPrimary) self.dragged = null; }
+      function end(e) {
+        if (!e.isPrimary || self.dragged === null) return;
+        self.dragged = null;
+        if (e.timeStamp - self.movedAt > REST) self.speed = 0;
+      }
       this.addEventListener("pointerup", end);
       this.addEventListener("pointercancel", end);
 
