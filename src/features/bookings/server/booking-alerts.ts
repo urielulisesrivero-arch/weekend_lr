@@ -3,13 +3,14 @@ import { createClient } from "@/shared/lib/supabase/server";
 import { createServiceClient } from "@/shared/lib/supabase/service";
 import {
   ALERTS_PER_CUSTOMER,
+  writeCancelledBookingEmail,
   writeNewBookingEmail,
-  type NewBooking,
-} from "../domain/new-booking-email";
+  type BookingToAlert,
+} from "../domain/booking-alert-email";
 
 const DAY_IN_MS = 86_400_000;
 
-/** Whether this admin gets an email with each new booking. */
+/** Whether this admin gets an email when a customer books or cancels. */
 export async function getBookingAlerts(adminId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -22,10 +23,10 @@ export async function getBookingAlerts(adminId: string) {
 }
 
 /**
- * Tells the admins who chose it that a customer booked. The booking is already saved, so this never
- * throws. It skips row-level security, because customers cannot read who the admins are.
+ * Tells the admins who chose it that a customer booked or cancelled. The change is already saved, so
+ * this never throws. It skips row-level security, because customers cannot read who the admins are.
  */
-export async function alertAdmins(bookingId: string) {
+export async function alertAdmins(bookingId: string, change: "booked" | "cancelled") {
   const config = emailConfig(process.env.EMAIL_FROM_BOOKINGS || process.env.EMAIL_FROM);
   const supabase = createServiceClient();
   if (!config || !supabase) return;
@@ -43,22 +44,30 @@ export async function alertAdmins(bookingId: string) {
     const { data: booking, error } = await supabase
       .from("bookings")
       .select(
-        `customer_id, booking_date, paid_with_balance, services(name),
+        `customer_id, booking_date, paid_with_balance, services(name), point_movements(kind),
          customer:profiles!bookings_customer_id_fkey(full_name)`,
       )
       .eq("id", bookingId)
       .single()
-      .overrideTypes<NewBooking & { customer_id: string }, { merge: false }>();
+      .overrideTypes<BookingToAlert & { customer_id: string }, { merge: false }>();
     if (error) throw error;
-    const { count, error: failure } = await supabase
+    const yesterday = new Date(Date.now() - DAY_IN_MS).toISOString();
+    const own = supabase
       .from("bookings")
       .select("id", { count: "exact", head: true })
-      .eq("customer_id", booking.customer_id)
-      .gte("created_at", new Date(Date.now() - DAY_IN_MS).toISOString());
+      .eq("customer_id", booking.customer_id);
+    const { count, error: failure } = await (change === "booked"
+      ? own.gte("created_at", yesterday)
+      : // The ones that an admin cancelled do not count.
+        own
+          .eq("status", "cancelled")
+          .eq("reviewed_by", booking.customer_id)
+          .gte("reviewed_at", yesterday));
     if (failure) throw failure;
     if ((count ?? 0) > ALERTS_PER_CUSTOMER) return;
 
-    const email = writeNewBookingEmail(booking, config.siteUrl);
+    const write = change === "booked" ? writeNewBookingEmail : writeCancelledBookingEmail;
+    const email = write(booking, config.siteUrl);
     await sendEmails(
       config,
       admins.data.map((admin) => ({ to: admin.email, ...email })),

@@ -3,7 +3,7 @@ import { requireProfile } from "@/features/auth/server/session";
 import { BookingList } from "@/features/bookings/components/booking-list";
 import { splitBookings } from "@/features/bookings/domain/upcoming";
 import { listCustomerBookings } from "@/features/bookings/server/list-bookings";
-import { describeMyBalance } from "@/features/payments/domain/balance";
+import { amountToCollect, describeMyBalance } from "@/features/payments/domain/balance";
 import { getMyBalance } from "@/features/payments/server/balance";
 import { shopToday } from "@/features/schedule/domain/closed-date";
 import { hoursOn } from "@/features/schedule/domain/open-dates";
@@ -30,7 +30,11 @@ export default async function BookingsPage() {
   const closedDates = closed.map((date) => date.closed_on);
   const withHours = upcoming.map((booking) => {
     const hours = hoursOn(booking.booking_date, days, closedDates, special);
-    return { ...booking, hours: hours && describeShiftsInSentence(hours) };
+    return {
+      ...booking,
+      hours: hours && describeShiftsInSentence(hours),
+      to_pay: amountToCollect(booking.balance_due_cents, balance),
+    };
   });
   return (
     <>

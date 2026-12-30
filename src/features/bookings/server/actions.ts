@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { readFields, type FormState } from "@/shared/lib/form-state";
+import { collectErrorMessage } from "@/features/payments/domain/balance";
 import { createClient } from "@/shared/lib/supabase/server";
 import { bookingErrorMessage, bookingSchema } from "../domain/booking";
 import { cancelErrorMessage } from "../domain/cancel";
@@ -44,7 +45,7 @@ export async function createBooking(_previous: FormState, formData: FormData): P
     return { message: bookingErrorMessage(error) };
   }
   // The customer does not wait for these emails.
-  after(() => alertAdmins(id as string));
+  after(() => alertAdmins(id as string, "booked"));
   revalidatePath("/bookings");
   redirect("/bookings?reserved=true");
 }
@@ -82,7 +83,26 @@ export async function cancelBooking(_previous: FormState, formData: FormData): P
   // Also after an error, because an admin may have changed the booking.
   revalidatePath("/bookings");
   if (error) return { message: cancelErrorMessage(error) };
+  // The customer does not wait for these emails.
+  after(() => alertAdmins(id, "cancelled"));
   return { success: true, message: "Cancelamos tu turno." };
+}
+
+/** Records that the customer paid at the shop what their balance did not cover. */
+export async function collectDifference(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { id, amount_cents } = readFields(formData, ["id", "amount_cents"]);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("collect_booking_difference", {
+    p_booking_id: id,
+    p_amount_cents: Number(amount_cents),
+  });
+  // Also after an error, because another admin may have recorded it.
+  revalidatePath("/admin/bookings");
+  if (error) return { message: collectErrorMessage(error) };
+  return { success: true, message: "Registramos el cobro." };
 }
 
 /** The database checks that the person is an admin. */

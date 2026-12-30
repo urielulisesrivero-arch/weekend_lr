@@ -45,6 +45,7 @@ test("a customer books with the money in favor, and an admin settles the differe
   await page.getByRole("button", { name: "Reservar" }).click();
   await expect(page.getByRole("listitem")).toContainText("Pendiente: falta que lo confirmemos");
   await expect(page.getByText("Debes $2.000.")).toBeVisible();
+  await expect(page.getByRole("listitem")).toContainText("En la barbería pagas $2.000.");
   await page.goto("/bookings/new");
   await expect(useBalance).toHaveCount(0);
   await expect(receipt).toBeVisible();
@@ -85,6 +86,55 @@ test("a customer books with the money in favor, and an admin settles the differe
   await expect(page.getByRole("listitem")).toBeVisible();
   await expect(page.getByText("Debes")).toHaveCount(0);
   await expect(page.getByText("Pagó la diferencia")).toHaveCount(0);
+});
+
+test("an admin records the payment of the difference from the booking", async ({
+  page,
+  browser,
+}) => {
+  const customer = await createCustomerWithBalance();
+  await loginAsCustomer(page, customer);
+  await page.goto("/bookings/new");
+  await page.getByRole("radio", { name: "Corte y barba $17.000" }).check();
+  await chooseDay(page, 0);
+  await page.getByRole("button", { name: "Reservar" }).click();
+  await expect(page.getByRole("listitem")).toContainText("En la barbería pagas $2.000.");
+
+  const admin = await (await browser.newContext()).newPage();
+  await loginAsAdmin(admin, await createAccount("admin"));
+  await admin.goto("/admin/bookings");
+  const booking = admin.getByRole("listitem").filter({ hasText: customer.fullName });
+  await expect(booking).toContainText("Falta cobrar $2.000 en el local.");
+  await booking.getByRole("button", { name: "Cobré $2.000: " }).click();
+  const dialog = admin.getByRole("dialog");
+  await expect(dialog).toContainText("Confirma solo si ya pagó la diferencia en el local.");
+  expect((await new AxeBuilder({ page: admin }).analyze()).violations).toEqual([]);
+  await dialog.getByRole("button", { name: "Sí, continuar" }).click();
+  await expect(admin.getByText("Registramos el cobro.")).toBeVisible();
+  await expect(booking).toBeVisible();
+  await expect(booking).not.toContainText("Falta cobrar");
+  await expect(booking.getByRole("button", { name: "Cobré" })).toHaveCount(0);
+  await booking.getByRole("link", { name: "Saldo y notas" }).click();
+  await expect(admin.getByText("Sin saldo.")).toBeVisible();
+  await expect(admin.getByRole("listitem").first()).toContainText(
+    /Pagó en el local la diferencia del turno del .* \(\+\$2\.000\)/,
+  );
+
+  await page.reload();
+  await expect(page.getByRole("listitem")).toBeVisible();
+  await expect(page.getByText(/pagas|Debes/)).toHaveCount(0);
+
+  // They get money in favor again, and owe only for the new booking.
+  const { error } = await serviceClient()
+    .from("balance_movements")
+    .insert({ customer_id: customer.id, amount_cents: 1500000, note: "Canceló otro corte" });
+  if (error) throw error;
+  await page.goto("/bookings/new");
+  await page.getByRole("radio", { name: "Corte y barba $17.000" }).check();
+  await chooseDay(page, 1);
+  await page.getByRole("button", { name: "Reservar" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByText("En la barbería pagas $2.000.")).toHaveCount(1);
 });
 
 test("a customer who cancels gets the money in favor back", async ({ page }) => {

@@ -203,6 +203,105 @@ describe("booking with the balance", () => {
   });
 });
 
+describe("the difference paid at the shop", () => {
+  const collect = (id: string, amount: number, user = admin) =>
+    db.as(user, "select public.collect_booking_difference($1, $2)", [id, amount]);
+  const due = async (id: string) =>
+    (
+      await db.query<{ due: number }>(
+        "select balance_due_cents due from public.bookings where id = $1",
+        [id],
+      )
+    )[0]!.due;
+  /** Owes $2.000, because the money in favor was the price of a cut. */
+  async function bookOwing() {
+    await payAndCancel();
+    return bookWithBalance("Corte y barba", CUT_AND_BEARD);
+  }
+
+  it.each([
+    ["Corte y barba", CUT_AND_BEARD, 200_000],
+    ["Corte", CUT, 0],
+    ["Barba", BEARD, 0],
+  ])("is saved in a booking of %s", async (name, price, expected) => {
+    await payAndCancel();
+    expect(await due(await bookWithBalance(name, price))).toBe(expected);
+  });
+
+  it("is nothing in a booking paid with a transfer", async () => {
+    expect(await due(await bookWithTransfer())).toBe(0);
+  });
+
+  it.each(["pending", "confirmed"])("is recorded once in a %s booking", async (status) => {
+    const id = await bookOwing();
+    if (status === "confirmed") await setStatus(id, status);
+    await collect(id, 200_000);
+    expect(await balance()).toBe(0);
+    await expect(collect(id, 200_000)).rejects.toThrow("nothing_to_collect");
+    // Not even when the customer owes something else.
+    await addNote(-200_000);
+    await expect(collect(id, 200_000)).rejects.toThrow("nothing_to_collect");
+    expect(
+      await db.as(
+        admin,
+        `select amount_cents, booking_id, created_by from public.balance_movements
+         where kind = 'booking_collected' and customer_id = $1`,
+        [customer],
+      ),
+    ).toEqual([{ amount_cents: 200_000, booking_id: id, created_by: admin }]);
+  });
+
+  it("is the amount that is left when a note covered a part, or all", async () => {
+    const id = await bookOwing();
+    await addNote(50_000);
+    await expect(collect(id, 200_000)).rejects.toThrow("amount_changed");
+    await expect(collect(id, 0)).rejects.toThrow("amount_changed");
+    await addNote(150_000);
+    await expect(collect(id, 200_000)).rejects.toThrow("nothing_to_collect");
+    expect(await balance()).toBe(0);
+  });
+
+  it("does not include what the customer owes for something else", async () => {
+    const id = await bookOwing();
+    await addNote(-300_000);
+    await expect(collect(id, 500_000)).rejects.toThrow("amount_changed");
+    await collect(id, 200_000);
+    expect(await balance()).toBe(-300_000);
+  });
+
+  it.each([
+    ["was collected", true],
+    ["was covered by the money of another booking", false],
+  ])("is asked only for the last booking when the one before %s", async (_, collected) => {
+    const other = await bookWithTransfer();
+    await setStatus(other, "confirmed");
+    const before = await bookOwing();
+    if (collected) await collect(before, 200_000);
+    await cancel(other);
+    const last = await bookWithBalance("Corte y barba", CUT_AND_BEARD);
+    const left = collected ? 200_000 : 400_000;
+    expect([await due(before), await due(last)]).toEqual([0, left]);
+    await expect(collect(before, 200_000)).rejects.toThrow("nothing_to_collect");
+    await collect(last, left);
+    expect([await due(last), await balance()]).toEqual([0, 0]);
+  });
+
+  it("goes back to the customer when the booking is cancelled later", async () => {
+    const id = await bookOwing();
+    await collect(id, 200_000);
+    await cancel(id);
+    expect(await balance()).toBe(CUT_AND_BEARD);
+    await expect(collect(id, 200_000)).rejects.toThrow("nothing_to_collect");
+  });
+
+  it("can only be recorded by an admin", async () => {
+    const id = await bookOwing();
+    await expect(collect(id, 200_000, customer)).rejects.toThrow("not_allowed");
+    await expect(collect(crypto.randomUUID(), 200_000)).rejects.toThrow("booking_not_found");
+    expect(await balance()).toBe(-200_000);
+  });
+});
+
 describe("notes", () => {
   it("let an admin add money in favor, a debt, or only a text", async () => {
     await addNote(500_000, " Pagó un corte y quiere solo la barba ");

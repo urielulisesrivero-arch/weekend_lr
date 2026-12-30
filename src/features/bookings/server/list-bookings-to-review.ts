@@ -1,6 +1,8 @@
 import { createClient } from "@/shared/lib/supabase/server";
+import { amountToCollect } from "@/features/payments/domain/balance";
 import { isReceiptDeleted } from "@/features/payments/domain/receipt";
 import { listBalances } from "@/features/payments/server/balance";
+import { isActive } from "../domain/booking";
 import type { RepeatedReceipt } from "../domain/repeated-receipt";
 import type { ReviewView } from "../domain/review";
 import { withPayment, type BookingRow, type CustomerBooking } from "./list-bookings";
@@ -15,9 +17,14 @@ export type BookingToReview = CustomerBooking & {
   repeated: RepeatedReceipt[];
   /** The daily task deletes the ones of the old cancelled and rejected bookings. */
   receipt_deleted: boolean;
+  /** What the customer still has to pay at the shop, in cents. */
+  to_collect: number;
 };
 
-type Row = Omit<BookingRow<BookingToReview>, "balance" | "repeated" | "receipt_deleted"> & {
+type Row = Omit<
+  BookingRow<BookingToReview>,
+  "balance" | "repeated" | "receipt_deleted" | "to_collect"
+> & {
   reviewed_at: string | null;
 };
 
@@ -50,7 +57,7 @@ async function listRepeatedReceipts(bookingIds: string[]) {
 export async function listBookingsToReview(view: ReviewView, page: number, today: string) {
   const supabase = await createClient();
   const table = supabase.from("bookings").select(
-    `id, booking_date, price_cents, points, status, birthday_year, paid_with_balance, rejection_reason, reviewed_at, services(name), point_movements(kind),
+    `id, booking_date, price_cents, points, status, birthday_year, paid_with_balance, rejection_reason, reviewed_at, balance_due_cents, services(name), point_movements(kind),
        customer:profiles!bookings_customer_id_fkey(id, full_name, phone, birth_date)`,
   );
   const filtered = {
@@ -78,13 +85,15 @@ export async function listBookingsToReview(view: ReviewView, page: number, today
   ]);
   return {
     hasMore: data.length > PAGE_SIZE,
-    bookings: rows.map(
-      (row): BookingToReview => ({
+    bookings: rows.map((row): BookingToReview => {
+      const balance = (row.customer && balances.get(row.customer.id)) ?? 0;
+      return {
         ...withPayment(row),
-        balance: (row.customer && balances.get(row.customer.id)) ?? 0,
+        balance,
+        to_collect: isActive(row.status) ? amountToCollect(row.balance_due_cents, balance) : 0,
         repeated: repeated.filter(({ booking_id }) => booking_id === row.id),
         receipt_deleted: isReceiptDeleted(row, Date.now()),
-      }),
-    ),
+      };
+    }),
   };
 }

@@ -49,6 +49,25 @@ export function describeBalance(cents: number) {
     : `Debe $${formatPesos(Math.abs(cents))}`;
 }
 
+/**
+ * What the customer still has to pay at the shop for a booking, in cents. `due` is what their money
+ * in favor did not cover. A note may have covered a part since.
+ */
+export function amountToCollect(due: number, balance: number) {
+  return Math.max(0, Math.min(due, -balance));
+}
+
+const COLLECT_ERRORS: Record<string, string> = {
+  nothing_to_collect: "Este turno ya no tiene nada para cobrar. Revisa la lista actualizada.",
+  amount_changed: "El saldo del cliente cambió. Revisa el monto nuevo antes de cobrar.",
+  booking_not_found: "Ese turno ya no existe.",
+};
+
+/** Explains why the database did not record the payment of the difference. */
+export function collectErrorMessage(error: { message: string }) {
+  return COLLECT_ERRORS[error.message] ?? "No pudimos registrar el cobro. Intenta de nuevo.";
+}
+
 /** For the customer. */
 export function describeMyBalance(cents: number) {
   return cents > 0

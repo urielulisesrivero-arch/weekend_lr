@@ -5,9 +5,11 @@ import type { BalanceMovement } from "../server/balance";
 function describe({ kind, note, booking }: BalanceMovement) {
   if (kind === "note") return note;
   const day = booking && formatDate(booking.booking_date);
-  return kind === "booking_paid"
-    ? `Usó su saldo en el turno del ${day}`
-    : `Quedó a favor el pago del turno del ${day}`;
+  return {
+    booking_paid: `Usó su saldo en el turno del ${day}`,
+    booking_collected: `Pagó en el local la diferencia del turno del ${day}`,
+    booking_returned: `Quedó a favor el pago del turno del ${day}`,
+  }[kind];
 }
 
 export function BalanceHistory({ movements }: { movements: BalanceMovement[] }) {

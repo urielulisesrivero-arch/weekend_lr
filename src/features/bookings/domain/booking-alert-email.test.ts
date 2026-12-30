@@ -1,0 +1,44 @@
+import { expect, it } from "vitest";
+import { writeCancelledBookingEmail, writeNewBookingEmail } from "./booking-alert-email";
+
+const booking = {
+  booking_date: "2026-12-24",
+  paid_with_balance: false,
+  point_movements: [] as { kind: string }[],
+  services: { name: "Corte" },
+  customer: { full_name: "Ana <b>Pérez</b>" },
+};
+
+it("tells the admin who booked, the day, the service, and where to answer", () => {
+  const { subject, html } = writeNewBookingEmail(booking, "https://example.com");
+  expect(subject).toBe("Turno nuevo: jueves 24/12/2026");
+  expect(html).toContain("Ana &#60;b&#62;Pérez&#60;/b&#62; reservó un turno");
+  expect(html).toContain("jueves 24/12/2026 (Corte)");
+  expect(html).toContain("Revisa el comprobante");
+  expect(html).toContain('href="https://example.com/admin/bookings"');
+});
+
+it("does not ask for the receipt of a booking paid with the balance", () => {
+  const { html } = writeNewBookingEmail({ ...booking, paid_with_balance: true }, "https://a.com");
+  expect(html).not.toContain("Revisa el comprobante");
+  expect(html).toContain("Lo pagó con su plata a favor");
+});
+
+it("tells the admin who cancelled, the day, and the service", () => {
+  const { subject, html } = writeCancelledBookingEmail(booking, "https://example.com");
+  expect(subject).toBe("Turno cancelado: jueves 24/12/2026");
+  expect(html).toContain("Ana &#60;b&#62;Pérez&#60;/b&#62; canceló su turno");
+  expect(html).toContain("jueves 24/12/2026 (Corte)");
+  expect(html).toContain("Todavía estaba pendiente.");
+  expect(html).not.toContain("a su favor");
+  expect(html).toContain('href="https://example.com/admin/bookings?view=history"');
+});
+
+it("says when the booking was confirmed, and when the payment stays in favor", () => {
+  const write = (changes: Partial<typeof booking>) =>
+    writeCancelledBookingEmail({ ...booking, ...changes }, "https://example.com").html;
+  const confirmed = write({ point_movements: [{ kind: "booking_earned" }] });
+  expect(confirmed).toContain("Ya estaba confirmado");
+  expect(confirmed).toContain("El pago quedó a su favor.");
+  expect(write({ paid_with_balance: true })).toContain("El pago quedó a su favor.");
+});
