@@ -25,7 +25,8 @@ test("a customer with too many pending bookings is told before paying", async ({
   const supabase = serviceClient();
   const service = await supabase.from("services").select("id").eq("name", "Corte").single();
   if (service.error) throw service.error;
-  const booking_date = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+  // Far away, because the test of the schedule counts the bookings of a near date.
+  const booking_date = "2031-01-17";
   const { error } = await supabase.from("bookings").insert(
     Array.from({ length: 5 }, () => ({
       customer_id,
