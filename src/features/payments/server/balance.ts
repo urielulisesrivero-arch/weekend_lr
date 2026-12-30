@@ -8,6 +8,8 @@ export type BalanceMovement = {
   note: string | null;
   created_at: string;
   booking: { booking_date: string } | null;
+  /** Null when it was made in Supabase, or when that account no longer exists. */
+  author: { full_name: string } | null;
 };
 
 /** In cents. Below zero, the customer owes money. */
@@ -50,7 +52,10 @@ export async function getAccount(customerId: string) {
       }>(),
     supabase
       .from("balance_movements")
-      .select("id, kind, amount_cents, note, created_at, booking:bookings(booking_date)")
+      .select(
+        `id, kind, amount_cents, note, created_at, booking:bookings(booking_date),
+         author:profiles!balance_movements_created_by_fkey(full_name)`,
+      )
       .eq("customer_id", customerId)
       .order("created_at", { ascending: false })
       .overrideTypes<BalanceMovement[], { merge: false }>(),

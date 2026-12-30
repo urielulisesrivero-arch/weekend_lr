@@ -25,6 +25,16 @@ export function BalanceHistory({ movements }: { movements: BalanceMovement[] }) 
               ({item.amount_cents > 0 ? "+" : "-"}${formatPesos(Math.abs(item.amount_cents))})
             </strong>
           )}
+          {item.kind === "note" && (
+            <>
+              <br />
+              <small>
+                {item.author
+                  ? `La escribió ${item.author.full_name}.`
+                  : "Se escribió sin una cuenta de admin."}
+              </small>
+            </>
+          )}
         </li>
       ))}
     </ul>
