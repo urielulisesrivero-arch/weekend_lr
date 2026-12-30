@@ -360,7 +360,7 @@ The icons come from `src/app/icon.svg`. If the logo changes, export them again i
 
 ## Haircuts
 
-The home page shows four haircuts to choose from. The chosen one is big, and turns with the mouse, a finger, or the arrow keys. Only its images are downloaded, and the others show one still picture. `public/cortes-360/` has the viewer, `haircut-360.js`, and 48 images of each haircut in two sizes. The names are in `src/features/services/components/haircuts.tsx`.
+The home page shows six haircuts and six beards to choose from. The head is big, with the chosen haircut and beard, and turns with a drag or the arrow keys. Only the images of the chosen ones are downloaded. The small pictures of the choices are all in one file. `public/cortes-360/` has the viewer, `haircut-360.js`, and 48 images of each haircut and beard in two sizes. The images of a beard are transparent, and go over the ones of the haircut. The names are in `src/features/services/components/haircuts.tsx`.
 
 Browsers keep the images for a year. After replacing any of them, change `VERSION` in that file.
 
@@ -404,7 +404,7 @@ src/
 supabase/migrations/     Database schema changes
 scripts/backup/          Daily backup, and how it is restored
 public/                  Icons, service worker, and offline page of the installed app
-  cortes-360/            Viewer and images of the haircuts
+  cortes-360/            Viewer and images of the haircuts and beards
 tests/
   integration/           Database and server tests
   e2e/                   Full user flow tests

@@ -1,29 +1,34 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-const NAMES = ["Low Mullet", "Burst Fade", "Mohicano", "Taper"];
+const NAMES = ["Low Mullet", "Burst Fade", "Mohicano", "Taper", "Slick Back", "Wolf Cut"];
+const BEARDS = ["Italiana", "Short Boxed", "Stubble", "Van Dyke", "Beard Fade", "Ducktail"];
+
+// Without movement, the viewer does not turn by itself.
+test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 test.beforeEach(async ({ page }) => {
+  // Browsers only remember the first 250 downloads, which are not all the haircuts.
+  await page.addInitScript(() => performance.setResourceTimingBufferSize(2000));
   await page.route("https://www.google.com/**", (route) =>
     route.fulfill({ contentType: "text/html", body: "Weekend map" }),
   );
 });
 
 const choice = (page: Page, name: string) => page.getByRole("radio", { name });
-const chosen = (page: Page, name: string) =>
-  page.getByRole("img", { name: `${name}. Gíralo con las flechas.` });
+const chosen = (page: Page, haircut: string, beard = "Sin barba") =>
+  page.getByRole("img", { name: `${haircut}, ${beard}. Gíralo con las flechas.` });
 
-/** How many images to turn a haircut the page asked for. */
-const downloads = (page: Page, cut: string) =>
+/** How many images to turn a haircut or a beard the page asked for. */
+const downloads = (page: Page, look: string) =>
   page.evaluate((path) => {
     const urls = performance
       .getEntriesByType("resource")
       .map(({ name }) => name)
-      // The still picture of the list is not one of them.
-      .filter((name) => name.includes(path) && !name.includes("/sm/side/12."));
+      .filter((name) => name.includes(path));
     // The route of beforeEach turns the cache off, so a haircut can be downloaded again.
     return new Set(urls).size;
-  }, `/${cut}/`);
+  }, `/${look}/`);
 
 /** Where the viewer is in the page, which does not change when the page scrolls. */
 const place = (viewer: Locator) =>
@@ -44,16 +49,20 @@ async function loaded(viewer: Locator, cut: string) {
   return picture(viewer);
 }
 
-test("a person chooses a haircut, sees it big, and turns it with the keys", async ({ page }) => {
+test("a person chooses a haircut, sees it big, and turns it with the keys", async ({
+  page,
+  isMobile,
+}) => {
   const failed: string[] = [];
   page.on("response", (response) => {
     if (response.url().includes("/cortes-360/") && !response.ok()) failed.push(response.url());
   });
   await page.goto("/");
-  await expect(page.getByRole("radio")).toHaveCount(4);
+  await expect(page.getByRole("radio")).toHaveCount(isMobile ? 6 : 13);
   await expect(choice(page, "Low Mullet")).toBeChecked();
   await loaded(chosen(page, "Low Mullet"), "low-mullet");
-  for (const cut of ["burst-fade", "mohicano", "taper"]) expect(await downloads(page, cut)).toBe(0);
+  for (const cut of ["burst-fade", "mohicano", "taper", "slick-back", "wolf-cut", "italian"])
+    expect(await downloads(page, cut)).toBe(0);
   expect((await new AxeBuilder({ page }).include(".haircuts").analyze()).violations).toEqual([]);
 
   // The arrow keys change the choice in the list, and turn the haircut that is big.
@@ -89,6 +98,8 @@ test("the chosen haircut is big, and the page does not move when it changes", as
   await expect(viewer).toBeInViewport({ ratio: 1 });
   const before = await place(viewer);
   expect(before.width).toBeGreaterThanOrEqual(isMobile ? 360 - 2 * 16 : 550);
+  // The choices and the way to book are on the same screen.
+  await expect(page.locator(".looks").getByRole("link")).toBeInViewport({ ratio: 1 });
   await page.getByText("Taper", { exact: true }).click();
   await expect(chosen(page, "Taper")).toBeVisible();
   expect(await place(viewer)).toEqual(before);
@@ -111,16 +122,80 @@ test("a haircut that cannot be loaded does not show the previous one", async ({ 
   await expect.poll(empty).toBe(true);
 });
 
-test("a haircut turns with the mouse, and goes back when it leaves", async ({ page, isMobile }) => {
+test("a person tries a beard on, over the haircut", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const viewer = page.locator("haircut-360");
+  const shaved = await loaded(viewer, "low-mullet");
+  if (isMobile) await page.getByRole("button", { name: "Barba Sin barba" }).click();
+  expect((await new AxeBuilder({ page }).include(".haircuts").analyze()).violations).toEqual([]);
+  const seen = new Set([shaved]);
+  for (const name of BEARDS) {
+    await page.getByText(name, { exact: true }).last().click();
+    await expect(choice(page, name)).toBeChecked();
+    seen.add(
+      await loaded(
+        chosen(page, "Low Mullet", name),
+        name === "Italiana" ? "italian" : name.toLowerCase().replace(" ", "-"),
+      ),
+    );
+  }
+  expect(seen.size).toBe(BEARDS.length + 1);
+  if (isMobile) await expect(page.getByRole("button", { name: "Barba Ducktail" })).toBeVisible();
+
+  await page.getByText("Sin barba", { exact: true }).last().click();
+  await expect.poll(() => picture(viewer)).toBe(shaved);
+});
+
+test("choosing a beard from behind turns the head to the front", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const viewer = page.locator("haircut-360");
+  const front = await loaded(viewer, "low-mullet");
+  // A quarter of a turn. From the other side, it goes to the front by the shortest way.
+  for (let step = 0; step < 12; step++) await viewer.press("ArrowLeft");
+  await expect.poll(() => picture(viewer)).not.toBe(front);
+  if (isMobile) await page.getByRole("button", { name: "Barba Sin barba" }).click();
+  await page.getByText("Italiana", { exact: true }).click();
+  await loaded(viewer, "italian");
+  await page.getByText("Sin barba", { exact: true }).last().click();
+  await expect.poll(() => picture(viewer)).toBe(front);
+});
+
+test("a haircut turns when the mouse drags it, and stays there", async ({ page, isMobile }) => {
   test.skip(isMobile, "Phones have no mouse");
   await page.goto("/");
   await page.getByText("Taper", { exact: true }).click();
   const viewer = chosen(page, "Taper");
   const start = await loaded(viewer, "taper");
   await viewer.hover({ position: { x: 20, y: 50 } });
+  expect(await picture(viewer)).toBe(start);
+  await page.mouse.down();
+  await viewer.hover({ position: { x: 200, y: 50 } });
+  await page.mouse.up();
   await expect.poll(() => picture(viewer)).not.toBe(start);
+  const turned = await picture(viewer);
   await page.mouse.move(0, 0);
-  await expect.poll(() => picture(viewer)).toBe(start);
+  expect(await picture(viewer)).toBe(turned);
+});
+
+test.describe("with movement", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
+  test("the haircut turns a bit by itself the first time, and then stops", async ({ page }) => {
+    await page.goto("/");
+    const viewer = page.locator("haircut-360");
+    await viewer.scrollIntoViewIfNeeded();
+    const seen = new Set<string>();
+    await expect
+      .poll(async () => seen.add(await picture(viewer)).size, { intervals: [100] })
+      .toBeGreaterThan(4);
+    await expect
+      .poll(async () => {
+        const before = await picture(viewer);
+        await page.waitForTimeout(500);
+        return before === (await picture(viewer));
+      })
+      .toBe(true);
+  });
 });
 
 test("a finger turns a haircut sideways, and scrolls the page up", async ({ page, isMobile }) => {
@@ -158,7 +233,12 @@ test("the images need no session, and browsers keep them", async ({ page, reques
   const viewer = page.locator("haircut-360").first();
   await page.goto("/");
   const backdrop = await viewer.getAttribute("backdrop");
-  for (const path of [backdrop!, "/cortes-360/img/taper/sm/side/00.webp"]) {
+  const paths = [
+    backdrop!,
+    "/cortes-360/img/muestras.webp",
+    "/cortes-360/img/taper/sm/side/00.webp",
+  ];
+  for (const path of paths) {
     // A wrong session would be cleared here if the proxy checked it.
     const response = await request.get(path, {
       headers: { cookie: "sb-127-auth-token=wrong" },

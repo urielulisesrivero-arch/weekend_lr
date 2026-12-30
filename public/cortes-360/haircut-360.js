@@ -1,44 +1,49 @@
-/* <haircut-360> — image sequence that spins with the pointer. No dependencies.
-   Usage: <haircut-360 cut="taper" base="./img" backdrop="./img/fondo.webp"></haircut-360>
-   backdrop is optional; without it the images keep their transparent background.
-   Mouse: moving across the image sweeps one full turn; leaving restores the resting view.
-   Touch: drag sideways (vertical swipes keep scrolling the page).
-   Files: {base}/{cut}/{lg|sm}/side/NN.webp, where NN * 360 / count is the angle
-   in degrees (0 = front, 90 = character's left, 180 = nape). */
+/* <haircut-360>: a head that turns, made of pictures. No dependencies.
+   Usage: <haircut-360 cut="taper" beard="italian" base="./img" backdrop="./img/fondo.webp"></haircut-360>
+   beard and backdrop are optional. The beard goes over the haircut, or behind it from the back.
+   Mouse and touch: drag sideways (vertical swipes keep scrolling the page). Keys: left and right.
+   Files: {base}/{cut or beard}/{lg|sm}/side/NN.webp, where NN * 7.5 is the angle in degrees
+   (0 = front, 90 = character's left, 180 = nape). */
 (function () {
   "use strict";
 
-  var RINGS = { side: 48 };
-  var AUTO_SPEED = 40; /* degrees per second */
+  var COUNT = 48;
+  var LAYERS = ["cut", "beard"];
+  var START = 37.5; /* the hair and the beard are both visible */
   var PARALLEL = 6;
-  var MAX_ZOOM = 2.2;
+  var DRAG = 300; /* degrees for a drag as long as the head is wide */
 
-  /* Coarse-to-fine order: a full, rough turn works long before every frame arrives. */
-  function loadOrder(count, start) {
-    var seen = {}, order = [];
+  /* The frame on screen first, and then coarse to fine: a full, rough turn works long before
+     every frame arrives. */
+  function loadOrder(start) {
+    var seen = {}, order = [start];
+    seen[start] = true;
     for (var step = 8; step >= 1; step /= 2) {
-      for (var i = 0; i < count; i += step) {
-        var n = (start + i) % count;
-        if (!seen[n]) { seen[n] = true; order.push(n); }
+      for (var i = 0; i < COUNT; i += step) {
+        if (!seen[i]) { seen[i] = true; order.push(i); }
       }
     }
     return order;
   }
 
   class Haircut360 extends HTMLElement {
-    static get observedAttributes() { return ["cut", "backdrop"]; }
+    static get observedAttributes() { return ["cut", "beard", "backdrop"]; }
 
     constructor() {
       super();
-      this.angle = this.rest = 90;
-      this.ring = "side";
-      this.zoom = 1;
-      this.sets = {};
-      this.busy = false;
+      this.angle = START;
+      this.goal = null; /* the angle that it turns to by itself */
+      this.speed = 0; /* keeps turning a little after a drag */
+      this.dragged = null; /* where the pointer is during a drag */
+      this.touched = false;
+      this.swing = null; /* when the first turn by itself started */
+      this.shown = {}; /* the frames on the screen, for each layer */
+      this.latest = {}; /* the last ones asked for, which replace them when the first arrives */
       var root = this.attachShadow({ mode: "open" });
       root.innerHTML =
-        "<style>:host{display:block;aspect-ratio:1;overflow:hidden;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none;background:center/cover no-repeat}" +
-        "canvas{display:block;width:100%;height:100%;object-fit:contain;filter:var(--image-filter,none)}</style><canvas></canvas>";
+        "<style>:host{position:relative;display:block;aspect-ratio:1;overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:center/cover no-repeat}" +
+        ":host(:active){cursor:grabbing}" +
+        "canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom}</style><canvas></canvas>";
       this.canvas = root.querySelector("canvas");
       this.ctx = this.canvas.getContext("2d");
       this.tick = this.tick.bind(this);
@@ -47,16 +52,16 @@
 
     connectedCallback() {
       var self = this;
+      this.calm = matchMedia("(prefers-reduced-motion: reduce)");
       if (!this.hasAttribute("tabindex")) this.tabIndex = 0;
       if (!this.hasAttribute("role")) this.setAttribute("role", "img");
       /* Nothing is downloaded or animated until the viewer is near the viewport. */
       this.observer = new IntersectionObserver(function (entries) {
         self.visible = entries[entries.length - 1].isIntersecting;
         if (!self.visible) return;
-        self.load();
+        LAYERS.forEach(self.load, self);
         if (self.running) return;
         self.running = true;
-        self.last = performance.now();
         requestAnimationFrame(self.tick);
       }, { rootMargin: "200px" });
       this.observer.observe(this);
@@ -73,147 +78,148 @@
         this.style.backgroundImage = after ? 'url("' + after + '")' : "";
         return;
       }
-      this.sets = {}; /* drop decoded frames of the previous cut; the HTTP cache keeps the files */
-      if (this.visible) this.load();
-    }
-
-    /* ----- public API ----- */
-    show(angle, ring) {
-      this.ring = RINGS[ring] ? ring : "side";
-      this.angle = this.rest = angle;
-      this.setZoom(1);
-      if (this.visible) this.load();
-    }
-
-    reload() { this.sets = {}; this.load(); }
-
-    setZoom(z) {
-      this.zoom = Math.min(MAX_ZOOM, Math.max(1, z));
-      this.canvas.style.transform = this.zoom === 1 ? "" : "scale(" + this.zoom + ")";
+      this.latest[name] = null;
+      if (!this.visible) return;
+      this.touch();
+      this.load(name);
+      /* A beard is not visible from behind. */
+      var side = ((this.angle % 360) + 360) % 360;
+      if (name === "beard" && after && side > 75 && side < 285) {
+        this.goal = this.angle - side + (side < 180 ? START : 360 - START);
+      }
     }
 
     /* ----- loading ----- */
-    load() {
-      var self = this, cut = this.getAttribute("cut"), ring = this.ring;
-      if (!cut) return;
-      if (this.sets[ring]) {
-        if (this.sets[ring].ready) this.emit("ready");
-        return;
-      }
-      var count = RINGS[ring];
+    load(layer) {
+      var self = this, name = this.getAttribute(layer);
+      if (!name) { this.shown[layer] = this.latest[layer] = null; return; }
+      if (this.latest[layer]) return;
       var saver = navigator.connection && navigator.connection.saveData;
-      var size = saver || this.clientWidth * devicePixelRatio <= 480 ? "sm" : "lg";
-      var set = (this.sets[ring] = { frames: new Array(count), ready: false });
-      var dir = (this.getAttribute("base") || "./img") + "/" + cut + "/" + size + "/" + ring + "/";
+      var width = Math.min(this.clientWidth, this.clientHeight) * devicePixelRatio;
+      var size = saver || width <= 480 ? "sm" : "lg";
+      var set = (this.latest[layer] = { frames: new Array(COUNT), left: COUNT });
+      var dir = (this.getAttribute("base") || "./img") + "/" + name + "/" + size + "/side/";
       var version = this.getAttribute("version");
-      var queue = loadOrder(count, this.index(count));
+      var queue = loadOrder(this.index());
 
       function next() {
-        if (self.sets[ring] !== set || !queue.length) return;
+        if (self.latest[layer] !== set || !queue.length) return;
         var n = queue.shift(), img = new Image();
         img.onload = function () {
           /* Decode ahead of time so the first turn never stutters. */
           img.decode().catch(function () {}).then(function () {
-            if (self.sets[ring] !== set) return;
+            if (self.latest[layer] !== set) return;
             set.frames[n] = img;
-            if (!set.ready) {
-              set.ready = true;
-              self.emit("ready");
+            set.left--;
+            if (self.shown[layer] !== set) {
+              self.shown[layer] = set; /* the previous choice stays until now, so nothing blinks */
               for (var k = 1; k < PARALLEL; k++) next();
             }
             next();
           });
         };
         img.onerror = function () {
-          if (self.sets[ring] !== set) return;
-          if (set.ready) return next(); /* a missing frame falls back to its neighbour */
-          delete self.sets[ring];
-          /* Otherwise it would keep showing the previous cut. */
-          self.drawn = null;
-          self.ctx.clearRect(0, 0, self.canvas.width, self.canvas.height);
-          self.emit("fail");
+          if (self.latest[layer] !== set) return;
+          if (self.shown[layer] === set) return next(); /* a missing frame falls back to its neighbour */
+          /* Otherwise it would keep showing the previous choice. */
+          self.shown[layer] = self.latest[layer] = null;
         };
         img.src = dir + (n < 10 ? "0" : "") + n + ".webp" + (version ? "?v=" + version : "");
       }
       next(); /* the frame on screen first, alone */
     }
 
-    emit(type) { this.dispatchEvent(new CustomEvent(type, { detail: { cut: this.getAttribute("cut") } })); }
-
     /* ----- drawing ----- */
-    index(count) { return ((Math.round((this.angle * count) / 360) % count) + count) % count; }
+    index() { return ((Math.round((this.angle * COUNT) / 360) % COUNT) + COUNT) % COUNT; }
+
+    /* The nearest angle that all the layers have, so that the beard is never beside the face. */
+    images() {
+      var self = this, n = this.index(), back = n > COUNT / 3 && n < (COUNT * 2) / 3;
+      var sets = (back ? ["beard", "cut"] : LAYERS).map(function (layer) { return self.shown[layer]; }).filter(Boolean);
+      for (var d = 0; d <= COUNT; d++) {
+        var at = (n + (d % 2 ? -1 : 1) * Math.ceil(d / 2) + COUNT) % COUNT;
+        if (sets.every(function (set) { return set.frames[at]; })) return sets.map(function (set) { return set.frames[at]; });
+      }
+      return null;
+    }
 
     tick(now) {
       if (!this.visible) { this.running = false; return; }
-      if (this.hasAttribute("auto-rotate") && !this.busy) this.angle -= AUTO_SPEED * Math.min(0.1, (now - this.last) / 1000);
-      this.last = now;
+      this.move(now);
       this.draw();
       requestAnimationFrame(this.tick);
     }
 
+    move(now) {
+      if (this.goal !== null) {
+        var left = this.goal - this.angle;
+        if (this.calm.matches || Math.abs(left) < 0.5) { this.angle = this.goal; this.goal = null; }
+        else this.angle += left * 0.14;
+      } else if (this.dragged === null && Math.abs(this.speed) > 0.15) {
+        this.angle += this.speed;
+        this.speed *= 0.93;
+      }
+      /* The first time that it is seen, it turns a bit by itself, to show that it can turn. */
+      if (this.touched || this.calm.matches || !this.shown.cut || this.shown.cut.left) return;
+      if (this.swing === null) {
+        var box = this.getBoundingClientRect(), middle = box.top + box.height / 2;
+        if (middle > 0 && middle < innerHeight) this.swing = now;
+        return;
+      }
+      var part = (now - this.swing) / 2600;
+      if (part < 1) this.angle = START - 55 * Math.sin(part * Math.PI * 2) * (1 - part * 0.3);
+      else { this.angle = START; this.touched = true; }
+    }
+
     draw() {
-      var set = this.sets[this.ring];
-      if (!set) return;
-      var count = RINGS[this.ring], n = this.index(count), img;
-      for (var d = 0; d <= count / 2 && !img; d++) img = set.frames[(n + d) % count] || set.frames[(n - d + count) % count];
-      if (!img || img === this.drawn) return;
-      this.drawn = img;
-      if (this.canvas.width !== img.naturalWidth) this.canvas.width = this.canvas.height = img.naturalWidth;
+      var images = this.images();
+      if (!images) return;
+      var key = images.map(function (img) { return img.src; }).join();
+      if (key === this.drawn) return;
+      this.drawn = key;
+      var size = images.reduce(function (most, img) { return Math.max(most, img.naturalWidth); }, 0);
+      if (size && this.canvas.width !== size) this.canvas.width = this.canvas.height = size;
       this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-      this.ctx.drawImage(img, 0, 0);
+      this.ctx.imageSmoothingQuality = "high";
+      images.forEach(function (img) { this.ctx.drawImage(img, 0, 0, size, size); }, this);
     }
 
     /* ----- input ----- */
+    touch() {
+      this.touched = true;
+      this.goal = null;
+      this.speed = 0;
+    }
+
     bind() {
-      var self = this, touchX = null;
+      var self = this;
 
       this.addEventListener("pointerdown", function (e) {
-        if (e.pointerType === "mouse" || !e.isPrimary) return;
-        touchX = e.clientX;
-        self.busy = true;
+        if (!e.isPrimary || e.button) return;
+        self.touch();
+        self.dragged = e.clientX;
         self.setPointerCapture(e.pointerId);
       });
 
       this.addEventListener("pointermove", function (e) {
-        var box = self.getBoundingClientRect(), side = Math.min(box.width, box.height);
-        if (e.pointerType === "mouse") {
-          /* Centre = front; the face turns toward the cursor, edges show the nape. */
-          self.busy = true;
-          self.angle = (-360 * (e.clientX - box.left - box.width / 2)) / side;
-        } else if (touchX !== null && e.isPrimary) {
-          self.angle -= (360 * (e.clientX - touchX)) / side;
-          touchX = e.clientX;
-        }
+        if (self.dragged === null || !e.isPrimary) return;
+        var turn = (-DRAG * (e.clientX - self.dragged)) / Math.min(self.clientWidth, self.clientHeight);
+        self.angle += turn;
+        self.speed = self.calm.matches ? 0 : (self.speed + turn) / 2;
+        self.dragged = e.clientX;
       });
 
-      function touchEnd(e) {
-        if (e.pointerType === "mouse" || !e.isPrimary) return;
-        touchX = null;
-        self.busy = false;
-      }
-      this.addEventListener("pointerup", touchEnd);
-      this.addEventListener("pointercancel", touchEnd);
-
-      this.addEventListener("pointerleave", function (e) {
-        if (e.pointerType !== "mouse") return;
-        self.busy = false;
-        self.angle = self.rest;
-        self.setZoom(1);
-      });
+      function end(e) { if (e.isPrimary) self.dragged = null; }
+      this.addEventListener("pointerup", end);
+      this.addEventListener("pointercancel", end);
 
       this.addEventListener("keydown", function (e) {
         var dir = e.key === "ArrowLeft" ? 1 : e.key === "ArrowRight" ? -1 : 0;
         if (!dir) return;
         e.preventDefault();
-        self.angle += (dir * 360) / RINGS[self.ring];
+        self.touch();
+        self.angle += (dir * 360) / COUNT;
       });
-
-      /* Opt-in: on a normal page the wheel must keep scrolling. */
-      this.addEventListener("wheel", function (e) {
-        if (!self.hasAttribute("wheel-zoom")) return;
-        e.preventDefault();
-        self.setZoom(self.zoom * Math.exp(-e.deltaY * 0.0015));
-      }, { passive: false });
     }
   }
 

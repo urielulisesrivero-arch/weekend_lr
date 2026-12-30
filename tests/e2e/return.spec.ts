@@ -110,7 +110,7 @@ test("a visitor books from the home page after signing in", async ({ page }) => 
     route.fulfill({ contentType: "text/html", body: "Weekend map" }),
   );
   await page.goto("/");
-  await page.getByRole("link", { name: "Reservar un turno" }).click();
+  await page.getByRole("link", { name: "Reservar un turno" }).first().click();
   await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible();
   // Someone without an account keeps the page too.
   await expect(page.getByRole("link", { name: "Crear cuenta" })).toHaveAttribute(
