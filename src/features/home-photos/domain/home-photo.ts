@@ -3,8 +3,8 @@ import type { PhotoLimits } from "@/shared/lib/photo";
 
 /** The database has the same number, in add_home_photo. */
 export const MAX_HOME_PHOTOS = 12;
-/** Small, because a phone loads several. The storage bucket has the same limit of bytes. */
-export const HOME_PHOTO: PhotoLimits = { maxWidth: 800, maxHeight: 1200, maxBytes: 300 * 1024 };
+/** For half of a large screen. The storage bucket has the same limit of bytes. */
+export const HOME_PHOTO: PhotoLimits = { maxWidth: 1400, maxHeight: 1400, maxBytes: 400 * 1024 };
 
 export const MANY_HOME_PHOTOS = `Ya hay ${MAX_HOME_PHOTOS} fotos, que es el máximo. Borra una para agregar otra.`;
 
