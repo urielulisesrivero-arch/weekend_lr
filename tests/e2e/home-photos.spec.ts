@@ -15,6 +15,12 @@ test.afterEach(async () => {
   }
 });
 
+/** Two that go together. No other photo has them, not even in the tests that run at the same time. */
+function randomPositions() {
+  const start = -Math.floor(Math.random() * 1_000_000_000) - 2;
+  return [start, start + 1];
+}
+
 async function addPhoto(page: Page, alt: string) {
   names.push(alt);
   const buffer = await page.screenshot();
@@ -36,13 +42,14 @@ const forward = (page: Page) => page.getByRole("button", { name: "Foto siguiente
 /** The descriptions of the photos in the order that a visitor sees them, from the first one. */
 async function readPhotos(page: Page) {
   await page.goto("/");
-  await expect(shownPhoto(page)).toHaveAccessibleName(SHOP);
-  const counter = photos(page).getByText(/^Foto \d+ de \d+$/);
-  if ((await counter.count()) === 0) return [];
   const pause = page.getByRole("button", { name: "Pausar las fotos" });
   if (await pause.isVisible()) await pause.click();
+  const counter = photos(page).getByText(/^Foto \d+ de \d+$/);
+  const first = (await shownPhoto(page).getAttribute("alt"))!;
+  // Nothing to count: one photo, or only the one of the shop.
+  if ((await counter.count()) === 0) return SHOP.test(first) ? [] : [first];
   const total = Number((await counter.innerText()).split(" ").at(-1));
-  const seen: string[] = [];
+  const seen = [first];
   for (let position = 2; position <= total; position++) {
     await forward(page).click();
     await expect(counter).toHaveText(`Foto ${position} de ${total}`, { timeout: 1_000 });
@@ -74,14 +81,17 @@ test("an admin adds, orders, and deletes the photos of the home page", async ({
   await expect(async () => expect(await shown()).toEqual([first, second])).toPass();
   expect((await new AxeBuilder({ page: visitor }).analyze()).violations).toEqual([]);
 
-  // The photo of another test can be in the middle, or go away while the visitor looks at them.
-  await expect(async () => {
-    if ((await shown())[0] === first) {
-      await page.getByRole("button", { name: `Mover antes: ${second}` }).click();
-      await expect(page.getByText("Movimos la foto.")).toBeVisible();
-    }
-    expect(await shown()).toEqual([second, first]);
-  }).toPass();
+  // Together, so the photos of another test, which also moves them, are never in the middle.
+  const positions = randomPositions();
+  for (const [index, alt] of [first!, second!].entries()) {
+    const position = positions[index]!;
+    const { error } = await serviceClient().from("home_photos").update({ position }).eq("alt", alt);
+    if (error) throw error;
+  }
+  await page.reload();
+  await page.getByRole("button", { name: `Mover antes: ${second}` }).click();
+  await expect(page.getByText("Movimos la foto.")).toBeVisible();
+  await expect(async () => expect(await shown()).toEqual([second, first])).toPass();
 
   const address = (await visitor.locator(`img[alt="${first}"]`).getAttribute("src"))!;
   expect((await visitor.request.get(address)).ok()).toBe(true);
@@ -94,92 +104,96 @@ test("an admin adds, orders, and deletes the photos of the home page", async ({
 });
 
 test.describe("the photos at the top", () => {
+  let file: Buffer;
   test.beforeEach(async ({ page }) => {
-    const id = randomUUID();
-    const file = await page.screenshot({ type: "jpeg" });
-    const service = serviceClient();
-    const upload = await service.storage
-      .from("home")
-      .upload(`${id}.jpg`, file, { contentType: "image/jpeg" });
-    if (upload.error) throw upload.error;
-    const alt = `Foto ${id}`;
-    names.push(alt);
-    // Before the ones of the other tests, so it is always the second one.
-    const position = -Math.floor(Math.random() * 1_000_000_000);
-    const { error } = await service.from("home_photos").insert({ id, alt, position });
+    file = await page.screenshot({ type: "jpeg" });
+    // Another test can delete the file of its photo while this one looks at it.
+    await page.route("**/public/home/**", (route) =>
+      route.fulfill({ contentType: "image/jpeg", body: file }),
+    );
+    const rows = randomPositions().map((position) => {
+      const id = randomUUID();
+      return { id, alt: `Foto ${id}`, position };
+    });
+    names.push(...rows.map(({ alt }) => alt));
+    const { error } = await serviceClient().from("home_photos").insert(rows);
     if (error) throw error;
   });
 
+  /** Opens the page and returns the name of the first photo, which is not the one of the shop. */
+  async function open(page: Page) {
+    await page.goto("/");
+    await expect(photos(page).locator("img")).toHaveCount(2);
+    const first = (await shownPhoto(page).getAttribute("alt"))!;
+    expect(first).not.toMatch(SHOP);
+    return first;
+  }
+
   test("change by themselves, until the visitor pauses them", async ({ page }) => {
     await page.clock.install();
-    await page.goto("/");
+    const first = await open(page);
     const photo = shownPhoto(page);
-    await expect(photo).toHaveAccessibleName(SHOP);
-    // The next one has to load first.
-    await expect(photos(page).locator("img")).toHaveCount(2);
     await expect(async () => {
       await page.clock.runFor(6_000);
-      await expect(photo).toHaveAccessibleName(/^(?!El local)/, { timeout: 500 });
+      await expect(photo).not.toHaveAccessibleName(first, { timeout: 500 });
     }).toPass();
 
     await page.getByRole("button", { name: "Pausar las fotos" }).click();
-    const name = await photo.getAttribute("alt");
+    const name = (await photo.getAttribute("alt"))!;
     await page.clock.runFor(60_000);
-    await expect(photo).toHaveAccessibleName(name!);
+    await expect(photo).toHaveAccessibleName(name);
     await expect(page.getByRole("button", { name: "Pasar las fotos solas" })).toBeVisible();
     await page.getByRole("button", { name: "Foto anterior" }).click();
-    await expect(photo).toHaveAccessibleName(SHOP);
+    await expect(photo).not.toHaveAccessibleName(name);
   });
 
   test("do not move for the people who asked for less movement", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.clock.install();
-    await page.goto("/");
+    const first = await open(page);
     await expect(page.getByRole("button", { name: "Pasar las fotos solas" })).toBeVisible();
-    await expect(photos(page).locator("img")).toHaveCount(2);
     await page.clock.runFor(60_000);
-    const photo = shownPhoto(page);
-    await expect(photo).toHaveAccessibleName(SHOP);
+    await expect(shownPhoto(page)).toHaveAccessibleName(first);
     await forward(page).click();
-    await expect(photo).toHaveAccessibleName(/^(?!El local)/);
+    await expect(shownPhoto(page)).not.toHaveAccessibleName(first);
+    // It still appears little by little, because that is not movement.
+    const slide = photos(page).locator('[data-shown="true"]');
+    await expect(slide).toHaveCSS("transition", /^opacity 0\.9s/);
+    await expect(shownPhoto(page)).toHaveCSS("transform", "none");
   });
 
   test("wait for the one that the visitor asked for", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     let load = () => {};
     const slow = new Promise<void>((resolve) => (load = resolve));
+    let firstAddress = "";
     await page.route("**/public/home/**", async (route) => {
-      await slow;
-      await route.continue();
+      firstAddress ||= route.request().url();
+      if (route.request().url() !== firstAddress) await slow;
+      await route.fulfill({ contentType: "image/jpeg", body: file });
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(photos(page).locator("img")).toHaveCount(2);
-    // The photo does not load yet, so the one of the shop stays.
+    const first = (await shownPhoto(page).getAttribute("alt"))!;
     await forward(page).click();
     await page.waitForTimeout(300);
-    await expect(shownPhoto(page)).toHaveAccessibleName(SHOP);
+    await expect(shownPhoto(page)).toHaveAccessibleName(first);
     load();
-    await expect(shownPhoto(page)).toHaveAccessibleName(/^(?!El local)/);
+    await expect(shownPhoto(page)).not.toHaveAccessibleName(first);
   });
 
-  test("skip the ones that do not load", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
+  test("leave the one of the shop when none of them loads", async ({ page }) => {
     await page.route("**/public/home/**", (route) => route.abort());
     await page.goto("/");
     await expect(shownPhoto(page)).toHaveAccessibleName(SHOP);
-    // Only the one of the shop is left, after skipping all the other ones.
-    await expect(async () => {
-      if (await forward(page).isVisible()) await forward(page).click({ timeout: 500 });
-      await expect(forward(page)).toHaveCount(0, { timeout: 500 });
-    }).toPass();
-    await expect(shownPhoto(page)).toHaveAccessibleName(SHOP);
+    await expect(photos(page).locator("img")).toHaveCount(1);
+    await expect(forward(page)).toHaveCount(0);
   });
 
   test("change with a finger", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
+    const first = await open(page);
     const photo = shownPhoto(page);
-    await expect(photos(page).locator("img")).toHaveCount(2);
     const swipe = (x: number, y: number) =>
       photos(page).evaluate(
         (box, move) => {
@@ -197,10 +211,10 @@ test.describe("the photos at the top", () => {
     // Going down the page, or a tap.
     await swipe(-50, 200);
     await swipe(-5, 0);
-    await expect(photo).toHaveAccessibleName(SHOP);
+    await expect(photo).toHaveAccessibleName(first);
     await swipe(-100, 10);
-    await expect(photo).toHaveAccessibleName(/^(?!El local)/);
+    await expect(photo).not.toHaveAccessibleName(first);
     await swipe(100, 10);
-    await expect(photo).toHaveAccessibleName(SHOP);
+    await expect(photo).toHaveAccessibleName(first);
   });
 });

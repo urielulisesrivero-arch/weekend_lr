@@ -13,8 +13,8 @@ export function HomePhotosEditor({ photos }: { photos: HomePhoto[] }) {
   return (
     <>
       <p>
-        Van pasando arriba en la página principal, en este orden, después de la foto del local.
-        Puedes tener hasta {MAX_HOME_PHOTOS}. Si no hay ninguna, queda solo la del local.
+        Van pasando arriba en la página principal, en este orden. Puedes tener hasta{" "}
+        {MAX_HOME_PHOTOS}. Si no hay ninguna, se ve una foto del local.
       </p>
       <AddHomePhoto full={photos.length >= MAX_HOME_PHOTOS} />
       <h2>Fotos que se ven ahora</h2>
