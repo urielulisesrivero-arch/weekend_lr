@@ -71,7 +71,7 @@ async function describe(database: Client): Promise<Omit<Data, "sql">> {
   );
   const files = await list<StoredFile>(
     `select bucket_id as bucket, name, metadata ->> 'mimetype' as type from storage.objects
-     where bucket_id in ('receipts', 'news') order by bucket_id, name`,
+     where bucket_id in ('receipts', 'news', 'home') order by bucket_id, name`,
   );
   return { migrations: migrations.map(({ version }) => version), rows, files };
 }

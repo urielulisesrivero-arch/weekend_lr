@@ -13,6 +13,9 @@ closed_dates: anon SELECT
 closed_dates: authenticated DELETE
 closed_dates: authenticated INSERT
 closed_dates: authenticated SELECT
+home_photos: anon SELECT
+home_photos: authenticated DELETE
+home_photos: authenticated SELECT
 mission_awards: authenticated SELECT
 mission_requests: authenticated SELECT
 missions: authenticated INSERT (goal, name, period, points)
@@ -70,12 +73,14 @@ type Victim = {
   request: string;
   service: string;
   message: string;
+  photo: string;
   tomorrow: string;
 };
 
 /** What a customer would send to change or read the data of another one. */
 const ATTACKS: Record<string, (victim: Victim) => [sql: string, params: unknown[]]> = {
   "public.add_balance_note": ({ id }) => ["($1, 100, 'x')", [id]],
+  "public.add_home_photo": () => ["(gen_random_uuid(), 'x')", []],
   "public.cancel_booking": ({ booking }) => ["($1)", [booking]],
   "public.claim_news_batch": ({ message }) => ["($1)", [message]],
   "public.count_news_recipients": () => ["()", []],
@@ -87,6 +92,7 @@ const ATTACKS: Record<string, (victim: Victim) => [sql: string, params: unknown[
   "public.get_statistics": () => ["('2020-01-01', '2100-01-01')", []],
   "public.list_news_messages": () => ["()", []],
   "public.list_repeated_receipts": ({ booking }) => ["(array[$1::uuid])", [booking]],
+  "public.move_home_photo": ({ photo }) => ["($1, false)", [photo]],
   "public.refund_redemption": () => ["('ABCDE')", []],
   "public.review_mission_request": ({ request }) => ["($1, true)", [request]],
   "public.search_users": () => ["(array['Victoria'])", []],
@@ -103,7 +109,9 @@ const NEW_ROWS = [
   "public.services (name, price_cents, points) values ('x', 100, 1)",
   "public.missions (name, goal, points, period) values ('x', 1, 1, 'month')",
   "public.news_messages (id, subject, body) values (gen_random_uuid(), 'x', 'x')",
+  "public.home_photos (id, alt, position) values (gen_random_uuid(), 'x', 3)",
   "storage.objects (bucket_id, name) values ('news', gen_random_uuid() || '.jpg')",
+  "storage.objects (bucket_id, name) values ('home', gen_random_uuid() || '.jpg')",
 ];
 
 const INJECTIONS = [
@@ -204,7 +212,10 @@ async function createVictim(): Promise<Victim> {
      values ($1, '10:00', '12:00')`,
     [day!.tomorrow],
   );
-  return { id, booking, receipt, request, service, message, tomorrow: day!.tomorrow };
+  const photo = await one(
+    "insert into public.home_photos (id, alt, position) values (gen_random_uuid(), 'x', 1), (gen_random_uuid(), 'y', 2)",
+  );
+  return { id, booking, receipt, request, service, message, photo, tomorrow: day!.tomorrow };
 }
 
 /** Everything in the database, to know whether something changed. */

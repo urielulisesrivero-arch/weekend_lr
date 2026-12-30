@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { BIRTHDAY_DISCOUNT_PERCENT } from "@/features/birthday-discount/domain/birthday";
 import { emailHtml, escapeHtml } from "@/shared/lib/email-html";
-import { PHOTO_WIDTH, type Photo } from "./photo";
+import type { Photo } from "@/shared/lib/photo";
+import { PHOTO_WIDTH } from "./photo";
 
 /** Admins write this where the name of the customer goes. */
 export const NAME_PLACEHOLDER = "{nombre}";

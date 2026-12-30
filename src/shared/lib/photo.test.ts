@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
-import { checkPhotoFile, fitPhoto, isPreparedPhoto, PHOTO_MAX_BYTES } from "./photo";
+import { checkPhotoFile, fitPhoto, isPreparedPhoto } from "./photo";
+
+const LIMITS = { maxWidth: 1152, maxHeight: 1728, maxBytes: 800 * 1024 };
 
 it("explains why a file cannot be the photo", () => {
   expect(checkPhotoFile({ type: "image/jpeg", size: 20 * 1024 * 1024 })).toBeNull();
@@ -25,7 +27,7 @@ it.each([
     { width: 1152, height: 1 },
   ],
 ])("makes %j fit without changing its shape", (size, expected) => {
-  expect(fitPhoto(size)).toEqual(expected);
+  expect(fitPhoto(size, LIMITS)).toEqual(expected);
 });
 
 it("accepts only a JPEG that is not heavy", async () => {
@@ -36,9 +38,9 @@ it("accepts only a JPEG that is not heavy", async () => {
     // The type can be wrong, so it does not count.
     return new Blob([content], { type: "image/jpeg" });
   };
-  expect(await isPreparedPhoto(file(jpeg))).toBe(true);
-  expect(await isPreparedPhoto(file(jpeg, PHOTO_MAX_BYTES))).toBe(true);
-  expect(await isPreparedPhoto(file(jpeg, PHOTO_MAX_BYTES + 1))).toBe(false);
-  expect(await isPreparedPhoto(file([0x3c, 0x68, 0x74]))).toBe(false);
-  expect(await isPreparedPhoto(new Blob())).toBe(false);
+  expect(await isPreparedPhoto(file(jpeg), LIMITS)).toBe(true);
+  expect(await isPreparedPhoto(file(jpeg, LIMITS.maxBytes), LIMITS)).toBe(true);
+  expect(await isPreparedPhoto(file(jpeg, LIMITS.maxBytes + 1), LIMITS)).toBe(false);
+  expect(await isPreparedPhoto(file([0x3c, 0x68, 0x74]), LIMITS)).toBe(false);
+  expect(await isPreparedPhoto(new Blob(), LIMITS)).toBe(false);
 });

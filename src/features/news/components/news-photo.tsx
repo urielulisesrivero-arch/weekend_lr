@@ -1,4 +1,5 @@
-import { PHOTO_WIDTH, type Photo } from "../domain/photo";
+import type { Photo } from "@/shared/lib/photo";
+import { PHOTO_WIDTH } from "../domain/photo";
 
 /** Shows a photo with the size that it has in the email. */
 export function NewsPhoto({ url, alt }: Photo) {

@@ -1,15 +1,14 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent } from "react";
-import { Field } from "@/shared/components/field";
+import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import {
   checkPhotoFile,
   fitPhoto,
   HEAVY_PHOTO,
-  PHOTO_MAX_BYTES,
   UNREADABLE_PHOTO,
-} from "../domain/photo";
-import { NewsPhoto } from "./news-photo";
+  type PhotoLimits,
+} from "@/shared/lib/photo";
+import { Field } from "./field";
 
 /** A photo that is ready to send, its address in this browser, and what it shows. */
 export type ChosenPhoto = { file: Blob; url: string; alt: string };
@@ -18,11 +17,11 @@ export type ChosenPhoto = { file: Blob; url: string; alt: string };
  * Makes the photo smaller. Drawing it again also leaves out what phones save in the file, such as
  * the place where it was taken. Returns what is wrong when it cannot.
  */
-async function preparePhoto(file: File): Promise<Blob | string> {
+async function preparePhoto(file: File, limits: PhotoLimits): Promise<Blob | string> {
   const image = await createImageBitmap(file).catch(() => null);
   if (!image) return UNREADABLE_PHOTO;
   const canvas = document.createElement("canvas");
-  Object.assign(canvas, fitPhoto(image));
+  Object.assign(canvas, fitPhoto(image, limits));
   const context = canvas.getContext("2d");
   if (!context) return UNREADABLE_PHOTO;
   // JPEG has no transparency, and would show it in black.
@@ -34,15 +33,23 @@ async function preparePhoto(file: File): Promise<Blob | string> {
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, "image/jpeg", quality),
     );
-    if (blob && blob.size <= PHOTO_MAX_BYTES) return blob;
+    if (blob && blob.size <= limits.maxBytes) return blob;
   }
   return HEAVY_PHOTO;
 }
 
 type Props = {
+  legend: string;
+  /** What happens with the photo, and who sees it. */
+  help: string;
+  /** Who reads the description. */
+  altHelp: string;
+  limits: PhotoLimits;
+  /** Shows the photo that the admin chose. */
+  preview: ReactNode;
   photo: ChosenPhoto | null;
   onChange: (photo: ChosenPhoto | null) => void;
-  /** While the browser makes the photo smaller. The message cannot continue without it. */
+  /** While the browser makes the photo smaller. The form cannot continue without it. */
   preparing: boolean;
   onPreparing: (preparing: boolean) => void;
   /** While the form is being sent. */
@@ -50,8 +57,13 @@ type Props = {
   altErrors?: string[];
 };
 
-/** Nothing leaves the browser until the admin sends the message. */
+/** Nothing leaves the browser until the admin sends the form. */
 export function PhotoField({
+  legend,
+  help,
+  altHelp,
+  limits,
+  preview,
   photo,
   onChange,
   preparing,
@@ -71,7 +83,7 @@ export function PhotoField({
     setError(problem);
     onPreparing(!problem);
     if (!problem) {
-      const prepared = await preparePhoto(file).catch(() => UNREADABLE_PHOTO);
+      const prepared = await preparePhoto(file, limits).catch(() => UNREADABLE_PHOTO);
       // The admin chose another one in the meantime.
       if (choice !== lastChoice.current) return;
       if (typeof prepared === "string") setError(prepared);
@@ -84,12 +96,9 @@ export function PhotoField({
 
   return (
     <fieldset>
-      <legend>Foto (opcional)</legend>
-      <p id="photo-help">
-        Va debajo del texto. Cuando envías el mensaje, cualquiera que tenga su dirección puede ver
-        la foto. Si aparecen personas, pídeles permiso antes.
-      </p>
-      {photo && <NewsPhoto url={photo.url} alt="La foto que elegiste" />}
+      <legend>{legend}</legend>
+      <p id="photo-help">{help}</p>
+      {photo && preview}
       <p>
         <label htmlFor="photo">{photo ? "Cambiar la foto" : "Elegir una foto"}</label>
         <br />
@@ -122,7 +131,7 @@ export function PhotoField({
             onChange={(event) => onChange({ ...photo, alt: event.target.value })}
             errors={altErrors}
           />
-          <p>Lo leen las personas que no ven la foto, o que no cargan las imágenes del correo.</p>
+          <p>{altHelp}</p>
           <button
             type="button"
             className="secondary"

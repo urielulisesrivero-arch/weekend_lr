@@ -40,6 +40,7 @@ const ICONS = {
   ),
   ticket: <path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM14 6v2M14 11v2M14 16v2" />,
   chart: <path d="M4 20h16M6.5 16.5v-5M12 16.5V5M17.5 16.5V9" />,
+  photo: <path d="M3.5 5h17v14h-17zM4 16.5l5-5 4.5 4.5 2.5-2.5 4 4M15.5 9h.01" />,
   megaphone: <path d="M4 10v5h3.5L18 20V5L7.5 10zM8 15l1.5 5.5h2.5L11 16.5M21 11v3" />,
   wallet: <path d="M3 6h16v3.5M3 6v13h18V9.5H3M16.5 14.3h.01" />,
   more: <path d="M4 7h16M4 12h16M4 17h16" />,

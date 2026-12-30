@@ -29,6 +29,7 @@ test("every page has its own title", async ({ page }) => {
     "schedule",
     "users",
     "news",
+    "photos",
     "statistics",
     "settings",
   ].map((name) => `/admin/${name}`);

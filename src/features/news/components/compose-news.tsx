@@ -2,10 +2,11 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { Field } from "@/shared/components/field";
+import { PhotoField, type ChosenPhoto } from "@/shared/components/photo-field";
 import { NAME_PLACEHOLDER, sendLabel } from "../domain/message";
+import { NEWS_PHOTO } from "../domain/photo";
 import { composeNews, type ComposeState } from "../server/send-actions";
 import { NewsPhoto } from "./news-photo";
-import { PhotoField, type ChosenPhoto } from "./photo-field";
 
 export function ComposeNews({ ready }: { ready: boolean }) {
   const [photo, setPhoto] = useState<ChosenPhoto | null>(null);
@@ -89,6 +90,11 @@ export function ComposeNews({ ready }: { ready: boolean }) {
         )}
       </p>
       <PhotoField
+        legend="Foto (opcional)"
+        help="Va debajo del texto. Cuando envías el mensaje, cualquiera que tenga su dirección puede ver la foto. Si aparecen personas, pídeles permiso antes."
+        altHelp="Lo leen las personas que no ven la foto, o que no cargan las imágenes del correo."
+        limits={NEWS_PHOTO}
+        preview={photo && <NewsPhoto url={photo.url} alt="La foto que elegiste" />}
         photo={photo}
         onChange={setPhoto}
         preparing={preparing}
