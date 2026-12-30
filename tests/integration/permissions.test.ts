@@ -83,6 +83,7 @@ type Victim = {
 const ATTACKS: Record<string, (victim: Victim) => [sql: string, params: unknown[]]> = {
   "public.add_balance_note": ({ id }) => ["($1, 100, 'x')", [id]],
   "public.add_home_photo": () => ["(gen_random_uuid(), 'x')", []],
+  "public.add_visit": ({ id, service }) => ["($1, $2, 1500000)", [id, service]],
   "public.cancel_booking": ({ booking }) => ["($1)", [booking]],
   "public.claim_news_batch": ({ message }) => ["($1)", [message]],
   "public.collect_booking_difference": ({ booking }) => ["($1, 100)", [booking]],
@@ -97,7 +98,9 @@ const ATTACKS: Record<string, (victim: Victim) => [sql: string, params: unknown[
   "public.list_repeated_receipts": ({ booking }) => ["(array[$1::uuid])", [booking]],
   "public.move_home_photo": ({ photo }) => ["($1, false)", [photo]],
   "public.refund_redemption": () => ["('ABCDE')", []],
+  "public.remove_visit": ({ booking }) => ["($1)", [booking]],
   "public.review_mission_request": ({ request }) => ["($1, true)", [request]],
+  "public.save_customer": ({ id }) => ["($1, 'Otro Nombre', null, null)", [id]],
   "public.search_users": () => ["(array['Victoria'])", []],
   "public.set_birth_date": ({ id }) => ["($1, '1990-01-01')", [id]],
   "public.set_booking_status": ({ booking }) => ["($1, 'confirmed')", [booking]],

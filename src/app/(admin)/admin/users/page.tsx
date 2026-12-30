@@ -4,6 +4,7 @@ import { UserSearch } from "@/features/users/components/user-search";
 import { UsersTable } from "@/features/users/components/users-table";
 import { parseSearch, searchWords } from "@/features/users/domain/search";
 import { listUsers } from "@/features/users/server/list-users";
+import { Icon } from "@/shared/components/icon";
 import { Link } from "@/shared/components/link";
 import { OnceNotice } from "@/shared/components/once-notice";
 import { parsePage } from "@/shared/lib/page";
@@ -24,6 +25,12 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
     <>
       <h1>Usuarios registrados</h1>
       <OnceNotice name="erased">Eliminamos los datos del cliente.</OnceNotice>
+      <p>
+        <Link className="button" href="/admin/users/new">
+          <Icon name="user" />
+          Agregar cliente
+        </Link>
+      </p>
       <UserSearch search={search} />
       {/* The key drops the last message when the admin opens another list. */}
       <UsersTable

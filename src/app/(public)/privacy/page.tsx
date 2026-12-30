@@ -60,7 +60,9 @@ export default async function PrivacyPage() {
       </ul>
       <p>
         Necesitas dar tu nombre, teléfono, correo y fecha de nacimiento para crear la cuenta, y sin
-        cuenta no puedes reservar en la página. Las novedades son opcionales.
+        cuenta no puedes reservar en la página. Las novedades son opcionales. Si no usas la página,
+        la barbería puede anotar tu nombre y, si se los das, tu teléfono y tu fecha de nacimiento,
+        para llevar tus visitas y tus puntos. Puedes pedir que los corrija o los elimine.
       </p>
       <p>
         La página también guarda en tu navegador lo necesario para mantener tu sesión y recordar si

@@ -30,6 +30,19 @@ export async function getBalance(customerId: string) {
   return data[0]?.points ?? 0;
 }
 
+/** The points of these customers. The ones without movements are missing. */
+export async function listPoints(customerIds: string[]) {
+  if (customerIds.length === 0) return new Map<string, number>();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("points_balances")
+    .select("customer_id, points")
+    .in("customer_id", customerIds)
+    .overrideTypes<{ customer_id: string; points: number }[], { merge: false }>();
+  if (error) throw new Error("Could not load the points", { cause: error });
+  return new Map(data.map((item) => [item.customer_id, item.points]));
+}
+
 /** Latest first. */
 export async function listRedemptions(customerId: string) {
   const supabase = await createClient();
@@ -58,7 +71,7 @@ export async function listMovements(customerId: string) {
 
 export type CodeDetails = Redemption & {
   points: number;
-  customer: { full_name: string; phone: string };
+  customer: { full_name: string; phone: string | null };
   /** The booking that used the code, or null when no booking did. */
   booking: { booking_date: string } | null;
 };

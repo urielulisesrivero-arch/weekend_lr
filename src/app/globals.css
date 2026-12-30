@@ -1611,6 +1611,9 @@ main .past > li {
   padding-top: 0.75rem;
   border-top: 1px solid var(--line);
 }
+.admin .actions:empty {
+  display: none;
+}
 .admin .links .button {
   min-height: 2.75rem;
   border-color: transparent;

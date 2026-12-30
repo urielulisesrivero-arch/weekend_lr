@@ -9,7 +9,7 @@ export type ClosedDayBooking = BookedServices & {
   status: Extract<BookingStatus, "pending" | "confirmed">;
   paid_with_balance: boolean;
   pay_at_shop: boolean;
-  customer: { full_name: string; phone: string; email: string };
+  customer: { full_name: string; phone: string | null; email: string };
 };
 
 const list = new Intl.ListFormat("es");

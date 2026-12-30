@@ -47,15 +47,29 @@ export function UsersTable({ users, currentUserId, empty }: Props) {
           <tbody role="rowgroup">
             {users.map((user) => (
               <tr key={user.id} role="row">
-                <td role="cell">{user.full_name}</td>
+                <td role="cell">
+                  {user.full_name}
+                  {user.email === null && (
+                    <>
+                      <br />
+                      <strong>{user.points} puntos</strong>
+                    </>
+                  )}
+                </td>
                 <td role="cell" data-label="Teléfono">
-                  <PhoneLink customer={user} />
+                  {user.phone ? <PhoneLink customer={user} /> : "Sin teléfono"}
                 </td>
                 <td role="cell" data-label="Correo">
-                  {user.email}
+                  {user.email ?? "Sin cuenta en la página"}
                 </td>
                 <td role="cell">
-                  <BirthDateForm userId={user.id} email={user.email} birthDate={user.birth_date} />
+                  {user.email !== null && user.birth_date !== null && (
+                    <BirthDateForm
+                      userId={user.id}
+                      email={user.email}
+                      birthDate={user.birth_date}
+                    />
+                  )}
                 </td>
                 <td role="cell" data-label="Rol">
                   {user.role === "admin" ? "Admin" : "Usuario"}
@@ -67,12 +81,16 @@ export function UsersTable({ users, currentUserId, empty }: Props) {
                   <Link
                     className="button quiet"
                     href={`/admin/users/${user.id}`}
-                    aria-label={`Saldo y notas de ${user.email}`}
+                    aria-label={
+                      user.email === null
+                        ? `Cargar visita de ${user.full_name}`
+                        : `Saldo y notas de ${user.email}`
+                    }
                   >
-                    <Icon name="wallet" />
-                    Saldo y notas
+                    <Icon name={user.email === null ? "check" : "wallet"} />
+                    {user.email === null ? "Cargar visita" : "Saldo y notas"}
                   </Link>
-                  {user.id !== currentUserId && (
+                  {user.email !== null && user.id !== currentUserId && (
                     <StatusButton user={user} action={action} disabled={pending} />
                   )}
                 </td>

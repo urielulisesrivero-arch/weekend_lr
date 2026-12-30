@@ -51,5 +51,5 @@ test("the title of an account does not show whose it is", async ({ page }) => {
   await loginAsAdmin(page, await createAccount("admin"));
   await page.goto(`/admin/users/${data.id}`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(person.fullName);
-  await expect(page).toHaveTitle("Saldo y notas - Weekend");
+  await expect(page).toHaveTitle("Cliente - Weekend");
 });

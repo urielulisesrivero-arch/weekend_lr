@@ -41,13 +41,15 @@ export async function getAccount(customerId: string) {
   const [profile, movements, balances] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, full_name, phone, email, role")
+      .select("id, full_name, phone, email, birth_date, role")
       .eq("id", customerId)
       .maybeSingle<{
         id: string;
         full_name: string;
-        phone: string;
-        email: string;
+        phone: string | null;
+        /** Null without an account. */
+        email: string | null;
+        birth_date: string | null;
         role: "customer" | "admin";
       }>(),
     supabase

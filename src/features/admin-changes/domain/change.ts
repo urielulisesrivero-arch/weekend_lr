@@ -46,7 +46,8 @@ export function describeAdminChange(change: AdminChange, accountName?: string) {
     mission: `la misión ${name}`,
     account: `la cuenta de ${name}`,
   }[item];
-  if (action === "added") return `Agregó ${thing}`;
+  // Only the ones without an account are added by an admin.
+  if (action === "added") return `Agregó ${item === "account" ? `al cliente ${name}` : thing}`;
   if (action === "deleted") return `Eliminó ${thing}`;
   if (field === "active") {
     if (item === "account") return `${new_value === "true" ? "Reactivó" : "Dio de baja"} ${thing}`;

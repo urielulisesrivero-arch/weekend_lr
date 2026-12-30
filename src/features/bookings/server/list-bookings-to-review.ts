@@ -11,7 +11,14 @@ import { withPayment, type BookingRow, type CustomerBooking } from "./list-booki
 export type BookingToReview = CustomerBooking & {
   points: number;
   /** Null when their data was deleted. */
-  customer: { id: string; full_name: string; phone: string; birth_date: string } | null;
+  customer: {
+    id: string;
+    full_name: string;
+    phone: string | null;
+    /** Null without an account. Their bookings are visits that an admin recorded. */
+    email: string | null;
+    birth_date: string | null;
+  } | null;
   /** The balance of the customer today, in cents. Below zero, they owe money. */
   balance: number;
   /** Other bookings with the same file as receipt. Only looked for while it is pending. */
@@ -72,7 +79,7 @@ export async function listBookingsToReview(view: ReviewView, page: number, today
   const supabase = await createClient();
   const table = supabase.from("bookings").select(
     `id, booking_date, price_cents, points, status, birthday_year, paid_with_balance, pay_at_shop, rejection_reason, reviewed_at, balance_due_cents, services(name), booking_companions(services(name)), point_movements(kind),
-       customer:profiles!bookings_customer_id_fkey(id, full_name, phone, birth_date)`,
+       customer:profiles!bookings_customer_id_fkey(id, full_name, phone, email, birth_date)`,
   );
   const filtered = {
     pending: () => table.eq("status", "pending").or(needsAnswer(today)),

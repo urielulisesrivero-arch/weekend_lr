@@ -9,7 +9,9 @@ import {
 import { withPayment, type BookingRow, type CustomerBooking } from "./list-bookings";
 
 type Row = BookingRow<CustomerBooking> &
-  Omit<BookingToNotify, "was_confirmed"> & { customer: { full_name: string; email: string } };
+  Omit<BookingToNotify, "was_confirmed"> & {
+    customer: { full_name: string; email: string | null };
+  };
 
 /**
  * Tells the customer by email that an admin changed their booking. Call it only after the change:
@@ -35,8 +37,10 @@ export async function notifyCustomer(id: string, status: NotifiedStatus): Promis
     if (error) throw error;
     // The customer has just paid in person.
     if (status === "confirmed" && data.pay_at_shop) return "";
+    const to = data.customer.email;
+    if (to === null) return " No tiene correo: avísale tú.";
     const email = writeStatusEmail(withPayment(data), status, config.siteUrl, shopToday());
-    const [result] = await sendEmails(config, [{ to: data.customer.email, ...email }]);
+    const [result] = await sendEmails(config, [{ to, ...email }]);
     if (result === "sent") return " Le avisamos por correo.";
   } catch (cause) {
     console.error("Could not write to the customer", cause);
