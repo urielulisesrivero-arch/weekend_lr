@@ -10,6 +10,28 @@ import { inbox } from "./inbox";
 const line = (page: Page, day: string) =>
   page.locator("summary").filter({ hasText: new RegExp(`^${day}:`) });
 
+/** Leaves a weekday closed and a date without changes, as a test that stopped in the middle did not. */
+async function reset(weekday: number, date: string) {
+  const supabase = serviceClient();
+  const hours = { first_opens: null, first_closes: null, second_opens: null, second_closes: null };
+  const results = await Promise.all([
+    supabase
+      .from("opening_days")
+      .update({ open: false, ...hours })
+      .eq("weekday", weekday),
+    supabase.from("bookings").delete().eq("booking_date", date),
+    supabase.from("closed_dates").delete().eq("closed_on", date),
+    supabase.from("special_dates").delete().eq("special_on", date),
+  ]);
+  for (const { error } of results) if (error) throw error;
+}
+
+/** While the page changes, it can be without its title for a moment. */
+async function expectAccessible(page: Page) {
+  await expect(page).toHaveTitle(/./);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+}
+
 test("an admin changes a day and closes a date, and the home page shows it", async ({
   page,
 }, testInfo) => {
@@ -17,6 +39,7 @@ test("an admin changes a day and closes a date, and the home page shows it", asy
   const isPhone = testInfo.project.name === "phone";
   const day = isPhone ? "Domingo" : "Lunes";
   const [date, shown] = isPhone ? ["2035-05-01", "01/05/2035"] : ["2035-12-25", "25/12/2035"];
+  await reset(isPhone ? 0 : 1, date!);
 
   await loginAsAdmin(page, await createAccount("admin"));
   await openAdminSection(page, "Días y horarios");
@@ -50,7 +73,9 @@ test("an admin changes a day and closes a date, and the home page shows it", asy
 
   await page.goto("/");
   const hours = page.getByRole("region", { name: "Horarios" });
-  await expect(hours.getByRole("listitem").filter({ hasText: day })).toContainText("10:30 a 13:30");
+  // Another test can have special hours on a date of this weekday, which has its own line.
+  const week = hours.getByRole("listitem").filter({ hasText: day, hasNotText: /\d\d\/\d\d\// });
+  await expect(week).toContainText("10:30 a 13:30");
   await expect(page.getByText(shown)).toBeVisible();
 
   await page.goto("/admin/schedule");
@@ -81,7 +106,7 @@ test("an admin changes a day and closes a date, and the home page shows it", asy
   await expect(again).toBeFocused();
   await expect(line(page, day)).toHaveText(`${day}: Cerrado`);
   await page.goto("/");
-  await expect(hours.getByRole("listitem").filter({ hasText: day })).toContainText("Cerrado");
+  await expect(week).toContainText("Cerrado");
 });
 
 test("an admin opens a single date, and customers can book it", async ({ page }, testInfo) => {
@@ -205,6 +230,7 @@ test("closing a day with bookings asks first, and tells those customers", async 
   const date = dateOn(isPhone ? 0 : 1);
   const shown = date.split("-").reverse().join("/");
   const supabase = serviceClient();
+  await reset(isPhone ? 0 : 1, date);
   const openDate = async () => {
     const { error } = await supabase
       .from("special_dates")
@@ -228,7 +254,7 @@ test("closing a day with bookings asks first, and tells those customers", async 
   const remove = page.getByRole("button", { name: new RegExp(`Quitar .* ${shown}`) });
   await remove.click();
   await expect(warning).toContainText("Hay 1 turno (1 confirmado)");
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await expectAccessible(page);
   await page.getByRole("button", { name: "Volver", exact: true }).click();
   await expect(warning).toBeHidden();
   await page.reload();
@@ -241,7 +267,7 @@ test("closing a day with bookings asks first, and tells those customers", async 
   await expect(customer).toContainText("Corte");
   await expect(customer.getByRole("link")).toHaveAttribute("href", /wa\.me\/5491123456789\?text=/);
   expect(await emails(confirmed)).toHaveLength(1);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await expectAccessible(page);
 
   // Closing a weekday.
   const form = page.getByRole("form", { name: day });
@@ -289,12 +315,5 @@ test("closing a day with bookings asks first, and tells those customers", async 
   await expect(customer).toBeVisible();
   expect(await emails(pending)).toHaveLength(2);
 
-  for (const [table, column] of [
-    ["bookings", "booking_date"],
-    ["closed_dates", "closed_on"],
-    ["special_dates", "special_on"],
-  ] as const) {
-    const { error } = await supabase.from(table).delete().eq(column, date);
-    if (error) throw error;
-  }
+  await reset(isPhone ? 0 : 1, date);
 });
