@@ -43,7 +43,8 @@ const forward = (page: Page) => page.getByRole("button", { name: "Foto siguiente
 async function readPhotos(page: Page) {
   await page.goto("/");
   const pause = page.getByRole("button", { name: "Pausar las fotos" });
-  if (await pause.isVisible()) await pause.click();
+  // The buttons go away when another test deletes its photo, so nothing here waits for long.
+  if (await pause.isVisible()) await pause.click({ timeout: 1_000 });
   const counter = photos(page).getByText(/^Foto \d+ de \d+$/);
   const first = (await shownPhoto(page).getAttribute("alt"))!;
   // Nothing to count: one photo, or only the one of the shop.
@@ -51,7 +52,7 @@ async function readPhotos(page: Page) {
   const total = Number((await counter.innerText()).split(" ").at(-1));
   const seen = [first];
   for (let position = 2; position <= total; position++) {
-    await forward(page).click();
+    await forward(page).click({ timeout: 1_000 });
     await expect(counter).toHaveText(`Foto ${position} de ${total}`, { timeout: 1_000 });
     seen.push((await shownPhoto(page).getAttribute("alt"))!);
   }
@@ -181,6 +182,33 @@ test.describe("the photos at the top", () => {
     load();
     await expect(shownPhoto(page)).not.toHaveAccessibleName(first);
   });
+
+  for (const moment of ["before", "after"]) {
+    test(`go to the second one when the first one fails ${moment} the page starts`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      let fail = () => {};
+      const late = new Promise<void>((resolve) => (fail = resolve));
+      let firstAddress = "";
+      await page.route("**/public/home/**", async (route) => {
+        firstAddress ||= route.request().url();
+        if (route.request().url() !== firstAddress) return route.fallback();
+        if (moment === "after") await late;
+        await route.abort();
+      });
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      if (moment === "after") {
+        // The page only asks for the second one once it starts.
+        await expect(photos(page).locator("img")).toHaveCount(2);
+        await expect(shownPhoto(page)).toHaveAttribute("src", firstAddress);
+        fail();
+      }
+      await expect(shownPhoto(page)).not.toHaveAttribute("src", firstAddress);
+      await expect(shownPhoto(page)).not.toHaveAccessibleName(SHOP);
+      await expect(photos(page).locator(`img[src="${firstAddress}"]`)).toHaveCount(0);
+    });
+  }
 
   test("leave the one of the shop when none of them loads", async ({ page }) => {
     await page.route("**/public/home/**", (route) => route.abort());
