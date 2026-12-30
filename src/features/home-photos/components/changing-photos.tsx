@@ -14,6 +14,8 @@ import type { HomePhoto } from "../server/list-home-photos";
 const SECONDS = 6;
 /** Pixels. Less than this is a tap, or someone who goes down the page. */
 const SWIPE = 40;
+/** The photo of the shop, which comes with the page. */
+const SHOP = "shop";
 const CALM = "(prefers-reduced-motion: reduce)";
 
 function watchCalm(onChange: () => void) {
@@ -26,7 +28,8 @@ function watchCalm(onChange: () => void) {
 export function ChangingPhotos({ photos, children }: { photos: HomePhoto[]; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
-  const [shown, setShown] = useState(0);
+  /** The one to show, and the one that stays in view until it loads. */
+  const [{ wanted, before }, setChosen] = useState({ wanted: SHOP, before: SHOP });
   const [loaded, setLoaded] = useState<string[]>([]);
   const [broken, setBroken] = useState<string[]>([]);
   const [inView, setInView] = useState(false);
@@ -41,11 +44,15 @@ export function ChangingPhotos({ photos, children }: { photos: HomePhoto[]; chil
   const playing = choice ?? !calm;
 
   const slides = photos.filter(({ id }) => !broken.includes(id));
-  const total = slides.length + 1;
-  const current = shown % total;
-  const next = (current + 1) % total;
-  // The first one is the photo of the shop, which comes with the page.
-  const nextReady = next === 0 || loaded.includes(slides[next - 1]!.id);
+  const order = [SHOP, ...slides.map(({ id }) => id)];
+  const total = order.length;
+  const isReady = (id: string) => id === SHOP || loaded.includes(id);
+  // One that does not load is no longer in the order.
+  const shown = [wanted, before].find((id) => order.includes(id) && isReady(id)) ?? SHOP;
+  const target = order.includes(wanted) ? wanted : shown;
+  const step = (by: number) => order[(order.indexOf(target) + by + total) % total]!;
+  const next = step(1);
+  const nextReady = isReady(next);
 
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => setInView(entry!.isIntersecting));
@@ -55,12 +62,12 @@ export function ChangingPhotos({ photos, children }: { photos: HomePhoto[]; chil
 
   useEffect(() => {
     if (!playing || !inView || !nextReady || total === 1) return;
-    const timer = setTimeout(() => setShown(next), SECONDS * 1000);
+    const timer = setTimeout(() => setChosen({ wanted: next, before: shown }), SECONDS * 1000);
     return () => clearTimeout(timer);
-  }, [playing, inView, nextReady, next, total]);
+  }, [playing, inView, nextReady, next, shown, total]);
 
-  const back = () => setShown((current + total - 1) % total);
-  const forward = () => setShown(next);
+  const back = () => setChosen({ wanted: step(-1), before: shown });
+  const forward = () => setChosen({ wanted: next, before: shown });
 
   function endTouch(event: TouchEvent) {
     const start = touch.current;
@@ -87,14 +94,13 @@ export function ChangingPhotos({ photos, children }: { photos: HomePhoto[]; chil
       }}
       onTouchEnd={endTouch}
     >
-      <div data-shown={current === 0}>{children}</div>
-      {slides.map(({ id, url, alt }, index) => {
-        const position = index + 1;
-        // Only the one in view and the next one, so the page does not wait for all of them.
-        const wanted = position === current || (inView && position === next);
+      <div data-shown={shown === SHOP}>{children}</div>
+      {slides.map(({ id, url, alt }) => {
+        // Only the one to show and the next one, so the page does not wait for all of them.
+        const needed = id === target || (inView && id === next);
         return (
-          <div key={id} data-shown={position === current}>
-            {(wanted || loaded.includes(id)) && (
+          <div key={id} data-shown={id === shown}>
+            {(needed || loaded.includes(id)) && (
               // The browser of the admin already made it small.
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -126,7 +132,7 @@ export function ChangingPhotos({ photos, children }: { photos: HomePhoto[]; chil
           </button>
           {/* Screen readers only say it when the visitor is the one who changes the photo. */}
           <p className="visually-hidden" aria-live={playing ? "off" : "polite"}>
-            Foto {current + 1} de {total}
+            Foto {order.indexOf(shown) + 1} de {total}
           </p>
         </div>
       )}
