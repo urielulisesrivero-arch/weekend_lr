@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { getProfile } from "@/features/auth/server/session";
+import { HomePhotos } from "@/features/home-photos/components/home-photos";
+import { listHomePhotos } from "@/features/home-photos/server/list-home-photos";
 import { OpeningHours } from "@/features/schedule/components/opening-hours";
 import {
   listClosedDates,
@@ -19,12 +21,13 @@ import shop from "./shop.jpg";
 export const metadata: Metadata = { robots: { index: true } };
 
 export default async function HomePage() {
-  const [profile, days, closed, special, services] = await Promise.all([
+  const [profile, days, closed, special, services, photos] = await Promise.all([
     getProfile(),
     listOpeningDays(),
     listClosedDates(),
     listSpecialDates(),
     listServices(),
+    listHomePhotos(),
   ]);
   return (
     <>
@@ -65,6 +68,7 @@ export default async function HomePage() {
       </div>
       <ServicePrices services={services} />
       <Haircuts />
+      <HomePhotos photos={photos} />
       <div className="columns">
         <OpeningHours days={days} closed={closed} special={special} />
         <div>

@@ -21,6 +21,7 @@ import { startFakeGitHub } from "./fake-github.ts";
 // This deletes everything in the local Supabase. The backups go to a GitHub that is not real.
 
 const RECEIPT = "%PDF-1.4 backup";
+const PHOTO = "a photo of the home page";
 const PERSON = { email: `ana-${randomUUID()}@example.com`, password: "test-password" };
 let github: Awaited<ReturnType<typeof startFakeGitHub>>;
 let folder: string;
@@ -28,6 +29,7 @@ let database: Awaited<ReturnType<typeof connect>>;
 let storage: ReturnType<typeof connectStorage>;
 let customer: string;
 let receipt: string;
+const photo = randomUUID();
 
 const connectAuth = () =>
   createClient(env("SUPABASE_URL"), env("SUPABASE_SECRET_KEY"), {
@@ -101,6 +103,15 @@ beforeAll(async () => {
     .from("receipts")
     .upload(receipt, RECEIPT, { contentType: "application/pdf" });
   if (error) throw error;
+  await database.query(
+    `insert into public.home_photos (id, alt, position)
+     select $1, 'Un corte', coalesce(max(position), 0) + 1 from public.home_photos`,
+    [photo],
+  );
+  const home = await storage
+    .from("home")
+    .upload(`${photo}.jpg`, PHOTO, { contentType: "image/jpeg" });
+  if (home.error) throw home.error;
 });
 afterAll(async () => {
   await github.stop();
@@ -156,6 +167,7 @@ it("a backup is encrypted, and brings everything back without GitHub", async () 
 
   await deleteFiles("receipts");
   await deleteFiles("news");
+  await deleteFiles("home");
   await database.query("delete from auth.users");
   await database.query(
     "delete from public.services where not exists (select 1 from public.bookings)",
@@ -174,5 +186,7 @@ it("a backup is encrypted, and brings everything back without GitHub", async () 
   const { data } = await storage.from("receipts").download(receipt);
   expect(await data!.text()).toBe(RECEIPT);
   expect(data!.type).toBe("application/pdf");
+  const home = await storage.from("home").download(`${photo}.jpg`);
+  expect(await home.data!.text()).toBe(PHOTO);
   expect((await connectAuth().signInWithPassword(PERSON)).error).toBeNull();
 });

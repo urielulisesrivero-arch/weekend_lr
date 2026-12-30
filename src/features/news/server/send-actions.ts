@@ -6,9 +6,10 @@ import { z } from "zod";
 import { requireAdmin } from "@/features/auth/server/session";
 import { emailConfig, type EmailConfig } from "@/shared/lib/email";
 import { readFields, type FormState } from "@/shared/lib/form-state";
+import { isPreparedPhoto } from "@/shared/lib/photo";
 import { createClient } from "@/shared/lib/supabase/server";
 import { describeDelivery, messageSchema, writeEmail } from "../domain/message";
-import { isPreparedPhoto } from "../domain/photo";
+import { NEWS_PHOTO } from "../domain/photo";
 import { deliver } from "./deliver";
 import { countNewsRecipients, listNewsMessages } from "./messages";
 import { newsPhoto, savePhoto } from "./photo";
@@ -89,7 +90,7 @@ export async function composeNews(
     const photo = formData.get("photo");
     const saved =
       photo instanceof Blob &&
-      (await isPreparedPhoto(photo)) &&
+      (await isPreparedPhoto(photo, NEWS_PHOTO)) &&
       (await savePhoto(supabase, id, photo));
     if (!saved) return { message: PHOTO_NOT_SAVED, values };
   }

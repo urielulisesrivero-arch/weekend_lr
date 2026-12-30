@@ -38,6 +38,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         "/admin/missions",
         "/admin/codes",
         "/admin/news",
+        "/admin/photos",
         "/admin/statistics",
       ]) {
         await page.goto(path);

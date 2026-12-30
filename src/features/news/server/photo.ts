@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Photo } from "../domain/photo";
+import type { Photo } from "@/shared/lib/photo";
 
 const bucket = (supabase: SupabaseClient) => supabase.storage.from("news");
 const photoPath = (messageId: string) => `${messageId}.jpg`;

@@ -151,7 +151,7 @@ If Cloudflare fails and nobody can sign in, remove `TURNSTILE_SITE_KEY` from Ver
 
 ## Backups
 
-`.github/workflows/backup.yml` copies the data every day, at 4:23 in Argentina, from the project that the site uses. GitHub can start it late or skip it, so it tries again at 8:41, 12:37, and 16:53 when the day has no backup yet. The copy has the database, the accounts with their passwords, the receipts, and the photos of the news. It is encrypted before it is saved in the releases of another repository, which is private. Nothing stays in this one, which is public. Once a week, someone also [copies the last backup to a disk](#copy-one-to-a-disk).
+`.github/workflows/backup.yml` copies the data every day, at 4:23 in Argentina, from the project that the site uses. GitHub can start it late or skip it, so it tries again at 8:41, 12:37, and 16:53 when the day has no backup yet. The copy has the database, the accounts with their passwords, the receipts, and the photos of the news and of the home page. It is encrypted before it is saved in the releases of another repository, which is private. Nothing stays in this one, which is public. Once a week, someone also [copies the last backup to a disk](#copy-one-to-a-disk).
 
 What a customer asks to delete has to be gone from the backups in 30 days, counting the two that the receipts can take, as the [privacy page](#personal-data) says. So GitHub keeps each backup for 26 days, and the disk for 14, because it is only cleaned when someone uses it. If you change those numbers in `scripts/backup/layout.ts`, change that page too. A file that was deleted from the site stays until no backup has it.
 
@@ -330,6 +330,14 @@ The icons come from `src/app/icon.svg`. If the logo changes, export them again i
 The home page shows four haircuts to choose from. The chosen one is big, and turns with the mouse, a finger, or the arrow keys. Only its images are downloaded, and the others show one still picture. `public/cortes-360/` has the viewer, `haircut-360.js`, and 48 images of each haircut in two sizes. The names are in `src/features/services/components/haircuts.tsx`.
 
 Browsers keep the images for a year. After replacing any of them, change `VERSION` in that file.
+
+## Photos of the home page
+
+Admins add, order, and delete them in "Fotos". There can be 12, and without any the home page does not show that part. The limit is in `MAX_HOME_PHOTOS` and in `add_home_photo`, in `20261229000500_home_photos.sql`, so change both places together.
+
+The browser of the admin makes each photo smaller, up to 800 pixels wide and 300 KB, and removes the data that phones add, such as the place. Phones load each photo only when the visitor gets near it. The files are in the public `home` bucket of Supabase. The bucket has the same limit of size as `HOME_PHOTO`.
+
+Deleting a photo also deletes its file. Whoever saw it can still have a copy in the browser for an hour, and the [backups](#backups) keep it for up to 30 days.
 
 ## Folder structure
 

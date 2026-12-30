@@ -29,6 +29,7 @@ export default function AdminLayout({
     { href: "/admin/schedule", label: "Días y horarios", icon: "clock" },
     { href: "/admin/users", label: "Usuarios", icon: "users" },
     { href: "/admin/news", label: "Novedades", icon: "megaphone" },
+    { href: "/admin/photos", label: "Fotos", icon: "photo" },
     { href: "/admin/statistics", label: "Estadísticas", icon: "chart" },
     { href: "/admin/settings", label: "Pagos y contacto", icon: "wallet" },
     { href: "/profile", label: "Mi perfil", icon: "user" },
