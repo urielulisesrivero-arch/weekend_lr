@@ -880,6 +880,8 @@ summary {
 /* It has its size before the photos load, so the page does not jump. */
 .changing-photos {
   position: relative;
+  isolation: isolate;
+  overflow: hidden;
   width: 100%;
   aspect-ratio: 1024 / 628;
 }
@@ -899,19 +901,31 @@ summary {
   height: 100%;
   object-fit: cover;
 }
+/* The new photo appears over the last one, which waits below, so it never gets dark between them.
+   Nothing moves, so the people who asked their device for less movement see it too. */
+.changing-photos > [data-shown="true"] {
+  z-index: 1;
+  transition: opacity 0.9s ease-in-out;
+}
 .changing-photos > [data-shown="false"] {
   visibility: hidden;
   opacity: 0;
+  transition:
+    opacity 0s 0.9s,
+    visibility 0s 0.9s;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .changing-photos > [data-shown] {
-    transition:
-      opacity 0.6s,
-      visibility 0.6s;
+  .changing-photos > [data-shown="true"] img {
+    transition: transform 7s ease-out;
+  }
+  .changing-photos > [data-shown="false"] img {
+    transform: scale(1.05);
+    transition: transform 0s 0.9s;
   }
 }
 .photo-buttons {
   position: absolute;
+  z-index: 2;
   inset: auto 0.75rem 0.75rem auto;
   display: flex;
   gap: 0.375rem;

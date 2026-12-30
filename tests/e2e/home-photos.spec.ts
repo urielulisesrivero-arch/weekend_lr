@@ -156,6 +156,10 @@ test.describe("the photos at the top", () => {
     await expect(shownPhoto(page)).toHaveAccessibleName(first);
     await forward(page).click();
     await expect(shownPhoto(page)).not.toHaveAccessibleName(first);
+    // It still appears little by little, because that is not movement.
+    const slide = photos(page).locator('[data-shown="true"]');
+    await expect(slide).toHaveCSS("transition", /^opacity 0\.9s/);
+    await expect(shownPhoto(page)).toHaveCSS("transform", "none");
   });
 
   test("wait for the one that the visitor asked for", async ({ page }) => {
