@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { ConfirmButton } from "@/shared/components/confirm-button";
 import { ResultMessage } from "@/shared/components/result-message";
-import { MANY_HOME_PHOTOS, MAX_HOME_PHOTOS } from "../domain/home-photo";
+import { MAX_HOME_PHOTOS } from "../domain/home-photo";
 import { changeHomePhoto } from "../server/actions";
 import type { HomePhoto } from "../server/list-home-photos";
 import { AddHomePhoto } from "./add-home-photo";
@@ -13,14 +13,14 @@ export function HomePhotosEditor({ photos }: { photos: HomePhoto[] }) {
   return (
     <>
       <p>
-        Se ven en la página principal, en este orden. Puedes tener hasta {MAX_HOME_PHOTOS}. Si no
-        hay ninguna, esa parte no aparece.
+        Van pasando arriba en la página principal, en este orden, después de la foto del local.
+        Puedes tener hasta {MAX_HOME_PHOTOS}. Si no hay ninguna, queda solo la del local.
       </p>
-      {photos.length < MAX_HOME_PHOTOS ? <AddHomePhoto /> : <p>{MANY_HOME_PHOTOS}</p>}
+      <AddHomePhoto full={photos.length >= MAX_HOME_PHOTOS} />
       <h2>Fotos que se ven ahora</h2>
       <ResultMessage state={state} />
       {photos.length === 0 && <p>Todavía no hay fotos.</p>}
-      <ul className="photos editable">
+      <ul className="photos">
         {photos.map(({ id, url, alt }, index) => (
           <li key={id}>
             {/* eslint-disable-next-line @next/next/no-img-element */}

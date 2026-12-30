@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { getProfile } from "@/features/auth/server/session";
-import { HomePhotos } from "@/features/home-photos/components/home-photos";
+import { ChangingPhotos } from "@/features/home-photos/components/changing-photos";
 import { listHomePhotos } from "@/features/home-photos/server/list-home-photos";
 import { OpeningHours } from "@/features/schedule/components/opening-hours";
 import {
@@ -59,16 +59,17 @@ export default async function HomePage() {
             </>
           )}
         </div>
-        <Image
-          src={shop}
-          alt="El local por dentro, con los sillones de la barbería y los percheros de ropa"
-          sizes="(max-width: 60rem) 100vw, 50vw"
-          preload
-        />
+        <ChangingPhotos photos={photos}>
+          <Image
+            src={shop}
+            alt="El local por dentro, con los sillones de la barbería y los percheros de ropa"
+            sizes="(max-width: 60rem) 100vw, 50vw"
+            preload
+          />
+        </ChangingPhotos>
       </div>
       <ServicePrices services={services} />
       <Haircuts />
-      <HomePhotos photos={photos} />
       <div className="columns">
         <OpeningHours days={days} closed={closed} special={special} />
         <div>

@@ -27,6 +27,30 @@ async function addPhoto(page: Page, alt: string) {
   await expect(page.getByLabel("Elegir una foto")).toBeVisible();
 }
 
+const SHOP = /^El local por dentro/;
+const photos = (page: Page) => page.getByRole("group", { name: "Fotos de la barbería" });
+/** While one takes the place of the other, both are in view. */
+const shownPhoto = (page: Page) => photos(page).locator('[data-shown="true"] img');
+const forward = (page: Page) => page.getByRole("button", { name: "Foto siguiente" });
+
+/** The descriptions of the photos in the order that a visitor sees them, from the first one. */
+async function readPhotos(page: Page) {
+  await page.goto("/");
+  await expect(shownPhoto(page)).toHaveAccessibleName(SHOP);
+  const counter = photos(page).getByText(/^Foto \d+ de \d+$/);
+  if ((await counter.count()) === 0) return [];
+  const pause = page.getByRole("button", { name: "Pausar las fotos" });
+  if (await pause.isVisible()) await pause.click();
+  const total = Number((await counter.innerText()).split(" ").at(-1));
+  const seen: string[] = [];
+  for (let position = 2; position <= total; position++) {
+    await forward(page).click();
+    await expect(counter).toHaveText(`Foto ${position} de ${total}`, { timeout: 1_000 });
+    seen.push((await shownPhoto(page).getAttribute("alt"))!);
+  }
+  return seen;
+}
+
 test("an admin adds, orders, and deletes the photos of the home page", async ({
   page,
   browser,
@@ -43,24 +67,11 @@ test("an admin adds, orders, and deletes the photos of the home page", async ({
 
   // Someone without an account.
   const visitor = await (await browser.newContext()).newPage();
-  const shown = async () => {
-    await visitor.goto("/");
-    const photos = visitor.getByRole("region", { name: "Nuestro trabajo" }).getByRole("img");
-    const all = await photos.evaluateAll((items) => items.map((item) => item.getAttribute("alt")));
-    // The other tests can have photos too.
-    return all.filter((alt) => alt === first || alt === second);
-  };
-  expect(await shown()).toEqual([first, second]);
-  const photo = visitor.getByRole("img", { name: first });
-  await photo.scrollIntoViewIfNeeded();
-  // It loads, small, and nothing blocks it.
-  await expect
-    .poll(() => photo.evaluate((item: HTMLImageElement) => item.naturalWidth))
-    .toBeGreaterThan(0);
-  expect(await photo.evaluate((item: HTMLImageElement) => item.naturalWidth)).toBeLessThanOrEqual(
-    800,
-  );
-  const address = (await photo.getAttribute("src"))!;
+  // The other tests can have photos too.
+  const shown = async () =>
+    (await readPhotos(visitor)).filter((alt) => alt === first || alt === second);
+  // The photos of another test can go away while the visitor looks at them.
+  await expect(async () => expect(await shown()).toEqual([first, second])).toPass();
   expect((await new AxeBuilder({ page: visitor }).analyze()).violations).toEqual([]);
 
   // The photo of another test can be in the middle.
@@ -70,10 +81,93 @@ test("an admin adds, orders, and deletes the photos of the home page", async ({
     expect(await shown()).toEqual([second, first]);
   }).toPass();
 
+  const address = (await visitor.locator(`img[alt="${first}"]`).getAttribute("src"))!;
+  expect((await visitor.request.get(address)).ok()).toBe(true);
   await page.getByRole("button", { name: `Borrar la foto: ${first}` }).click();
   await page.getByRole("button", { name: "Sí, continuar" }).click();
   await expect(page.getByText("Borramos la foto.")).toBeVisible();
   await expect(page.getByText(first!)).toHaveCount(0);
-  expect(await shown()).toEqual([second]);
+  await expect(async () => expect(await shown()).toEqual([second])).toPass();
   expect((await visitor.request.get(address)).ok()).toBe(false);
+});
+
+test.describe("the photos at the top", () => {
+  test.beforeEach(async ({ page }) => {
+    const id = randomUUID();
+    const file = await page.screenshot({ type: "jpeg" });
+    const service = serviceClient();
+    const upload = await service.storage
+      .from("home")
+      .upload(`${id}.jpg`, file, { contentType: "image/jpeg" });
+    if (upload.error) throw upload.error;
+    const alt = `Foto ${id}`;
+    names.push(alt);
+    // Before the ones of the other tests, so it is always the second one.
+    const position = -Math.floor(Math.random() * 1_000_000_000);
+    const { error } = await service.from("home_photos").insert({ id, alt, position });
+    if (error) throw error;
+  });
+
+  test("change by themselves, until the visitor pauses them", async ({ page }) => {
+    await page.clock.install();
+    await page.goto("/");
+    const photo = shownPhoto(page);
+    await expect(photo).toHaveAccessibleName(SHOP);
+    // The next one has to load first.
+    await expect(photos(page).locator("img")).toHaveCount(2);
+    await expect(async () => {
+      await page.clock.runFor(6_000);
+      await expect(photo).toHaveAccessibleName(/^(?!El local)/, { timeout: 500 });
+    }).toPass();
+
+    await page.getByRole("button", { name: "Pausar las fotos" }).click();
+    const name = await photo.getAttribute("alt");
+    await page.clock.runFor(60_000);
+    await expect(photo).toHaveAccessibleName(name!);
+    await expect(page.getByRole("button", { name: "Pasar las fotos solas" })).toBeVisible();
+    await page.getByRole("button", { name: "Foto anterior" }).click();
+    await expect(photo).toHaveAccessibleName(SHOP);
+  });
+
+  test("do not move for the people who asked for less movement", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.clock.install();
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Pasar las fotos solas" })).toBeVisible();
+    await expect(photos(page).locator("img")).toHaveCount(2);
+    await page.clock.runFor(60_000);
+    const photo = shownPhoto(page);
+    await expect(photo).toHaveAccessibleName(SHOP);
+    await forward(page).click();
+    await expect(photo).toHaveAccessibleName(/^(?!El local)/);
+  });
+
+  test("change with a finger", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const photo = shownPhoto(page);
+    await expect(photos(page).locator("img")).toHaveCount(2);
+    const swipe = (x: number, y: number) =>
+      photos(page).evaluate(
+        (box, move) => {
+          const send = (type: string, clientX: number, clientY: number) => {
+            const touch = new Touch({ identifier: 1, target: box, clientX, clientY });
+            const touches = type === "touchend" ? [] : [touch];
+            const changed = { touches, changedTouches: [touch], bubbles: true };
+            box.dispatchEvent(new TouchEvent(type, changed));
+          };
+          send("touchstart", 200, 200);
+          send("touchend", 200 + move.x, 200 + move.y);
+        },
+        { x, y },
+      );
+    // Going down the page, or a tap.
+    await swipe(-50, 200);
+    await swipe(-5, 0);
+    await expect(photo).toHaveAccessibleName(SHOP);
+    await swipe(-100, 10);
+    await expect(photo).toHaveAccessibleName(/^(?!El local)/);
+    await swipe(100, 10);
+    await expect(photo).toHaveAccessibleName(SHOP);
+  });
 });

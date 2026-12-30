@@ -22,6 +22,10 @@ const ICONS = {
   copy: <path d="M9 9h11v11H9zM5.5 15H4V4h11v1.5" />,
   upload: <path d="M12 15.5V4M7 8.5 12 3.5l5 5M4 14.5V20h16v-5.5" />,
   receipt: <path d="M5 3v18l2.3-1.7L9.7 21l2.3-1.7 2.3 1.7 2.4-1.7L19 21V3zM8.5 8h7M8.5 12h7" />,
+  back: <path d="m14.5 5-7 7 7 7" />,
+  forward: <path d="m9.5 5 7 7-7 7" />,
+  pause: <path d="M8.5 5.5v13M15.5 5.5v13" />,
+  play: <path d="M8 5.5v13l10.5-6.5z" />,
   check: <path d="m4.5 12.5 5 5L19.5 7" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
   absent: (

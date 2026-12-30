@@ -333,9 +333,11 @@ Browsers keep the images for a year. After replacing any of them, change `VERSIO
 
 ## Photos of the home page
 
-Admins add, order, and delete them in "Fotos". There can be 12, and without any the home page does not show that part. The limit is in `MAX_HOME_PHOTOS` and in `add_home_photo`, in `20261229000500_home_photos.sql`, so change both places together.
+The photo at the top changes every 6 seconds. The first one is always the shop, `src/app/(public)/shop.jpg`, and then come the ones that the admins add, order, and delete in "Fotos". Visitors can go back and forward with the buttons or with a finger, and pause them. They do not change by themselves for the people who asked their device for less movement.
 
-The browser of the admin makes each photo smaller, up to 800 pixels wide and 300 KB, and removes the data that phones add, such as the place. Phones load each photo only when the visitor gets near it. The files are in the public `home` bucket of Supabase. The bucket has the same limit of size as `HOME_PHOTO`.
+There can be 12. The limit is in `MAX_HOME_PHOTOS` and in `add_home_photo`, in `20261229000500_home_photos.sql`, so change both places together.
+
+The browser of the admin makes each photo smaller, up to 1400 pixels and 400 KB, and removes the data that phones add, such as the place. The page loads one photo at a time, and only while they are in view. The files are in the public `home` bucket of Supabase. The bucket has the same limit of size as `HOME_PHOTO`, set in `20261229000600_larger_home_photos.sql`.
 
 Deleting a photo also deletes its file. Whoever saw it can still have a copy in the browser for an hour, and the [backups](#backups) keep it for up to 30 days.
 
