@@ -52,7 +52,8 @@ test("a customer books with the money in favor, and an admin settles the differe
 
   const context = await browser.newContext();
   const admin = await context.newPage();
-  await loginAsAdmin(admin, await createAccount("admin"));
+  const author = await createAccount("admin");
+  await loginAsAdmin(admin, author);
   await admin.goto("/admin/bookings");
   const booking = admin.getByRole("listitem").filter({ hasText: customer.fullName });
   await expect(booking).toContainText("Pendiente: falta que lo confirmemos");
@@ -80,6 +81,12 @@ test("a customer books with the money in favor, and an admin settles the differe
   await expect(form.getByRole("status")).toContainText("Guardamos la nota.");
   await expect(admin.getByText("Sin saldo.")).toBeVisible();
   await expect(admin.getByRole("listitem").first()).toContainText("Pagó la diferencia (+$2.000)");
+  await expect(admin.getByRole("listitem").first()).toContainText(
+    `La escribió ${author.fullName}.`,
+  );
+  // The other note was not written from the panel, and the use of the balance is not a note.
+  await expect(admin.getByText("Se escribió sin una cuenta de admin.")).toHaveCount(1);
+  await expect(admin.getByText("La escribió")).toHaveCount(1);
   await context.close();
 
   await page.goto("/bookings");

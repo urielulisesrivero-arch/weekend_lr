@@ -107,6 +107,7 @@ const SECTIONS = [
   ["Novedades", "/admin/news"],
   ["Fotos", "/admin/photos"],
   ["Estadísticas", "/admin/statistics"],
+  ["Cambios", "/admin/changes"],
   ["Pagos y contacto", "/admin/settings"],
   ["Mi perfil", "/profile"],
 ] as const;
@@ -175,7 +176,7 @@ for (const width of [768, 1280]) {
     await loginAsAdmin(page, await createAccount("admin"));
     const menu = page.getByRole("navigation", { name: "Panel de admin" });
     await expect(menu.getByRole("button")).toHaveCount(0);
-    await expect(menu.getByRole("link")).toHaveCount(12);
+    await expect(menu.getByRole("link")).toHaveCount(13);
     for (const link of await menu.getByRole("link").all()) {
       await expect(link).toBeInViewport({ ratio: 1 });
     }
@@ -196,7 +197,7 @@ test("on a phone that cannot open the rest of the menu, all of it is in view", a
   await loginAsAdmin(page, await createAccount("admin"));
   await page.goto("/admin/bookings");
   const menu = page.getByRole("navigation", { name: "Panel de admin" });
-  await expect(menu.getByRole("link")).toHaveCount(12);
+  await expect(menu.getByRole("link")).toHaveCount(13);
   await expect(menu.getByRole("button", { name: "Más" })).toBeHidden();
   for (const link of await menu.getByRole("link").all()) {
     await expect(link).toBeInViewport({ ratio: 1 });

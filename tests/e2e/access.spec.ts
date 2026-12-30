@@ -13,6 +13,7 @@ for (const path of [
   "/admin/schedule",
   "/admin/settings",
   "/admin/points",
+  "/admin/changes",
 ]) {
   test(`visitors are sent from ${path} to sign in`, async ({ page }) => {
     await page.goto(path);

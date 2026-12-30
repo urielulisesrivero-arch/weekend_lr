@@ -49,6 +49,11 @@ export default async function PrivacyPage() {
           barbería puede agregar notas sobre tu saldo.
         </li>
         <li>
+          <strong>Los cambios que la barbería hace en tu cuenta:</strong> si corrige tu fecha de
+          nacimiento, o da de baja o reactiva tu cuenta, queda anotado qué cambió, cuándo y quién lo
+          hizo.
+        </li>
+        <li>
           <strong>Si aceptas novedades:</strong> cuándo aceptaste y qué mensajes te enviamos. Puedes
           dejar de recibirlas cuando quieras, desde tu perfil o desde cada correo.
         </li>
@@ -136,7 +141,8 @@ export default async function PrivacyPage() {
       <p>
         Al eliminar tus datos se borran tu cuenta, tus puntos, tu saldo y sus notas. Los
         comprobantes se borran en los dos días siguientes. Quedan el día, el servicio y el precio de
-        tus turnos, sin nada que diga que eran tuyos, para las cuentas de la barbería. No se puede
+        tus turnos, sin nada que diga que eran tuyos, para las cuentas de la barbería. También queda
+        anotado cuándo se eliminó una cuenta y quién lo hizo, sin decir de quién era. No se puede
         deshacer. Los correos que ya te enviamos pueden seguir un tiempo en los registros de Brevo.
       </p>
 
