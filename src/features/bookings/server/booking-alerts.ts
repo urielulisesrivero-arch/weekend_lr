@@ -44,7 +44,7 @@ export async function alertAdmins(bookingId: string, change: "booked" | "cancell
     const { data: booking, error } = await supabase
       .from("bookings")
       .select(
-        `customer_id, booking_date, paid_with_balance, services(name), point_movements(kind),
+        `customer_id, booking_date, price_cents, paid_with_balance, pay_at_shop, services(name), point_movements(kind),
          customer:profiles!bookings_customer_id_fkey(full_name)`,
       )
       .eq("id", bookingId)

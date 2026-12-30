@@ -14,6 +14,7 @@ const valid = {
   price_cents: "1500000",
   discount: "AB12C",
   balance_cents: "",
+  pay_at_shop: "false",
 };
 
 it("accepts a service, a day, a receipt, and the price", () => {
@@ -22,6 +23,7 @@ it("accepts a service, a day, a receipt, and the price", () => {
     price_cents: 1500000,
     discount: { code: "AB12C", birthday: false },
     balance_cents: null,
+    pay_at_shop: false,
   });
 });
 
@@ -36,18 +38,29 @@ it("needs no receipt when it is paid with the balance", () => {
 });
 
 it.each([
-  ["cancelled", true, false, true],
-  ["cancelled", false, false, false],
-  ["cancelled", false, true, true],
-  ["rejected", false, true, true],
-  ["rejected", false, false, false],
-  ["no_show", true, true, true],
-  ["no_show", true, false, true],
-  ["confirmed", true, true, false],
+  ["cancelled", true, "transfer", true],
+  ["cancelled", false, "transfer", false],
+  ["cancelled", false, "balance", true],
+  ["cancelled", false, "shop", false],
+  ["cancelled", true, "shop", true],
+  ["rejected", false, "balance", true],
+  ["rejected", false, "transfer", false],
+  ["no_show", true, "balance", true],
+  ["no_show", true, "transfer", true],
+  ["no_show", false, "shop", false],
+  ["no_show", true, "shop", true],
+  ["confirmed", true, "balance", false],
 ] as const)(
-  "for a %s booking, confirmed %s and paid with the balance %s, the payment is in favor: %s",
-  (status, was_confirmed, paid_with_balance, expected) => {
-    expect(isPaymentInFavor({ status, was_confirmed, paid_with_balance })).toBe(expected);
+  "for a %s booking, confirmed %s and paid with %s, the payment is in favor: %s",
+  (status, was_confirmed, payment, expected) => {
+    expect(
+      isPaymentInFavor({
+        status,
+        was_confirmed,
+        paid_with_balance: payment === "balance",
+        pay_at_shop: payment === "shop",
+      }),
+    ).toBe(expected);
   },
 );
 
@@ -69,6 +82,7 @@ it.each([
   [{ message: "balance_not_available" }, "Ya no tienes plata a favor"],
   [{ message: "balance_changed" }, "Tu plata a favor cambió"],
   [{ message: "too_many_pending" }, "Ya tienes 5 turnos pendientes"],
+  [{ message: "unpaid_booking_pending" }, "Ya tienes un turno para pagar en el local"],
   [{ message: "receipt_required" }, "No encontramos el comprobante"],
   [{ message: "duplicate key value", code: "23505" }, "Ese comprobante ya se usó"],
   [{ message: "anything else" }, "No pudimos reservar"],
@@ -81,7 +95,9 @@ it.each([
   ["pending", "2026-12-24", "todavía no lo confirmamos"],
   ["confirmed", "2026-12-24", "para cancelarlo, escríbenos"],
 ] as const)("tells the customer what to do about a %s booking for %s", (status, day, text) => {
-  expect(describeDay({ status, booking_date: day }, "2026-12-24")).toContain(text);
+  expect(describeDay({ status, pay_at_shop: false, booking_date: day }, "2026-12-24")).toContain(
+    text,
+  );
 });
 
 it.each([
@@ -90,7 +106,21 @@ it.each([
   ["cancelled", "2026-12-24"],
   ["rejected", "2026-12-23"],
 ] as const)("says nothing about the day of a %s booking for %s", (status, day) => {
-  expect(describeDay({ status, booking_date: day }, "2026-12-24")).toBe("");
+  expect(describeDay({ status, pay_at_shop: false, booking_date: day }, "2026-12-24")).toBe("");
+});
+
+it.each([
+  ["2026-12-23", "no registramos tu pago"],
+  ["2026-12-24", "Es hoy: para cancelarlo, escríbenos."],
+])("does not ask to write before coming to pay at the shop on %s", (day, text) => {
+  const booking = { status: "pending", pay_at_shop: true } as const;
+  expect(describeDay({ ...booking, booking_date: day }, "2026-12-24")).toContain(text);
+  expect(describeDay({ ...booking, booking_date: "2026-12-25" }, "2026-12-24")).toBe("");
+});
+
+it("needs no receipt when it is paid at the shop", () => {
+  const booking = bookingSchema.parse({ ...valid, receipt_path: "", pay_at_shop: "true" });
+  expect(booking.pay_at_shop).toBe(true);
 });
 
 it("says what is missing to book", () => {

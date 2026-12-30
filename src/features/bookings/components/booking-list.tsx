@@ -8,7 +8,14 @@ import { ConfirmButton } from "@/shared/components/confirm-button";
 import { Icon } from "@/shared/components/icon";
 import { Link } from "@/shared/components/link";
 import { ResultMessage } from "@/shared/components/result-message";
-import { describeDay, describeStatus, isActive, isPaymentInFavor } from "../domain/booking";
+import {
+  describeDay,
+  describeStatus,
+  isActive,
+  isPaymentInFavor,
+  isUnpaid,
+  SHOP_PAYMENT_NOTICE,
+} from "../domain/booking";
 import { canCancel, cancelWarning } from "../domain/cancel";
 import { cancelBooking } from "../server/actions";
 import type { CustomerBooking } from "../server/list-bookings";
@@ -40,6 +47,7 @@ export function BookingList({ upcoming, past, today }: Props) {
                 {booking.to_pay > 0 && (
                   <p>
                     <strong>En la barbería pagas ${formatPesos(booking.to_pay)}.</strong>
+                    {isUnpaid(booking) && ` ${SHOP_PAYMENT_NOTICE}`}
                   </p>
                 )}
                 {booking.hours ? (

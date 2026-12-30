@@ -16,10 +16,15 @@ it.each([
 });
 
 it("promises the payment only when the shop already has it", () => {
-  const warning = (status: "pending" | "confirmed", paid_with_balance = false) =>
-    cancelWarning({ status, paid_with_balance });
+  const warning = (
+    status: "pending" | "confirmed",
+    paid_with_balance = false,
+    pay_at_shop = false,
+  ) => cancelWarning({ status, paid_with_balance, pay_at_shop });
   expect(warning("confirmed")).toContain("el pago queda a tu favor");
   expect(warning("pending", true)).toContain("el pago queda a tu favor");
+  expect(warning("pending", false, true)).toContain("no debes nada");
+  expect(warning("confirmed", false, true)).toContain("el pago queda a tu favor");
   expect(warning("pending")).toContain("ni queda a tu favor");
   expect(warning("confirmed")).toContain("se anulan los códigos que todavía no usaste");
 });

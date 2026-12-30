@@ -17,21 +17,35 @@ export type BookingPayment = {
   was_confirmed: boolean;
   /** Paid with money that the customer had in favor, so there is no receipt. */
   paid_with_balance: boolean;
+  /** Booked without a transfer. It is paid once an admin records it, which confirms the booking. */
+  pay_at_shop: boolean;
 };
+
+/** Whether the customer still has to pay the whole booking at the shop. */
+export function isUnpaid({ status, pay_at_shop }: Pick<BookingPayment, "status" | "pay_at_shop">) {
+  return status === "pending" && pay_at_shop;
+}
 
 /** The status as the customer reads it. A booking paid with the balance has no payment to confirm. */
 export function describeStatus({
   status,
   paid_with_balance,
-}: Pick<BookingPayment, "status" | "paid_with_balance">) {
+  pay_at_shop,
+}: Omit<BookingPayment, "was_confirmed">) {
+  if (isUnpaid({ status, pay_at_shop })) return "Reservado: pagas en el local";
   return status === "pending" && paid_with_balance
     ? "Pendiente: falta que lo confirmemos"
     : STATUS_LABELS[status];
 }
 
 /** Whether the payment went to the balance of the customer. The database moves the money. */
-export function isPaymentInFavor({ status, was_confirmed, paid_with_balance }: BookingPayment) {
-  if (status === "no_show") return true;
+export function isPaymentInFavor({
+  status,
+  was_confirmed,
+  paid_with_balance,
+  pay_at_shop,
+}: BookingPayment) {
+  if (status === "no_show") return was_confirmed || !pay_at_shop;
   if (paid_with_balance) return status === "cancelled" || status === "rejected";
   return status === "cancelled" && was_confirmed;
 }
@@ -43,9 +57,18 @@ export function isActive(status: BookingStatus) {
 
 /** What the customer has to do about a booking whose day came. Empty when there is nothing to do. */
 export function describeDay(
-  { status, booking_date }: { status: BookingStatus; booking_date: string },
+  {
+    status,
+    pay_at_shop,
+    booking_date,
+  }: Pick<BookingPayment, "status" | "pay_at_shop"> & { booking_date: string },
   today: string,
 ) {
+  if (isUnpaid({ status, pay_at_shop }) && booking_date <= today) {
+    return booking_date < today
+      ? "Ese día ya pasó y no registramos tu pago. Si viniste, escríbenos."
+      : "Es hoy: para cancelarlo, escríbenos.";
+  }
   if (status === "pending" && booking_date < today) {
     return "Ese día ya pasó y no llegamos a confirmarlo. Escríbenos para resolverlo.";
   }
@@ -60,6 +83,10 @@ export function describeDay(
  * trigger has the same number.
  */
 export const MAX_PENDING = 5;
+
+/** Said before booking, with the bookings, and in the reminder. */
+export const SHOP_PAYMENT_NOTICE =
+  "Los turnos pagados por transferencia tienen prioridad. Si pagas en el local, puede que tengas que esperar más.";
 
 const list = new Intl.ListFormat("es");
 
@@ -89,6 +116,8 @@ export const bookingSchema = z
     service_id: z.guid("Elige un servicio."),
     date: z.iso.date("Elige un día."),
     receipt_path: z.string(),
+    /** Whether the customer pays at the shop instead of now. */
+    pay_at_shop: z.string().transform((value) => value === "true"),
     /** The price the customer saw. The database refuses the booking if it is not the current one. */
     price_cents: z
       .string()
@@ -100,13 +129,14 @@ export const bookingSchema = z
       birthday: value === BIRTHDAY,
     })),
   })
-  .refine((booking) => booking.balance_cents !== null || booking.receipt_path, {
-    path: ["receipt_path"],
-    message: "Sube el comprobante.",
-  });
+  .refine(
+    (booking) =>
+      booking.balance_cents !== null || booking.pay_at_shop || booking.receipt_path !== "",
+    { path: ["receipt_path"], message: "Sube el comprobante." },
+  );
 
 const DAY_NOT_AVAILABLE =
-  "Ese día ya no está disponible. Elige otro. No hace falta volver a subir el comprobante.";
+  "Ese día ya no está disponible. Elige otro. Si ya subiste el comprobante, no hace falta volver a subirlo.";
 
 const MESSAGES: Record<string, string> = {
   day_closed: DAY_NOT_AVAILABLE,
@@ -122,6 +152,8 @@ const MESSAGES: Record<string, string> = {
   balance_not_available: "Ya no tienes plata a favor. Transfiere el total y sube el comprobante.",
   balance_changed: "Tu plata a favor cambió. Revisa cuánto te queda y vuelve a reservar.",
   too_many_pending: `Ya tienes ${MAX_PENDING} turnos pendientes, que es el máximo. Podrás reservar otro cuando confirmemos alguno. Si ya transferiste, escríbenos.`,
+  unpaid_booking_pending:
+    "Ya tienes un turno para pagar en el local. Para reservar otro, paga este por transferencia.",
   receipt_required: "No encontramos el comprobante. Vuelve a subirlo.",
 };
 

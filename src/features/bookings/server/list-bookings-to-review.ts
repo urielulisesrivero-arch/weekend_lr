@@ -1,8 +1,9 @@
+import { shopToday } from "@/features/schedule/domain/closed-date";
 import { createClient } from "@/shared/lib/supabase/server";
 import { amountToCollect } from "@/features/payments/domain/balance";
 import { isReceiptDeleted } from "@/features/payments/domain/receipt";
 import { listBalances } from "@/features/payments/server/balance";
-import { isActive } from "../domain/booking";
+import { isActive, isUnpaid } from "../domain/booking";
 import type { RepeatedReceipt } from "../domain/repeated-receipt";
 import type { ReviewView } from "../domain/review";
 import { withPayment, type BookingRow, type CustomerBooking } from "./list-bookings";
@@ -17,7 +18,7 @@ export type BookingToReview = CustomerBooking & {
   repeated: RepeatedReceipt[];
   /** The daily task deletes the ones of the old cancelled and rejected bookings. */
   receipt_deleted: boolean;
-  /** What the customer still has to pay at the shop, in cents. */
+  /** What the customer still has to pay at the shop, in cents: the whole price, or the difference. */
   to_collect: number;
 };
 
@@ -30,13 +31,17 @@ type Row = Omit<
 
 const PAGE_SIZE = 50;
 
+/** The ones to pay at the shop have nothing to answer until their day passes. */
+const needsAnswer = (today: string) => `pay_at_shop.is.false,booking_date.lt.${today}`;
+
 /** How many bookings wait for an answer. Zero if it fails, because the menu works without it. */
 export async function countPendingBookings() {
   const supabase = await createClient();
   const { count } = await supabase
     .from("bookings")
     .select("id", { count: "exact", head: true })
-    .eq("status", "pending");
+    .eq("status", "pending")
+    .or(needsAnswer(shopToday()));
   return count ?? 0;
 }
 
@@ -50,19 +55,31 @@ async function listRepeatedReceipts(bookingIds: string[]) {
   return data as (RepeatedReceipt & { booking_id: string })[];
 }
 
+function toCollect(
+  row: Pick<Row, "status" | "pay_at_shop" | "price_cents" | "balance_due_cents">,
+  balance: number,
+) {
+  if (isUnpaid(row)) return row.price_cents;
+  return isActive(row.status) ? amountToCollect(row.balance_due_cents, balance) : 0;
+}
+
 /**
  * One page of bookings. Row-level security returns every booking only to admins.
- * Confirmed bookings move to the history the day after.
+ * Confirmed bookings move to the history the day after. The ones to come include the ones to pay at
+ * the shop, and in each day the ones paid by transfer go first, because they have priority.
  */
 export async function listBookingsToReview(view: ReviewView, page: number, today: string) {
   const supabase = await createClient();
   const table = supabase.from("bookings").select(
-    `id, booking_date, price_cents, points, status, birthday_year, paid_with_balance, rejection_reason, reviewed_at, balance_due_cents, services(name), point_movements(kind),
+    `id, booking_date, price_cents, points, status, birthday_year, paid_with_balance, pay_at_shop, rejection_reason, reviewed_at, balance_due_cents, services(name), point_movements(kind),
        customer:profiles!bookings_customer_id_fkey(id, full_name, phone, birth_date)`,
   );
   const filtered = {
-    pending: () => table.eq("status", "pending"),
-    upcoming: () => table.eq("status", "confirmed").gte("booking_date", today),
+    pending: () => table.eq("status", "pending").or(needsAnswer(today)),
+    upcoming: () =>
+      table
+        .gte("booking_date", today)
+        .or("status.eq.confirmed,and(status.eq.pending,pay_at_shop.is.true)"),
     history: () =>
       table.or(
         `status.in.(rejected,cancelled,no_show),and(status.eq.confirmed,booking_date.lt.${today})`,
@@ -70,8 +87,8 @@ export async function listBookingsToReview(view: ReviewView, page: number, today
   }[view]();
   const first = (page - 1) * PAGE_SIZE;
   const ascending = view !== "history";
-  const { data, error } = await filtered
-    .order("booking_date", { ascending })
+  const byDay = filtered.order("booking_date", { ascending });
+  const { data, error } = await (view === "upcoming" ? byDay.order("pay_at_shop") : byDay)
     .order("created_at", { ascending })
     .order("id")
     // One more than the page, to know whether there is another one.
@@ -90,7 +107,7 @@ export async function listBookingsToReview(view: ReviewView, page: number, today
       return {
         ...withPayment(row),
         balance,
-        to_collect: isActive(row.status) ? amountToCollect(row.balance_due_cents, balance) : 0,
+        to_collect: toCollect(row, balance),
         repeated: repeated.filter(({ booking_id }) => booking_id === row.id),
         receipt_deleted: isReceiptDeleted(row, Date.now()),
       };

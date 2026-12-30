@@ -1,4 +1,4 @@
-import { isActive, type BookingPayment, type BookingStatus } from "./booking";
+import { isActive, isUnpaid, type BookingPayment, type BookingStatus } from "./booking";
 
 /** Whether the customer can still cancel, until the day before. The database checks it again. */
 export function canCancel(booking: { status: BookingStatus; booking_date: string }, today: string) {
@@ -9,7 +9,11 @@ export function canCancel(booking: { status: BookingStatus; booking_date: string
 export function cancelWarning({
   status,
   paid_with_balance,
-}: Pick<BookingPayment, "status" | "paid_with_balance">) {
+  pay_at_shop,
+}: Omit<BookingPayment, "was_confirmed">) {
+  if (isUnpaid({ status, pay_at_shop })) {
+    return "Todavía no pagaste, así que no debes nada. Se devuelven los puntos que canjeaste para este turno.";
+  }
   return status === "confirmed" || paid_with_balance
     ? "No se devuelve el dinero: el pago queda a tu favor para reservar otro día. Se quitan los puntos que sumó este turno y se devuelven los que canjeaste para él. Si después no te alcanzan los puntos, se anulan los códigos que todavía no usaste."
     : "Todavía no confirmamos tu pago. Si cancelas ahora, no se devuelve el dinero ni queda a tu favor. Si ya transferiste, espera a que lo confirmemos. Se devuelven los puntos que canjeaste para este turno.";

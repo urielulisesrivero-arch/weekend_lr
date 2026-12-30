@@ -35,7 +35,7 @@ export async function listCustomerBookings(customerId: string): Promise<Customer
   const { data, error } = await supabase
     .from("bookings")
     .select(
-      "id, booking_date, price_cents, status, birthday_year, paid_with_balance, rejection_reason, balance_due_cents, services(name), point_movements(kind)",
+      "id, booking_date, price_cents, status, birthday_year, paid_with_balance, pay_at_shop, rejection_reason, balance_due_cents, services(name), point_movements(kind)",
     )
     .eq("customer_id", customerId)
     .order("booking_date", { ascending: false })
@@ -55,4 +55,18 @@ export async function countPendingBookings(customerId: string) {
     .gte("booking_date", shopToday());
   if (error) throw new Error("Could not count the pending bookings", { cause: error });
   return count ?? 0;
+}
+
+/** Whether the customer has a booking to come that they pay at the shop. They can have only one. */
+export async function hasUnpaidBooking(customerId: string) {
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("bookings")
+    .select("id", { count: "exact", head: true })
+    .eq("customer_id", customerId)
+    .eq("status", "pending")
+    .eq("pay_at_shop", true)
+    .gte("booking_date", shopToday());
+  if (error) throw new Error("Could not look for an unpaid booking", { cause: error });
+  return (count ?? 0) > 0;
 }

@@ -35,6 +35,7 @@ function database(count: number) {
         full_name: "Ana",
         service_name: "Corte",
         has_birthday_discount: false,
+        pay_at_shop_cents: null,
       }));
       waiting = waiting.slice(50);
       return { data, error: null };

@@ -11,8 +11,9 @@ const DAY_IN_MS = 86_400_000;
 const TIME_LIMIT_IN_MS = 30_000;
 
 /**
- * Reminds the customers of their confirmed bookings of tomorrow. Returns whether it finished. The
- * database saves each booking before its email goes out, so nobody gets it twice.
+ * Reminds the customers of their bookings of tomorrow, confirmed or to pay at the shop. Returns
+ * whether it finished. The database saves each booking before its email goes out, so nobody gets it
+ * twice.
  */
 export async function sendReminders(supabase: SupabaseClient, config: EmailConfig) {
   const deadline = Date.now() + TIME_LIMIT_IN_MS;

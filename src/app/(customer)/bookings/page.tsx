@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireProfile } from "@/features/auth/server/session";
 import { BookingList } from "@/features/bookings/components/booking-list";
+import { isUnpaid } from "@/features/bookings/domain/booking";
 import { splitBookings } from "@/features/bookings/domain/upcoming";
 import { listCustomerBookings } from "@/features/bookings/server/list-bookings";
 import { amountToCollect, describeMyBalance } from "@/features/payments/domain/balance";
@@ -33,7 +34,9 @@ export default async function BookingsPage() {
     return {
       ...booking,
       hours: hours && describeShiftsInSentence(hours),
-      to_pay: amountToCollect(booking.balance_due_cents, balance),
+      to_pay: isUnpaid(booking)
+        ? booking.price_cents
+        : amountToCollect(booking.balance_due_cents, balance),
     };
   });
   return (

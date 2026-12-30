@@ -4,7 +4,7 @@ import { OnceNotice } from "@/shared/components/once-notice";
 export function ReservedNotice() {
   return (
     <OnceNotice name="reserved">
-      Reservamos tu turno. Queda pendiente hasta que lo confirmemos.
+      Reservamos tu turno. Abajo puedes ver su estado.
     </OnceNotice>
   );
 }

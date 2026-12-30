@@ -101,7 +101,7 @@ test("an admin opens the receipt and confirms, and the customer gets the points"
   await expect(page.getByText("Confirmamos el turno")).toBeVisible();
   await expect(item(page, customer)).toHaveCount(0);
   expect(await points(booking.customer_id)).toBe(100);
-  await openList(page, "Confirmados");
+  await openList(page, "Próximos");
   await expect(item(page, customer)).toContainText("Confirmado");
 
   const context = await browser.newContext();
@@ -238,7 +238,7 @@ for (const { label, status, warning, done } of [
     await expect(item(page, customer)).toHaveCount(0);
     expect(await points(booking.customer_id)).toBe(100);
 
-    await openList(page, "Confirmados");
+    await openList(page, "Próximos");
     await changeWithWarning(page, customer, label, warning);
     await expect(page.getByText(done)).toBeVisible();
     expect(await points(booking.customer_id)).toBe(0);
@@ -284,7 +284,7 @@ test("a customer who did not come can only be marked from the day of the booking
   await page.goto("/admin/bookings");
   await item(page, customer).getByRole("button", { name: "Confirmar: " }).click();
   await expect(item(page, customer)).toHaveCount(0);
-  await openList(page, "Confirmados");
+  await openList(page, "Próximos");
   await expect(item(page, customer).getByRole("button", { name: "Cancelar: " })).toBeVisible();
   await expect(item(page, customer).getByRole("button", { name: "No vino: " })).toHaveCount(0);
 });
@@ -421,7 +421,7 @@ test("a customer gets one email for each change of their booking", async ({ page
   expect(confirmed!.subject).toMatch(/^Tu turno del .+ fue confirmado$/);
   expect(confirmed!.html).toContain("Te esperamos en Oncativo 2417");
 
-  await openList(page, "Confirmados");
+  await openList(page, "Próximos");
   await changeWithWarning(page, customer, "Cancelar", "queda a favor del cliente");
   await expect(page.getByText("Cancelamos el turno. Le avisamos por correo.")).toBeVisible();
   const emails = await answers(customer);

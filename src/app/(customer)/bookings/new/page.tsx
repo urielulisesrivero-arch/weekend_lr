@@ -3,7 +3,7 @@ import { requireProfile } from "@/features/auth/server/session";
 import { listBirthdayDates } from "@/features/birthday-discount/server/birthday-dates";
 import { BookingForm } from "@/features/bookings/components/booking-form";
 import { MAX_PENDING } from "@/features/bookings/domain/booking";
-import { countPendingBookings } from "@/features/bookings/server/list-bookings";
+import { countPendingBookings, hasUnpaidBooking } from "@/features/bookings/server/list-bookings";
 import { getMyBalance } from "@/features/payments/server/balance";
 import { listRedemptions } from "@/features/points/server/points";
 import { listCalendarDays, listOpenDates } from "@/features/schedule/domain/open-dates";
@@ -33,23 +33,34 @@ export default async function NewBookingPage() {
       </>
     );
   }
-  const [services, days, closed, special, settings, redemptions, birthdayDates, balance] =
-    await Promise.all([
-      listServices(),
-      listOpeningDays(),
-      listClosedDates(),
-      listSpecialDates(),
-      getSettings(),
-      listRedemptions(profile.id),
-      listBirthdayDates(),
-      getMyBalance(),
-    ]);
+  const [
+    services,
+    days,
+    closed,
+    special,
+    settings,
+    redemptions,
+    birthdayDates,
+    balance,
+    hasUnpaid,
+  ] = await Promise.all([
+    listServices(),
+    listOpeningDays(),
+    listClosedDates(),
+    listSpecialDates(),
+    getSettings(),
+    listRedemptions(profile.id),
+    listBirthdayDates(),
+    getMyBalance(),
+    hasUnpaidBooking(profile.id),
+  ]);
   return (
     <>
       <h1>Reservar un turno</h1>
       <BookingForm
         customerId={profile.id}
         balance={balance}
+        hasUnpaid={hasUnpaid}
         birthdayDates={birthdayDates}
         services={services.filter((service) => service.active)}
         codes={redemptions.filter((item) => item.status === "active")}
