@@ -25,10 +25,11 @@ export async function notifyCustomer(id: string, status: NotifiedStatus): Promis
     const { data, error } = await supabase
       .from("bookings")
       .select(
-        `booking_date, status, birthday_year, paid_with_balance, pay_at_shop, rejection_reason, services(name),
+        `booking_date, status, birthday_year, paid_with_balance, pay_at_shop, rejection_reason, services(name), booking_companions(services(name)),
          point_movements(kind), customer:profiles!bookings_customer_id_fkey(full_name, email)`,
       )
       .eq("id", id)
+      .order("position", { referencedTable: "booking_companions" })
       .single()
       .overrideTypes<Row, { merge: false }>();
     if (error) throw error;

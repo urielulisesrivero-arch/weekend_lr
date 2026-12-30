@@ -8,6 +8,7 @@ import { createDatabase, type TestDatabase } from "./database";
 const TABLES = `
 balance_movements: authenticated SELECT
 balances: authenticated SELECT
+booking_companions: authenticated SELECT
 bookings: authenticated SELECT
 closed_dates: anon SELECT
 closed_dates: authenticated DELETE
@@ -174,6 +175,10 @@ async function createVictim(): Promise<Victim> {
     [id, service, receipt],
   );
   await db.query(
+    "insert into public.booking_companions (booking_id, position, service_id) values ($1, 1, $2)",
+    [booking, service],
+  );
+  await db.query(
     `insert into public.redemptions (customer_id, code, points, discount_percent)
      values ($1, 'ABCDE', 100, 20)`,
     [id],
@@ -305,13 +310,19 @@ describe("the data of another customer", () => {
     for (const user of [attacker, null]) {
       for (const table of [...tables, "storage.objects"]) {
         const rows = JSON.stringify(await attempt(user, `select * from ${table}`));
-        for (const secret of [victim.id, "Victoria", "ABCDE", "Vive cerca"]) {
+        for (const secret of [victim.id, victim.booking, "Victoria", "ABCDE", "Vive cerca"]) {
           expect(rows, `${table} as ${user ? "customer" : "visitor"}`).not.toContain(secret);
         }
       }
     }
     // The same query does find it for its owner, so the test looks where the data is.
-    for (const table of ["profiles", "bookings", "redemptions", "point_movements"]) {
+    for (const table of [
+      "profiles",
+      "bookings",
+      "booking_companions",
+      "redemptions",
+      "point_movements",
+    ]) {
       expect(await db.as(victim.id, `select * from public.${table}`), table).toHaveLength(1);
     }
     expect(await db.as(victim.id, "select name from storage.objects")).toEqual([

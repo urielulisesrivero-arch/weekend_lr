@@ -1,7 +1,13 @@
 import { formatDay } from "@/features/schedule/domain/opening-day";
 import { SHOP_ADDRESS } from "@/features/settings/domain/place";
 import { emailHtml, escapeHtml } from "@/shared/lib/email-html";
-import { isActive, isPaymentInFavor, type BookingPayment } from "./booking";
+import {
+  describeBooked,
+  isActive,
+  isPaymentInFavor,
+  type BookedServices,
+  type BookingPayment,
+} from "./booking";
 import type { ReviewStatus } from "./review";
 
 /** The changes that the customer gets an email about. */
@@ -9,13 +15,13 @@ export type NotifiedStatus = Exclude<ReviewStatus, "no_show">;
 
 export const isNotified = (status: ReviewStatus): status is NotifiedStatus => status !== "no_show";
 
-export type BookingToNotify = Omit<BookingPayment, "status"> & {
-  booking_date: string;
-  birthday_year: number | null;
-  rejection_reason: string | null;
-  services: { name: string };
-  customer: { full_name: string };
-};
+export type BookingToNotify = Omit<BookingPayment, "status"> &
+  BookedServices & {
+    booking_date: string;
+    birthday_year: number | null;
+    rejection_reason: string | null;
+    customer: { full_name: string };
+  };
 
 const RESULTS: Record<NotifiedStatus, { subject: string; verb: string }> = {
   confirmed: { subject: "confirmado", verb: "Confirmamos" },
@@ -38,7 +44,7 @@ export function writeStatusEmail(
   const [name = ""] = booking.customer.full_name.trim().split(/\s+/);
   const lines = [
     `Hola, ${name}:`,
-    `${verb} tu turno del ${day} (${booking.services.name}).`,
+    `${verb} tu turno del ${day} (${describeBooked(booking)}).`,
     ...(status === "rejected" && booking.rejection_reason
       ? [`Motivo: ${booking.rejection_reason}`]
       : []),

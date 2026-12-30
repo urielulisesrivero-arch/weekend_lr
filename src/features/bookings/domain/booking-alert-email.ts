@@ -1,6 +1,7 @@
 import { formatPesos } from "@/features/services/domain/price";
 import { formatDay } from "@/features/schedule/domain/opening-day";
 import { emailHtml, escapeHtml } from "@/shared/lib/email-html";
+import { describeBooked, type BookedServices } from "./booking";
 
 /**
  * After these bookings in one day, a customer sends no more alerts, and the same for the ones that
@@ -9,13 +10,12 @@ import { emailHtml, escapeHtml } from "@/shared/lib/email-html";
  */
 export const ALERTS_PER_CUSTOMER = 3;
 
-export type BookingToAlert = {
+export type BookingToAlert = BookedServices & {
   booking_date: string;
   price_cents: number;
   paid_with_balance: boolean;
   pay_at_shop: boolean;
   point_movements: { kind: string }[];
-  services: { name: string };
   customer: { full_name: string };
 };
 
@@ -23,7 +23,7 @@ export type BookingToAlert = {
 export function writeNewBookingEmail(booking: BookingToAlert, siteUrl: string) {
   const day = formatDay(booking.booking_date).toLowerCase();
   const text = [
-    `${booking.customer.full_name} reservó un turno para el ${day} (${booking.services.name}).`,
+    `${booking.customer.full_name} reservó un turno para el ${day} (${describeBooked(booking)}).`,
     howToConfirm(booking),
   ].join("\n\n");
   const list = `${siteUrl}/admin/bookings${booking.pay_at_shop ? "?view=upcoming" : ""}`;
@@ -52,7 +52,7 @@ export function writeCancelledBookingEmail(booking: BookingToAlert, siteUrl: str
   const day = formatDay(booking.booking_date).toLowerCase();
   const confirmed = booking.point_movements.some(({ kind }) => kind === "booking_earned");
   const text = [
-    `${booking.customer.full_name} canceló su turno del ${day} (${booking.services.name}).`,
+    `${booking.customer.full_name} canceló su turno del ${day} (${describeBooked(booking)}).`,
     describeCancelled(confirmed, booking),
     ...(confirmed || booking.paid_with_balance ? ["El pago quedó a su favor."] : []),
   ].join("\n\n");

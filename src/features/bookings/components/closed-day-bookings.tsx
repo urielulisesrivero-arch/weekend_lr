@@ -1,5 +1,6 @@
 import { formatDay } from "@/features/schedule/domain/opening-day";
 import { PhoneLink } from "@/features/users/components/phone-link";
+import { describeBooked } from "../domain/booking";
 import { closedDayMessage, type ClosedDayBooking } from "../domain/closed-days";
 
 /** The customers to talk to, until their bookings are cancelled or the day opens again. */
@@ -14,8 +15,8 @@ export function ClosedDayBookings({ bookings }: { bookings: ClosedDayBooking[] }
           <li key={booking.id}>
             <span>
               <strong>{booking.customer.full_name}</strong>: {formatDay(booking.booking_date)},{" "}
-              {booking.services.name}, {booking.status === "confirmed" ? "confirmado" : "pendiente"}
-              .
+              {describeBooked(booking)},{" "}
+              {booking.status === "confirmed" ? "confirmado" : "pendiente"}.
             </span>{" "}
             <PhoneLink customer={booking.customer} message={closedDayMessage(booking)} />
           </li>

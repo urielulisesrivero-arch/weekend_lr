@@ -16,8 +16,8 @@ import { notifyCustomer } from "./notify";
 
 /** The database checks the person, the day, the service, the price, the discount, and the payment. */
 export async function createBooking(_previous: FormState, formData: FormData): Promise<FormState> {
-  const parsed = bookingSchema.safeParse(
-    readFields(formData, [
+  const parsed = bookingSchema.safeParse({
+    ...readFields(formData, [
       "service_id",
       "date",
       "receipt_path",
@@ -26,11 +26,20 @@ export async function createBooking(_previous: FormState, formData: FormData): P
       "balance_cents",
       "pay_at_shop",
     ]),
-  );
+    companion_service_ids: formData.getAll("companion_service_id"),
+  });
   if (!parsed.success) return { message: parsed.error.issues[0]?.message };
 
-  const { service_id, date, receipt_path, price_cents, discount, balance_cents, pay_at_shop } =
-    parsed.data;
+  const {
+    service_id,
+    companion_service_ids,
+    date,
+    receipt_path,
+    price_cents,
+    discount,
+    balance_cents,
+    pay_at_shop,
+  } = parsed.data;
   const supabase = await createClient();
   const { data: id, error } = await supabase.rpc("create_booking", {
     p_service_id: service_id,
@@ -41,6 +50,7 @@ export async function createBooking(_previous: FormState, formData: FormData): P
     p_birthday: discount.birthday,
     p_balance_cents: balance_cents,
     p_pay_at_shop: pay_at_shop,
+    p_companion_service_ids: companion_service_ids,
   });
   if (error) {
     // Reloads the services, days, discounts, and balance, because one of them may have just changed.

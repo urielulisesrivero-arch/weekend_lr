@@ -1,6 +1,7 @@
 "use client";
 
-import { startTransition, useActionState, useId, useState, type FormEvent } from "react";
+import { startTransition, useActionState, useId, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { BIRTHDAY_DISCOUNT_PERCENT } from "@/features/birthday-discount/domain/birthday";
 import { ReceiptUpload } from "@/features/payments/components/receipt-upload";
 import { describeMyBalance, describeRest } from "@/features/payments/domain/balance";
@@ -13,7 +14,7 @@ import type { Service } from "@/features/services/server/list-services";
 import { PaymentDetails } from "@/features/settings/components/payment-details";
 import type { ShopSettings } from "@/features/settings/domain/settings";
 import { Icon } from "@/shared/components/icon";
-import { BIRTHDAY, describeMissing, SHOP_PAYMENT_NOTICE } from "../domain/booking";
+import { BIRTHDAY, describeMissing, MAX_PEOPLE, SHOP_PAYMENT_NOTICE } from "../domain/booking";
 import { createBooking } from "../server/actions";
 import { DayCalendar } from "./day-calendar";
 
@@ -40,6 +41,10 @@ export function BookingForm(props: Props) {
   const [state, action, pending] = useActionState(createBooking, {});
   const statusId = useId();
   const [serviceId, setServiceId] = useState("");
+  /** The people who come with the customer. The key keeps each one in its place in the page. */
+  const [companions, setCompanions] = useState<{ key: number; serviceId: string }[]>([]);
+  const nextKey = useRef(0);
+  const addButton = useRef<HTMLButtonElement>(null);
   const [date, setDate] = useState("");
   const [discount, setDiscount] = useState("");
   const [receiptPath, setReceiptPath] = useState("");
@@ -61,14 +66,35 @@ export function BookingForm(props: Props) {
     })),
   ];
   const chosen = discounts.find((item) => item.value === discount);
+  const companionServices = companions.flatMap(
+    ({ serviceId }) => services.find((item) => item.id === serviceId) ?? [],
+  );
+  const companionsReady = companionServices.length === companions.length;
+  // Only the service of the customer has the discount. Without a service for everyone there is no
+  // total, so nobody transfers less than what it costs.
   const price =
-    service &&
-    (chosen ? discountedPrice(service.price_cents, chosen.percent) : service.price_cents);
+    service && companionsReady
+      ? companionServices.reduce(
+          (total, item) => total + item.price_cents,
+          chosen ? discountedPrice(service.price_cents, chosen.percent) : service.price_cents,
+        )
+      : undefined;
   const missing = describeMissing({
     service: Boolean(service),
+    companions: companionsReady,
     day: Boolean(day),
     payment: usesBalance || paysAtShop || receiptPath !== "",
   });
+
+  function addCompanion() {
+    setCompanions([...companions, { key: nextKey.current++, serviceId: "" }]);
+  }
+
+  function removeCompanion(key: number) {
+    flushSync(() => setCompanions(companions.filter((item) => item.key !== key)));
+    // The button that had the focus is gone.
+    addButton.current?.focus();
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     // Without this, React clears the form when the booking is refused.
@@ -101,6 +127,51 @@ export function BookingForm(props: Props) {
             </p>
           ))}
         </fieldset>
+        <div role="group" aria-label="Otras personas" className="companions">
+          {companions.map(({ key, serviceId }, index) => (
+            <div key={key}>
+              <label htmlFor={`companion-${key}`}>Persona {index + 2}</label>
+              <select
+                id={`companion-${key}`}
+                name="companion_service_id"
+                value={serviceId}
+                autoFocus
+                onChange={(event) =>
+                  setCompanions(
+                    companions.map((item) =>
+                      item.key === key ? { key, serviceId: event.target.value } : item,
+                    ),
+                  )
+                }
+              >
+                <option value="">Elige el servicio</option>
+                {services.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} (${formatPesos(item.price_cents)})
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                aria-label={`Quitar persona ${index + 2}`}
+                onClick={() => removeCompanion(key)}
+              >
+                <Icon name="close" />
+              </button>
+            </div>
+          ))}
+          {companions.length < MAX_PEOPLE - 1 && (
+            <button type="button" ref={addButton} onClick={addCompanion}>
+              <Icon name="user" />
+              Agregar otra persona
+            </button>
+          )}
+          <p>
+            {companions.length > 0
+              ? "Pagas el total una sola vez, y los puntos de todos van a tu cuenta."
+              : `Un turno puede ser para ${MAX_PEOPLE} personas como máximo.`}
+          </p>
+        </div>
         <DayCalendar
           days={days}
           dates={dates}
@@ -146,10 +217,12 @@ export function BookingForm(props: Props) {
         )}
         {chosen?.value === BIRTHDAY && (
           <p>
-            Muestra tu DNI físico en la barbería. Este turno no suma puntos. Si no vienes y no lo
-            cancelas hasta el día anterior, pierdes el descuento de este año.
+            Muestra tu DNI físico en la barbería.{" "}
+            {companions.length > 0 ? "Tu servicio" : "Este turno"} no suma puntos. Si no vienes y no
+            lo cancelas hasta el día anterior, pierdes el descuento de este año.
           </p>
         )}
+        {chosen && companions.length > 0 && <p>El descuento vale solo para tu servicio.</p>}
         {balance !== 0 && <p>{describeMyBalance(balance)}</p>}
         {balance > 0 && (
           <p>

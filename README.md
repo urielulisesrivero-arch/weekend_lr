@@ -90,6 +90,12 @@ When an email arrives:
 - **It failed:** look for the time in the logs of Vercel. An error of the emails is often the daily limit of Brevo. Run the task again by hand the same day: it only does what is missing.
 - **It did not run:** check in Vercel that Cron Jobs are on, and that the last publication worked. Then run the task by hand.
 
+## Bookings for several people
+
+A customer can book for up to 5 people, for example for themself and their child, and each one has a service. It is one booking: one payment, one answer from the admins, and one booking in the statistics and the missions. Its price and points are the ones of everyone, and the points go to the account of the customer. A code or the birthday discount is only for the service of the customer.
+
+`bookings.service_id` is the service of the customer, and `booking_companions` has the ones of the others. The site does not ask who they are. The limit is in `create_booking` and in `MAX_PEOPLE`, so change both places together.
+
 ## Money that is paid at the shop
 
 A customer can book without a transfer and pay at the shop. The page says that the bookings paid by transfer have priority. In "Turnos", those bookings are in "Próximos" with "Paga en el local", after the ones of the same day that were paid by transfer. The button "Cobré" records the payment, and only then the booking counts for points, missions, and sales. If the customer does not come, "No vino" closes it without points, debt, or money in favor.

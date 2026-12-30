@@ -12,7 +12,7 @@ import { Icon } from "@/shared/components/icon";
 import { Link } from "@/shared/components/link";
 import { ResultMessage } from "@/shared/components/result-message";
 import type { FormState } from "@/shared/lib/form-state";
-import { isActive, isPaymentInFavor, isUnpaid } from "../domain/booking";
+import { describeBooked, isActive, isPaymentInFavor, isUnpaid } from "../domain/booking";
 import { describeRepeatedReceipt } from "../domain/repeated-receipt";
 import {
   bookingMessage,
@@ -51,7 +51,7 @@ export function BookingsReview({
               <li key={booking.id}>
                 <h2>{day}: cliente eliminado</h2>
                 <p>
-                  {booking.services.name}, ${formatPesos(booking.price_cents)}.
+                  {describeBooked(booking)}, ${formatPesos(booking.price_cents)}.
                 </p>
                 <p>
                   <span className={`badge ${booking.status}`}>
@@ -76,7 +76,7 @@ export function BookingsReview({
                 <span className="price">${formatPesos(booking.price_cents)}</span>
               </h2>
               <p>
-                {booking.services.name}, suma {booking.points}{" "}
+                {describeBooked(booking)}, suma {booking.points}{" "}
                 {booking.points === 1 ? "punto" : "puntos"}{" "}
                 <span className={`badge ${booking.status}`}>{describeStatusToAdmin(booking)}</span>
                 {isPaymentInFavor(booking) && " El pago quedó a favor del cliente."}
@@ -135,7 +135,7 @@ export function BookingsReview({
                 )}
                 <PhoneLink
                   customer={customer}
-                  message={bookingMessage(booking.services.name, day)}
+                  message={bookingMessage(describeBooked(booking), day)}
                 />
                 <Link
                   className="button quiet"

@@ -71,7 +71,7 @@ function toCollect(
 export async function listBookingsToReview(view: ReviewView, page: number, today: string) {
   const supabase = await createClient();
   const table = supabase.from("bookings").select(
-    `id, booking_date, price_cents, points, status, birthday_year, paid_with_balance, pay_at_shop, rejection_reason, reviewed_at, balance_due_cents, services(name), point_movements(kind),
+    `id, booking_date, price_cents, points, status, birthday_year, paid_with_balance, pay_at_shop, rejection_reason, reviewed_at, balance_due_cents, services(name), booking_companions(services(name)), point_movements(kind),
        customer:profiles!bookings_customer_id_fkey(id, full_name, phone, birth_date)`,
   );
   const filtered = {
@@ -91,6 +91,7 @@ export async function listBookingsToReview(view: ReviewView, page: number, today
   const { data, error } = await (view === "upcoming" ? byDay.order("pay_at_shop") : byDay)
     .order("created_at", { ascending })
     .order("id")
+    .order("position", { referencedTable: "booking_companions" })
     // One more than the page, to know whether there is another one.
     .range(first, first + PAGE_SIZE)
     .overrideTypes<Row[], { merge: false }>();

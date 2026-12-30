@@ -60,6 +60,7 @@ describe("the reminders of the bookings", () => {
         booking_id: id,
         full_name: "Ana Pérez",
         service_name: "Corte",
+        companion_services: [],
         has_birthday_discount: false,
         pay_at_shop_cents: null,
       },
@@ -82,6 +83,17 @@ describe("the reminders of the bookings", () => {
     expect(await claim()).toMatchObject([{ pay_at_shop_cents: null }]);
     for (const status of ["rejected", "cancelled", "no_show"]) await book({ status, atShop: true });
     expect(await claim()).toEqual([]);
+  });
+
+  it("name the services of the companions, in order", async () => {
+    const id = await book();
+    await db.query(
+      `insert into public.booking_companions (booking_id, position, service_id)
+       select $1, case name when 'Barba' then 1 else 2 end, id from public.services
+       where name in ('Barba', 'Corte y barba')`,
+      [id],
+    );
+    expect(await claim()).toMatchObject([{ companion_services: ["Barba", "Corte y barba"] }]);
   });
 
   it("say which ones have the birthday discount", async () => {

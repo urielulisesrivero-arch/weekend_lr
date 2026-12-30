@@ -44,8 +44,8 @@ export default async function PointsPage() {
         )}
       </div>
       <p>
-        Sumas puntos con cada turno confirmado. Si el turno es un jueves, sumas el doble. Los turnos
-        con el descuento de cumpleaños no suman.
+        Sumas puntos con cada turno confirmado. Si el turno es un jueves, sumas el doble. El
+        servicio con el descuento de cumpleaños no suma.
       </p>
       {missions.length > 0 && (
         <>

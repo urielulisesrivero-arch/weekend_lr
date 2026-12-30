@@ -1,19 +1,19 @@
 import { shopToday } from "@/features/schedule/domain/closed-date";
 import { createClient } from "@/shared/lib/supabase/server";
-import type { BookingPayment } from "../domain/booking";
+import type { BookedServices, BookingPayment } from "../domain/booking";
 
-export type CustomerBooking = BookingPayment & {
-  id: string;
-  booking_date: string;
-  price_cents: number;
-  /** The year of the birthday, or null without the birthday discount. */
-  birthday_year: number | null;
-  /** Why it was rejected. Null in the rest, and in the ones rejected before reasons existed. */
-  rejection_reason: string | null;
-  /** What the balance did not cover, in cents, until it is paid or covered. */
-  balance_due_cents: number;
-  services: { name: string };
-};
+export type CustomerBooking = BookingPayment &
+  BookedServices & {
+    id: string;
+    booking_date: string;
+    price_cents: number;
+    /** The year of the birthday, or null without the birthday discount. */
+    birthday_year: number | null;
+    /** Why it was rejected. Null in the rest, and in the ones rejected before reasons existed. */
+    rejection_reason: string | null;
+    /** What the balance did not cover, in cents, until it is paid or covered. */
+    balance_due_cents: number;
+  };
 
 /** A booking as the database returns it, with `point_movements(kind)`. */
 export type BookingRow<Booking extends CustomerBooking> = Omit<Booking, "was_confirmed"> & {
@@ -35,10 +35,11 @@ export async function listCustomerBookings(customerId: string): Promise<Customer
   const { data, error } = await supabase
     .from("bookings")
     .select(
-      "id, booking_date, price_cents, status, birthday_year, paid_with_balance, pay_at_shop, rejection_reason, balance_due_cents, services(name), point_movements(kind)",
+      "id, booking_date, price_cents, status, birthday_year, paid_with_balance, pay_at_shop, rejection_reason, balance_due_cents, services(name), booking_companions(services(name)), point_movements(kind)",
     )
     .eq("customer_id", customerId)
     .order("booking_date", { ascending: false })
+    .order("position", { referencedTable: "booking_companions" })
     .overrideTypes<BookingRow<CustomerBooking>[], { merge: false }>();
   if (error) throw new Error("Could not load the bookings", { cause: error });
   return data.map(withPayment);
