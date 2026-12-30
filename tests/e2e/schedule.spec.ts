@@ -10,8 +10,19 @@ import { inbox } from "./inbox";
 const line = (page: Page, day: string) =>
   page.locator("summary").filter({ hasText: new RegExp(`^${day}:`) });
 
+/** Leaves a date without special hours and not closed. */
+async function clearDate(date: string) {
+  const supabase = serviceClient();
+  const results = await Promise.all([
+    supabase.from("closed_dates").delete().eq("closed_on", date),
+    supabase.from("special_dates").delete().eq("special_on", date),
+  ]);
+  for (const { error } of results) if (error) throw error;
+}
+
 /** Leaves a weekday closed and a date without changes, as a test that stopped in the middle did not. */
 async function reset(weekday: number, date: string) {
+  await clearDate(date);
   const supabase = serviceClient();
   const hours = { first_opens: null, first_closes: null, second_opens: null, second_closes: null };
   const results = await Promise.all([
@@ -20,8 +31,6 @@ async function reset(weekday: number, date: string) {
       .update({ open: false, ...hours })
       .eq("weekday", weekday),
     supabase.from("bookings").delete().eq("booking_date", date),
-    supabase.from("closed_dates").delete().eq("closed_on", date),
-    supabase.from("special_dates").delete().eq("special_on", date),
   ]);
   for (const { error } of results) if (error) throw error;
 }
@@ -116,6 +125,8 @@ test("an admin opens a single date, and customers can book it", async ({ page },
     timeZone: "America/Argentina/Buenos_Aires",
   }).format(Date.now() + daysAhead * 86_400_000);
   const shown = date.split("-").reverse().join("/");
+  // A test that stopped in the middle leaves it open or closed.
+  await clearDate(date);
 
   await loginAsAdmin(page, await createAccount("admin"));
   await openAdminSection(page, "Días y horarios");
