@@ -94,6 +94,8 @@ When an email arrives:
 
 A customer can book without a transfer and pay at the shop. The page says that the bookings paid by transfer have priority. In "Turnos", those bookings are in "Próximos" with "Paga en el local", after the ones of the same day that were paid by transfer. The button "Cobré" records the payment, and only then the booking counts for points, missions, and sales. If the customer does not come, "No vino" closes it without points, debt, or money in favor.
 
+The owner decided that a customer who misses a booking with the birthday discount loses the discount of that year, even without having paid. If the customer cancels it by the day before, or the shop cancels it, the discount can be used again.
+
 They have nothing to answer, so they are not in "Pendientes" until their day passes without a payment. A customer can have only one of them to come at a time, because not showing up costs nothing. The database checks it, in `20261231000100_pay_at_shop.sql`.
 
 A customer with some money in favor can book something more expensive, and owes the difference. "Turnos" shows it as "Falta cobrar", and its button records the payment once, so nobody has to write a note with the amount. If a note already covered a part, it asks only for the rest. Only the last booking with the balance can have a difference: to book again that way, the customer needs money in favor, which covers the earlier one first. Cancelling the booking later leaves that payment in favor too.

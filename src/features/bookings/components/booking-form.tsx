@@ -145,7 +145,10 @@ export function BookingForm(props: Props) {
           </p>
         )}
         {chosen?.value === BIRTHDAY && (
-          <p>Muestra tu DNI físico en la barbería. Este turno no suma puntos.</p>
+          <p>
+            Muestra tu DNI físico en la barbería. Este turno no suma puntos. Si no vienes y no lo
+            cancelas hasta el día anterior, pierdes el descuento de este año.
+          </p>
         )}
         {balance !== 0 && <p>{describeMyBalance(balance)}</p>}
         {balance > 0 && (
