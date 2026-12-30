@@ -110,7 +110,7 @@ A customer with some money in favor can book something more expensive, and owes 
 
 `/privacy` tells customers what the site saves, for what, where, and for how long. Update it in the same pull request that saves something new, uses another service, or keeps something for another time. The owner has to approve the text.
 
-When a customer asks to delete their data, an admin does it in "Usuarios", "Saldo y notas". The account, points, balance, and notes are deleted at once, and the [daily task](#daily-tasks) deletes the receipts. The bookings and the codes stay without a customer, so the statistics do not change. Do not delete the account in Supabase, because that deletes its bookings too.
+When a customer asks to delete their data, an admin does it in "Usuarios", "Saldo y notas". The account, points, balance, notes, and the [changes](#changes-that-the-admins-make) of the account are deleted at once, and the [daily task](#daily-tasks) deletes the receipts. The bookings and the codes stay without a customer, so the statistics do not change. Do not delete the account in Supabase, because that deletes its bookings too.
 
 The [backups](#backups) keep the data for up to 30 days.
 
@@ -287,6 +287,12 @@ Whoever changes the alias receives the transfers of the customers. When an admin
 
 A trigger of the database keeps who made each change, when, and the value before, in `settings_changes`. The panel shows the last 50. Nobody can change or delete them from the site, not even with the secret key. A change made in Supabase is kept too, without a name, but it sends no email.
 
+### Changes that the admins make
+
+Other triggers keep what changes in the services, the benefits, the missions, the birth dates, and the status of the accounts, in `admin_changes`. Every admin can read it in "Cambios". Like the changes of the payment details, nobody can change or delete it from the site, and a change made in Supabase is kept without a name.
+
+When a customer is deleted, the changes of their account are deleted too. What stays is that an account was deleted, when, and by whom. To keep another column, add it to the trigger of its table in a new migration, and to `src/features/admin-changes/domain/change.ts`.
+
 ### Booking emails
 
 Customers get an email when an admin confirms, rejects, or cancels their booking, even if they do not accept news. Give it a sender that is not the one of the news, because whoever unsubscribes from a sender with the link of Brevo stops getting all its emails. The one of the account emails works.
@@ -395,6 +401,7 @@ src/
     birthday-discount/   Birthday discount
     news/                News and birthday emails, and the consent to receive them
     statistics/          Sales ranking and charts
+    admin-changes/       History of what the admins change
     settings/            Transfer details, WhatsApp number, and other business settings
   shared/                Code used by several features
     components/          Generic UI components

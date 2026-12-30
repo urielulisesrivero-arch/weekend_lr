@@ -6,6 +6,7 @@ import { createDatabase, type TestDatabase } from "./database";
 
 /** What visitors (anon) and signed-in people can do. Row-level security limits the rows. */
 const TABLES = `
+admin_changes: authenticated SELECT
 balance_movements: authenticated SELECT
 balances: authenticated SELECT
 booking_companions: authenticated SELECT
@@ -202,6 +203,7 @@ async function createVictim(): Promise<Victim> {
     [id, award],
   );
   await db.as(admin, "select public.add_balance_note($1, 700, 'Vive cerca')", [id]);
+  await db.as(admin, "select public.set_birth_date($1, '1999-01-02')", [id]);
   const message = await one(
     "insert into public.news_messages (id, subject, body) values (gen_random_uuid(), 'x', 'x')",
   );
@@ -414,6 +416,12 @@ describe("a text with SQL", () => {
       }
       await db.query(`delete from ${table} where ${columns[0]} = $1`, [text]);
     }
+    // The history of the changes stays, with the text in the ones of the service and the mission.
+    const history = await db.query(
+      "delete from public.admin_changes where item_name = $1 returning item, action",
+      [text],
+    );
+    expect(history).toHaveLength(4);
     // Nothing else changed.
     expect(await snapshot()).toEqual(before);
 

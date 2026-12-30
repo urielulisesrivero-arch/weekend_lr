@@ -1,15 +1,6 @@
+import { formatMoment } from "@/shared/lib/moment";
 import { describeChange } from "../domain/changes";
 import { CHANGES_SHOWN, type SavedChange } from "../server/changes";
-
-const moment = new Intl.DateTimeFormat("es-AR", {
-  timeZone: "America/Argentina/Buenos_Aires",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
 
 export function SettingsHistory({ changes }: { changes: SavedChange[] }) {
   return (
@@ -21,7 +12,7 @@ export function SettingsHistory({ changes }: { changes: SavedChange[] }) {
         <ul>
           {changes.map((change) => (
             <li key={change.id} style={{ overflowWrap: "anywhere" }}>
-              {moment.format(new Date(change.changed_at))},{" "}
+              {formatMoment(change.changed_at)},{" "}
               {change.admin?.full_name ?? "sin una cuenta de admin"}. {describeChange(change)}
             </li>
           ))}
