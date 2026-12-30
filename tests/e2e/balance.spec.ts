@@ -123,6 +123,18 @@ test("an admin records the payment of the difference from the booking", async ({
   await page.reload();
   await expect(page.getByRole("listitem")).toBeVisible();
   await expect(page.getByText(/pagas|Debes/)).toHaveCount(0);
+
+  // They get money in favor again, and owe only for the new booking.
+  const { error } = await serviceClient()
+    .from("balance_movements")
+    .insert({ customer_id: customer.id, amount_cents: 1500000, note: "Canceló otro corte" });
+  if (error) throw error;
+  await page.goto("/bookings/new");
+  await page.getByRole("radio", { name: "Corte y barba $17.000" }).check();
+  await chooseDay(page, 1);
+  await page.getByRole("button", { name: "Reservar" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByText("En la barbería pagas $2.000.")).toHaveCount(1);
 });
 
 test("a customer who cancels gets the money in favor back", async ({ page }) => {

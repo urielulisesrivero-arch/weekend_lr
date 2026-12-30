@@ -92,7 +92,7 @@ When an email arrives:
 
 ## Money that is paid at the shop
 
-A customer with some money in favor can book something more expensive, and owes the difference. "Turnos" shows it as "Falta cobrar", and its button records the payment once, so nobody has to write a note with the amount. If a note already covered a part, it asks only for the rest. Cancelling the booking later leaves that payment in favor too.
+A customer with some money in favor can book something more expensive, and owes the difference. "Turnos" shows it as "Falta cobrar", and its button records the payment once, so nobody has to write a note with the amount. If a note already covered a part, it asks only for the rest. Only the last booking with the balance can have a difference: to book again that way, the customer needs money in favor, which covers the earlier one first. Cancelling the booking later leaves that payment in favor too.
 
 ## Personal data
 

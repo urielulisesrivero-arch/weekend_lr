@@ -10,7 +10,7 @@ export type CustomerBooking = BookingPayment & {
   birthday_year: number | null;
   /** Why it was rejected. Null in the rest, and in the ones rejected before reasons existed. */
   rejection_reason: string | null;
-  /** What the balance did not cover when they booked, in cents. */
+  /** What the balance did not cover, in cents, until it is paid or covered. */
   balance_due_cents: number;
   services: { name: string };
 };

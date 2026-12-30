@@ -269,6 +269,23 @@ describe("the difference paid at the shop", () => {
     expect(await balance()).toBe(-300_000);
   });
 
+  it.each([
+    ["was collected", true],
+    ["was covered by the money of another booking", false],
+  ])("is asked only for the last booking when the one before %s", async (_, collected) => {
+    const other = await bookWithTransfer();
+    await setStatus(other, "confirmed");
+    const before = await bookOwing();
+    if (collected) await collect(before, 200_000);
+    await cancel(other);
+    const last = await bookWithBalance("Corte y barba", CUT_AND_BEARD);
+    const left = collected ? 200_000 : 400_000;
+    expect([await due(before), await due(last)]).toEqual([0, left]);
+    await expect(collect(before, 200_000)).rejects.toThrow("nothing_to_collect");
+    await collect(last, left);
+    expect([await due(last), await balance()]).toEqual([0, 0]);
+  });
+
   it("goes back to the customer when the booking is cancelled later", async () => {
     const id = await bookOwing();
     await collect(id, 200_000);

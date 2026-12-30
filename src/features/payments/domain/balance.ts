@@ -51,7 +51,7 @@ export function describeBalance(cents: number) {
 
 /**
  * What the customer still has to pay at the shop for a booking, in cents. `due` is what their money
- * in favor did not cover that day. A note or another payment may have covered a part since.
+ * in favor did not cover. A note may have covered a part since.
  */
 export function amountToCollect(due: number, balance: number) {
   return Math.max(0, Math.min(due, -balance));

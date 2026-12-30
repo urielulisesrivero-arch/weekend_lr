@@ -25,7 +25,6 @@ type Row = Omit<
   BookingRow<BookingToReview>,
   "balance" | "repeated" | "receipt_deleted" | "to_collect"
 > & {
-  balance_movements: { kind: string }[];
   reviewed_at: string | null;
 };
 
@@ -58,7 +57,7 @@ async function listRepeatedReceipts(bookingIds: string[]) {
 export async function listBookingsToReview(view: ReviewView, page: number, today: string) {
   const supabase = await createClient();
   const table = supabase.from("bookings").select(
-    `id, booking_date, price_cents, points, status, birthday_year, paid_with_balance, rejection_reason, reviewed_at, balance_due_cents, services(name), point_movements(kind), balance_movements(kind),
+    `id, booking_date, price_cents, points, status, birthday_year, paid_with_balance, rejection_reason, reviewed_at, balance_due_cents, services(name), point_movements(kind),
        customer:profiles!bookings_customer_id_fkey(id, full_name, phone, birth_date)`,
   );
   const filtered = {
@@ -88,12 +87,10 @@ export async function listBookingsToReview(view: ReviewView, page: number, today
     hasMore: data.length > PAGE_SIZE,
     bookings: rows.map((row): BookingToReview => {
       const balance = (row.customer && balances.get(row.customer.id)) ?? 0;
-      const collected = row.balance_movements.some(({ kind }) => kind === "booking_collected");
       return {
         ...withPayment(row),
         balance,
-        to_collect:
-          isActive(row.status) && !collected ? amountToCollect(row.balance_due_cents, balance) : 0,
+        to_collect: isActive(row.status) ? amountToCollect(row.balance_due_cents, balance) : 0,
         repeated: repeated.filter(({ booking_id }) => booking_id === row.id),
         receipt_deleted: isReceiptDeleted(row, Date.now()),
       };
