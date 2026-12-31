@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { getProfile } from "@/features/auth/server/session";
+import { Barbers } from "@/features/barbers/components/barbers";
+import { listBarbers } from "@/features/barbers/server/list-barbers";
 import { ChangingPhotos } from "@/features/home-photos/components/changing-photos";
 import { listHomePhotos } from "@/features/home-photos/server/list-home-photos";
 import { OpeningHours } from "@/features/schedule/components/opening-hours";
+import { shopToday } from "@/features/schedule/domain/closed-date";
 import {
   listClosedDates,
   listOpeningDays,
@@ -21,13 +24,14 @@ import shop from "./shop.jpg";
 export const metadata: Metadata = { robots: { index: true } };
 
 export default async function HomePage() {
-  const [profile, days, closed, special, services, photos] = await Promise.all([
+  const [profile, days, closed, special, services, photos, barbers] = await Promise.all([
     getProfile(),
     listOpeningDays(),
     listClosedDates(),
     listSpecialDates(),
     listServices(),
     listHomePhotos(),
+    listBarbers(),
   ]);
   return (
     <>
@@ -70,6 +74,7 @@ export default async function HomePage() {
       </div>
       <ServicePrices services={services} />
       <Haircuts />
+      <Barbers barbers={barbers} thisYear={Number(shopToday().slice(0, 4))} />
       <div className="columns">
         <OpeningHours days={days} closed={closed} special={special} />
         <div>

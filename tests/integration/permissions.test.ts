@@ -9,6 +9,10 @@ const TABLES = `
 admin_changes: authenticated SELECT
 balance_movements: authenticated SELECT
 balances: authenticated SELECT
+barbers: anon SELECT
+barbers: authenticated DELETE
+barbers: authenticated SELECT
+barbers: authenticated UPDATE (visible)
 booking_companions: authenticated SELECT
 bookings: authenticated SELECT
 closed_dates: anon SELECT
@@ -96,12 +100,14 @@ const ATTACKS: Record<string, (victim: Victim) => [sql: string, params: unknown[
   "public.get_statistics": () => ["('2020-01-01', '2100-01-01')", []],
   "public.list_news_messages": () => ["()", []],
   "public.list_repeated_receipts": ({ booking }) => ["(array[$1::uuid])", [booking]],
+  "public.move_barber": () => ["((select id from public.barbers limit 1), false)", []],
   "public.move_booking": ({ booking, tomorrow }) => ["($1, $2::date + 1)", [booking, tomorrow]],
   "public.move_home_photo": ({ photo }) => ["($1, false)", [photo]],
   "public.refund_redemption": () => ["('ABCDE')", []],
   "public.remove_visit": ({ booking }) => ["($1)", [booking]],
   "public.reschedule_booking": ({ booking, tomorrow }) => ["($1, $2)", [booking, tomorrow]],
   "public.review_mission_request": ({ request }) => ["($1, true)", [request]],
+  "public.save_barber": () => ["(null, 'x', null, null, null, null, false, null)", []],
   "public.save_customer": ({ id }) => ["($1, 'Otro Nombre', null, null)", [id]],
   "public.search_users": () => ["(array['Victoria'])", []],
   "public.set_birth_date": ({ id }) => ["($1, '1990-01-01')", [id]],
@@ -118,6 +124,8 @@ const NEW_ROWS = [
   "public.missions (name, goal, points, period) values ('x', 1, 1, 'month')",
   "public.news_messages (id, subject, body) values (gen_random_uuid(), 'x', 'x')",
   "public.home_photos (id, alt, position) values (gen_random_uuid(), 'x', 3)",
+  "public.barbers (name, position) values ('x', 3)",
+  "storage.objects (bucket_id, name) values ('barbers', gen_random_uuid() || '.jpg')",
   "storage.objects (bucket_id, name) values ('news', gen_random_uuid() || '.jpg')",
   "storage.objects (bucket_id, name) values ('home', gen_random_uuid() || '.jpg')",
 ];
@@ -224,6 +232,10 @@ async function createVictim(): Promise<Victim> {
     `insert into public.special_dates (special_on, first_opens, first_closes)
      values ($1, '10:00', '12:00')`,
     [day!.tomorrow],
+  );
+  // Nobody but the admins can read the one that is hidden.
+  await db.query(
+    "insert into public.barbers (name, visible, position) values ('Lucas', true, 1), ('Victoria', false, 2)",
   );
   const photo = await one(
     "insert into public.home_photos (id, alt, position) values (gen_random_uuid(), 'x', 1), (gen_random_uuid(), 'y', 2)",

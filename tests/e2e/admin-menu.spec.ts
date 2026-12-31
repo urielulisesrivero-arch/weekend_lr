@@ -101,6 +101,7 @@ test("the menu counts what waits for an answer", async ({ page }) => {
 
 const SECTIONS = [
   ["Servicios", "/admin/services"],
+  ["Barberos", "/admin/barbers"],
   ["Beneficios", "/admin/points"],
   ["Días y horarios", "/admin/schedule"],
   ["Usuarios", "/admin/users"],
@@ -176,7 +177,7 @@ for (const width of [768, 1280]) {
     await loginAsAdmin(page, await createAccount("admin"));
     const menu = page.getByRole("navigation", { name: "Panel de admin" });
     await expect(menu.getByRole("button")).toHaveCount(0);
-    await expect(menu.getByRole("link")).toHaveCount(13);
+    await expect(menu.getByRole("link")).toHaveCount(14);
     for (const link of await menu.getByRole("link").all()) {
       await expect(link).toBeInViewport({ ratio: 1 });
     }
@@ -197,7 +198,7 @@ test("on a phone that cannot open the rest of the menu, all of it is in view", a
   await loginAsAdmin(page, await createAccount("admin"));
   await page.goto("/admin/bookings");
   const menu = page.getByRole("navigation", { name: "Panel de admin" });
-  await expect(menu.getByRole("link")).toHaveCount(13);
+  await expect(menu.getByRole("link")).toHaveCount(14);
   await expect(menu.getByRole("button", { name: "Más" })).toBeHidden();
   for (const link of await menu.getByRole("link").all()) {
     await expect(link).toBeInViewport({ ratio: 1 });

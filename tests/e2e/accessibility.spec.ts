@@ -39,6 +39,8 @@ for (const colorScheme of ["light", "dark"] as const) {
         "/admin/codes",
         "/admin/news",
         "/admin/photos",
+        "/admin/barbers",
+        "/admin/barbers/new",
         "/admin/statistics",
         "/admin/changes",
       ]) {
