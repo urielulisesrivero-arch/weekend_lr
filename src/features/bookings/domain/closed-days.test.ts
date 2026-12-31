@@ -7,6 +7,7 @@ const booking = {
   status: "confirmed" as const,
   paid_with_balance: false,
   pay_at_shop: false,
+  moves: 0,
   services: { name: "Corte" },
   booking_companions: [],
   customer: { full_name: "Ana Pérez", phone: "+5491123456789", email: "ana@example.com" },
@@ -45,6 +46,15 @@ describe("the email about a closed day", () => {
     expect(html).toContain("no podremos atender tu turno (Corte)");
     expect(html).toContain("Escríbenos por WhatsApp");
     expect(html).toContain('href="https://example.com/bookings"');
+  });
+
+  it("offers to change the day only while the customer can do it", () => {
+    const offer = "Puedes pasarlo a otro día";
+    expect(write().html).toContain(offer);
+    expect(write({ status: "pending" }).html).toContain(offer);
+    expect(write({ moves: 3 }).html).not.toContain(offer);
+    expect(write({ moves: 3 }).html).toContain("Escríbenos por WhatsApp");
+    expect(write({}, "2026-12-24").html).not.toContain(offer);
   });
 
   it("offers to cancel only when the payment stays in favor of the customer", () => {

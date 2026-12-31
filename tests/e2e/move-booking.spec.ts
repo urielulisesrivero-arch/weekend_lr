@@ -50,6 +50,8 @@ test("a customer changes the day without paying again, up to three times", async
   page,
   browser,
 }) => {
+  // It waits for many emails.
+  test.slow();
   const admin = await createAccount("admin");
   const { error } = await serviceClient()
     .from("profiles")
@@ -103,8 +105,28 @@ test("a customer changes the day without paying again, up to three times", async
     await change.click();
     await expect(page).toHaveURL("/bookings");
   }
-  await expect(page.getByRole("button", { name: "Cancelar turno" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Cambiar el día" })).toHaveCount(0);
+
+  // Those three changes already sent the alerts of the day, so another booking sends no more.
+  const sent = async (subject: string) =>
+    (await alerts()).filter((email) => email.subject.startsWith(subject)).length;
+  const cancel = async () => {
+    await page.getByRole("button", { name: "Cancelar turno" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Sí, continuar" }).click();
+    await expect(page.getByRole("button", { name: "Cancelar turno" })).toHaveCount(0);
+  };
+  await expect.poll(() => sent("Turno cambiado: ")).toBe(3);
+  await cancel();
+  await expect.poll(() => sent("Turno cancelado: ")).toBe(1);
+  await addBooking(customer, { booking_date: first });
+  await page.reload();
+  await page.getByRole("link", { name: "Cambiar el día: Barba" }).click();
+  await calendar(page).locator(`input[value="${second}"]`).check();
+  await change.click();
+  await expect(page).toHaveURL("/bookings");
+  await cancel();
+  await expect.poll(() => sent("Turno cancelado: ")).toBe(2);
+  expect(await sent("Turno cambiado: ")).toBe(3);
 });
 
 test("a booking with the birthday discount only moves to the days of the discount", async ({

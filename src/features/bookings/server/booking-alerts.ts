@@ -60,10 +60,7 @@ export async function alertAdmins(
       .overrideTypes<BookingToAlert & { customer_id: string }, { merge: false }>();
     if (error) throw error;
     const yesterday = new Date(Date.now() - DAY_IN_MS).toISOString();
-    const own = supabase
-      .from("bookings")
-      .select("id", { count: "exact", head: true })
-      .eq("customer_id", booking.customer_id);
+    const own = supabase.from("bookings").select("moves").eq("customer_id", booking.customer_id);
     const recent = {
       booked: () => own.gte("created_at", yesterday),
       moved: () => own.gte("moved_at", yesterday),
@@ -74,9 +71,16 @@ export async function alertAdmins(
           .eq("reviewed_by", booking.customer_id)
           .gte("reviewed_at", yesterday),
     };
-    const { count, error: failure } = await recent[change]();
+    const { data: rows, error: failure } = await recent[change]().overrideTypes<
+      { moves: number }[],
+      { merge: false }
+    >();
     if (failure) throw failure;
-    if ((count ?? 0) > ALERTS_PER_CUSTOMER) return;
+    // A booking can move more than once in a day. Its earlier changes count too, because only the
+    // time of the last one is kept.
+    const count =
+      change === "moved" ? rows.reduce((sum, { moves }) => sum + moves, 0) : rows.length;
+    if (count > ALERTS_PER_CUSTOMER) return;
 
     const email = {
       booked: () => writeNewBookingEmail(booking, config.siteUrl),

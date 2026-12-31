@@ -27,6 +27,7 @@ const booking = (email: string | null) => ({
   status: "confirmed",
   paid_with_balance: false,
   pay_at_shop: true,
+  moves: 0,
   services: { name: "Corte" },
   booking_companions: [],
   customer: { full_name: "Rosa Prueba", phone: null, email },
