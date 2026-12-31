@@ -42,8 +42,8 @@ type Props = {
   legend: string;
   /** What happens with the photo, and who sees it. */
   help: string;
-  /** Who reads the description. */
-  altHelp: string;
+  /** Who reads the description. Without it, the page around the photo already says what it shows. */
+  altHelp?: string;
   limits: PhotoLimits;
   /** Shows the photo that the admin chose. */
   preview: ReactNode;
@@ -120,18 +120,22 @@ export function PhotoField({
       </p>
       {photo && (
         <>
-          <Field
-            label="Qué se ve en la foto"
-            name="photoAlt"
-            required
-            maxLength={200}
-            autoComplete="off"
-            placeholder="Por ejemplo: un corte degradado visto de costado"
-            value={photo.alt}
-            onChange={(event) => onChange({ ...photo, alt: event.target.value })}
-            errors={altErrors}
-          />
-          <p>{altHelp}</p>
+          {altHelp && (
+            <>
+              <Field
+                label="Qué se ve en la foto"
+                name="photoAlt"
+                required
+                maxLength={200}
+                autoComplete="off"
+                placeholder="Por ejemplo: un corte degradado visto de costado"
+                value={photo.alt}
+                onChange={(event) => onChange({ ...photo, alt: event.target.value })}
+                errors={altErrors}
+              />
+              <p>{altHelp}</p>
+            </>
+          )}
           <button
             type="button"
             className="secondary"

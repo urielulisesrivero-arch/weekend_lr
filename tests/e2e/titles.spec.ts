@@ -23,6 +23,8 @@ test("every page has its own title", async ({ page }) => {
   const admin = [
     "bookings",
     "services",
+    "barbers",
+    "barbers/new",
     "points",
     "missions",
     "codes",

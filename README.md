@@ -392,6 +392,14 @@ The browser of the admin makes each photo smaller, up to 1400 pixels and 400 KB,
 
 Deleting a photo also deletes its file. Whoever saw it can still have a copy in the browser for an hour, and the [backups](#backups) keep it for up to 30 days.
 
+## Barbers
+
+The home page presents the barbers that the admins add in "Barberos", in the order that they choose. It is only a presentation: customers book a day, not a barber. Without any, that part is not there. Only the name is required.
+
+The data and the photos are public, so ask each barber first. The database does not give the hidden ones to anyone but the admins, but whoever has the address of a photo can still open it. To remove the photo too, delete the barber or the photo. As with the [photos of the home page](#photos-of-the-home-page), a browser can keep a copy for an hour, and the [backups](#backups) for up to 30 days.
+
+The panel asks for the year when the barber started, and the page counts the years of experience. There can be 12 barbers. The limit is in `MAX_BARBERS` and in `save_barber`, in `20270103000200_barbers.sql`, so change both places together. The photos are in the public `barbers` bucket of Supabase, which has the same limit of size as `BARBER_PHOTO`.
+
 ## Folder structure
 
 ```text
@@ -404,6 +412,7 @@ src/
   features/              One folder per business capability
     auth/                Sign-up, sign-in, and roles
     users/               Profiles, phone number, account deactivation, and data deletion
+    barbers/             Who works at the shop
     services/            Haircuts, prices, and points per haircut
     schedule/            Opening hours and availability
     bookings/            Bookings and their statuses

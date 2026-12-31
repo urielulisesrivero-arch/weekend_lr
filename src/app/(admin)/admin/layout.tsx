@@ -17,6 +17,7 @@ export default function AdminLayout({
       daily: true,
     },
     { href: "/admin/services", label: "Servicios", icon: "scissors" },
+    { href: "/admin/barbers", label: "Barberos", icon: "razor" },
     { href: "/admin/points", label: "Beneficios", icon: "points" },
     {
       href: "/admin/missions",
