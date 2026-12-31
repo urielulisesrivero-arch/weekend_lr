@@ -96,6 +96,7 @@ const ATTACKS: Record<string, (victim: Victim) => [sql: string, params: unknown[
   "public.get_statistics": () => ["('2020-01-01', '2100-01-01')", []],
   "public.list_news_messages": () => ["()", []],
   "public.list_repeated_receipts": ({ booking }) => ["(array[$1::uuid])", [booking]],
+  "public.move_booking": ({ booking, tomorrow }) => ["($1, $2::date + 1)", [booking, tomorrow]],
   "public.move_home_photo": ({ photo }) => ["($1, false)", [photo]],
   "public.refund_redemption": () => ["('ABCDE')", []],
   "public.remove_visit": ({ booking }) => ["($1)", [booking]],

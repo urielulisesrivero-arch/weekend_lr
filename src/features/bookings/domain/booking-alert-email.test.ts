@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
-import { writeCancelledBookingEmail, writeNewBookingEmail } from "./booking-alert-email";
+import {
+  writeCancelledBookingEmail,
+  writeMovedBookingEmail,
+  writeNewBookingEmail,
+} from "./booking-alert-email";
 
 const booking = {
   booking_date: "2026-12-24",
@@ -44,6 +48,20 @@ it("says when the booking was confirmed, and when the payment stays in favor", (
   expect(confirmed).toContain("Ya estaba confirmado");
   expect(confirmed).toContain("El pago quedó a su favor.");
   expect(write({ paid_with_balance: true })).toContain("El pago quedó a su favor.");
+});
+
+it("tells the admin the day before and after a change, and what is left to do", () => {
+  const write = (changes: Partial<typeof booking>) =>
+    writeMovedBookingEmail({ ...booking, ...changes }, "2026-12-23", "https://example.com");
+  const { subject, html } = write({});
+  expect(subject).toBe("Turno cambiado: jueves 24/12/2026");
+  expect(html).toContain("Antes: miércoles 23/12/2026. Ahora: jueves 24/12/2026.");
+  expect(html).toContain("Revisa el comprobante");
+  expect(html).toContain('href="https://example.com/admin/bookings"');
+  const confirmed = write({ point_movements: [{ kind: "booking_earned" }] }).html;
+  expect(confirmed).toContain("Ya estaba confirmado, y sigue así.");
+  expect(confirmed).toContain('href="https://example.com/admin/bookings?view=upcoming"');
+  expect(write({ pay_at_shop: true }).html).toContain("Paga $15.000 en el local.");
 });
 
 it("says how much to collect when the customer pays at the shop, and links to that list", () => {

@@ -8,6 +8,7 @@ import { collectErrorMessage } from "@/features/payments/domain/balance";
 import { createClient } from "@/shared/lib/supabase/server";
 import { bookingErrorMessage, bookingSchema } from "../domain/booking";
 import { cancelErrorMessage } from "../domain/cancel";
+import { moveErrorMessage } from "../domain/move";
 import { parseRejectionReason } from "../domain/rejection";
 import { REVIEW_ACTIONS, reviewErrorMessage, type ReviewStatus } from "../domain/review";
 import { isNotified } from "../domain/status-email";
@@ -99,6 +100,25 @@ export async function cancelBooking(_previous: FormState, formData: FormData): P
   // The customer does not wait for these emails.
   after(() => alertAdmins(id, "cancelled"));
   return { success: true, message: "Cancelamos tu turno." };
+}
+
+/** The database checks the person, the new day, and how many times it changed. */
+export async function moveBooking(_previous: FormState, formData: FormData): Promise<FormState> {
+  const { id, date } = readFields(formData, ["id", "date"]);
+  const supabase = await createClient();
+  const { data: from, error } = await supabase.rpc("move_booking", {
+    p_booking_id: id,
+    p_date: date || null,
+  });
+  if (error) {
+    // Reloads the days and the booking, because one of them may have just changed.
+    revalidatePath(`/bookings/${id}/day`);
+    return { message: moveErrorMessage(error) };
+  }
+  // The customer does not wait for these emails.
+  after(() => alertAdmins(id, "moved", from as string));
+  revalidatePath("/bookings");
+  redirect("/bookings?moved=true");
 }
 
 /** Records that the customer paid at the shop what their balance did not cover. */

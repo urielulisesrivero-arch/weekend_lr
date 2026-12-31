@@ -5,8 +5,8 @@ import { describeBooked, type BookedServices } from "./booking";
 
 /**
  * After these bookings in one day, a customer sends no more alerts, and the same for the ones that
- * they cancel. The emails share a daily limit with the codes of the accounts, so nobody can use it
- * up by booking many times.
+ * they move, and for the ones that they cancel. The emails share a daily limit with the codes of the
+ * accounts, so nobody can use it up by booking many times.
  */
 export const ALERTS_PER_CUSTOMER = 3;
 
@@ -59,6 +59,22 @@ export function writeCancelledBookingEmail(booking: BookingToAlert, siteUrl: str
   return {
     subject: `Turno cancelado: ${day}`,
     html: alertHtml(text, `${siteUrl}/admin/bookings?view=history`),
+  };
+}
+
+/** The email to the admins when a customer changes the day. */
+export function writeMovedBookingEmail(booking: BookingToAlert, from: string, siteUrl: string) {
+  const day = formatDay(booking.booking_date).toLowerCase();
+  const confirmed = booking.point_movements.some(({ kind }) => kind === "booking_earned");
+  const text = [
+    `${booking.customer.full_name} cambió el día de su turno (${describeBooked(booking)}).`,
+    `Antes: ${formatDay(from).toLowerCase()}. Ahora: ${day}.`,
+    confirmed ? "Ya estaba confirmado, y sigue así." : howToConfirm(booking),
+  ].join("\n\n");
+  const inUpcoming = confirmed || booking.pay_at_shop;
+  return {
+    subject: `Turno cambiado: ${day}`,
+    html: alertHtml(text, `${siteUrl}/admin/bookings${inUpcoming ? "?view=upcoming" : ""}`),
   };
 }
 

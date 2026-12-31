@@ -27,7 +27,9 @@ test("an admin who wants the alerts gets an email with each new and cancelled bo
   const [admin, other] = [await createAccount("admin"), await createAccount("admin")];
   await loginAsAdmin(page, admin);
   await page.goto("/profile");
-  const alerts = page.getByRole("form", { name: "Avisos de turnos nuevos y cancelados" });
+  const alerts = page.getByRole("form", {
+    name: "Avisos de turnos nuevos, cambiados y cancelados",
+  });
   await expect(alerts.getByRole("status")).toHaveText("No los recibes.");
   await alerts.getByRole("button", { name: "Quiero recibir los avisos" }).click();
   await expect(alerts.getByRole("status")).toHaveText("Los recibes por correo.");
@@ -36,7 +38,7 @@ test("an admin who wants the alerts gets an email with each new and cancelled bo
   const visitor = await (await browser.newContext()).newPage();
   await loginAsCustomer(visitor, customer);
   await visitor.goto("/profile");
-  await expect(visitor.getByText("Avisos de turnos nuevos y cancelados")).toHaveCount(0);
+  await expect(visitor.getByText("Avisos de turnos nuevos, cambiados y cancelados")).toHaveCount(0);
   // The other tests also book, so this looks only for the emails about this customer.
   const about = async (person: typeof admin, refused = false) =>
     (await inbox(person, refused)).filter(({ html }) => html.includes(customer.fullName));
