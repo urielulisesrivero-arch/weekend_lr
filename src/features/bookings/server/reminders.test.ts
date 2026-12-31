@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sendReminders } from "./reminders";
+import { shopToday } from "@/features/schedule/domain/closed-date";
+import { alertUnanswered, sendReminders } from "./reminders";
 
 vi.mock("@/features/schedule/server/schedule", () => ({
   getSchedule: async () => ({
@@ -103,5 +104,52 @@ describe("sendReminders", () => {
     const { sent } = emailService(() => 201);
     expect(await sendReminders(supabase, config)).toBe(true);
     expect(sent).toHaveLength(60);
+  });
+});
+
+describe("alertUnanswered", () => {
+  it("names the bookings of today first, before the late ones", async () => {
+    const booking = (booking_date: string, full_name: string) => ({
+      booking_date,
+      services: { name: "Corte" },
+      booking_companions: [],
+      customer: { full_name },
+    });
+    const late = Array.from({ length: 12 }, (_, index) =>
+      booking(`2020-01-${index + 10}`, `Persona ${index}`),
+    );
+    let rows = [...late, booking(shopToday(), "Rosa")];
+    const total = rows.length;
+    const bookings = {
+      select: () => bookings,
+      eq: () => bookings,
+      lte: () => bookings,
+      order: (column: string, { ascending = true } = {}) => {
+        if (column !== "booking_date") return bookings;
+        const sign = ascending ? 1 : -1;
+        rows.sort((a, b) => sign * a.booking_date.localeCompare(b.booking_date));
+        return bookings;
+      },
+      limit: (count: number) => {
+        rows = rows.slice(0, count);
+        return bookings;
+      },
+      overrideTypes: async () => ({ data: rows, count: total, error: null }),
+    };
+    const admins = {
+      select: () => admins,
+      eq: () => admins,
+      overrideTypes: async () => ({ data: [{ email: "admin@example.com" }], error: null }),
+    };
+    const supabase = { from: (table: string) => (table === "profiles" ? admins : bookings) };
+    let html = "";
+    vi.stubGlobal("fetch", async (_: string, { body }: { body: string }) => {
+      html = JSON.parse(body).htmlContent;
+      return new Response("{}", { status: 201 });
+    });
+    expect(await alertUnanswered(supabase as unknown as SupabaseClient, config)).toBe(true);
+    expect(html).toContain("Rosa (Corte): hoy.");
+    expect(html.indexOf("Rosa")).toBeLessThan(html.indexOf("Persona"));
+    expect(html).toContain("Y 3 más.");
   });
 });

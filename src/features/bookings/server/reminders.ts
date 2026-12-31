@@ -80,7 +80,8 @@ export async function alertUnanswered(supabase: SupabaseClient, config: EmailCon
     .eq("status", "pending")
     .eq("pay_at_shop", false)
     .lte("booking_date", today)
-    .order("booking_date")
+    // The email names only some, and the ones of today are the most urgent.
+    .order("booking_date", { ascending: false })
     .order("created_at")
     .order("position", { referencedTable: "booking_companions" })
     .limit(NAMED_BOOKINGS)
