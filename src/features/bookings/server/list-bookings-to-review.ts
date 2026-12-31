@@ -3,7 +3,8 @@ import { createClient } from "@/shared/lib/supabase/server";
 import { amountToCollect } from "@/features/payments/domain/balance";
 import { isReceiptDeleted } from "@/features/payments/domain/receipt";
 import { listBalances } from "@/features/payments/server/balance";
-import { isActive, isUnpaid } from "../domain/booking";
+import { isActive, isUnpaid, type BookedServices } from "../domain/booking";
+import type { MovableBooking } from "../domain/move";
 import type { RepeatedReceipt } from "../domain/repeated-receipt";
 import type { ReviewView } from "../domain/review";
 import { withPayment, type BookingRow, type CustomerBooking } from "./list-bookings";
@@ -121,4 +122,31 @@ export async function listBookingsToReview(view: ReviewView, page: number, today
       };
     }),
   };
+}
+
+export type BookingToReschedule = MovableBooking &
+  BookedServices & {
+    id: string;
+    paid_with_balance: boolean;
+    pay_at_shop: boolean;
+    customer: { full_name: string };
+  };
+
+/** One booking, for the page that passes it to another day. Null when there is none to answer. */
+export async function getBookingToReschedule(id: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("bookings")
+    .select(
+      `id, booking_date, points, moves, status, birthday_year, paid_with_balance, pay_at_shop, services(name), booking_companions(services(name)),
+       customer:profiles!bookings_customer_id_fkey!inner(full_name)`,
+    )
+    .eq("id", id)
+    .order("position", { referencedTable: "booking_companions" })
+    .maybeSingle()
+    .overrideTypes<BookingToReschedule, { merge: false }>();
+  // The address can have anything in the place of the id.
+  if (error?.code === "22P02") return null;
+  if (error) throw new Error("Could not load the booking", { cause: error });
+  return data;
 }

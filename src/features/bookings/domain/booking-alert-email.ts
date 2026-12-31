@@ -78,7 +78,8 @@ export function writeMovedBookingEmail(booking: BookingToAlert, from: string, si
   };
 }
 
-function alertHtml(text: string, link: string) {
+/** The page of the emails to the admins who chose to get them. */
+export function alertHtml(text: string, link: string) {
   return emailHtml(
     text,
     `<a href="${escapeHtml(link)}">Ver los turnos</a><br>Recibes este aviso porque lo activaste en tu perfil. Ahí puedes desactivarlo.`,

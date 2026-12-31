@@ -24,7 +24,7 @@ test("the calendar works with the keyboard, on a narrow phone, and marks the day
     await expect(day).toHaveAccessibleName(/^Jueves/);
   }
   await expect(days.getByRole("radio", { name: /50% por tu cumpleaños/ })).toHaveCount(3);
-  await expect(days).toContainText("x2: sumas el doble de puntos.");
+  await expect(days).toContainText("x2: suma el doble de puntos.");
   await expect(days).toContainText("50%: puedes usar tu descuento de cumpleaños.");
 
   // The arrows go through the open days, and skip the closed ones.

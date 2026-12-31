@@ -4,7 +4,8 @@ import { startTransition, useActionState, useState, type FormEvent } from "react
 import type { OpenDate } from "@/features/schedule/domain/open-dates";
 import { Icon } from "@/shared/components/icon";
 import { describeMove, type MovableBooking } from "../domain/move";
-import { moveBooking } from "../server/actions";
+import { describeReschedule } from "../domain/reschedule";
+import { moveBooking, rescheduleBooking } from "../server/actions";
 import { DayCalendar } from "./day-calendar";
 
 type Props = {
@@ -15,14 +16,17 @@ type Props = {
   dates: OpenDate[];
   /** The days with the birthday discount, or null when the booking does not have it. */
   birthdayDates: string[] | null;
+  /** An admin passes it to another day after its day came, which also confirms it. */
+  byAdmin?: boolean;
 };
 
-export function MoveForm({ booking, today, days, dates, birthdayDates }: Props) {
-  const [state, action, pending] = useActionState(moveBooking, {});
+export function MoveForm({ booking, today, days, dates, birthdayDates, byAdmin = false }: Props) {
+  const [state, action, pending] = useActionState(byAdmin ? rescheduleBooking : moveBooking, {});
+  const label = byAdmin ? "Confirmar y pasar a ese día" : "Cambiar el día";
   const [date, setDate] = useState("");
 
   function whyBlocked(value: string) {
-    if (value === booking.booking_date) return "el día de tu turno";
+    if (value === booking.booking_date) return byAdmin ? "el día del turno" : "el día de tu turno";
     if (birthdayDates && !birthdayDates.includes(value)) return "sin tu descuento de cumpleaños";
     return undefined;
   }
@@ -37,7 +41,7 @@ export function MoveForm({ booking, today, days, dates, birthdayDates }: Props) 
   }
 
   return (
-    <form onSubmit={submit} aria-label="Cambiar el día">
+    <form onSubmit={submit} aria-label={label}>
       <input type="hidden" name="id" value={booking.id} />
       <DayCalendar
         legend="Elige el día nuevo"
@@ -55,7 +59,10 @@ export function MoveForm({ booking, today, days, dates, birthdayDates }: Props) 
             <p>
               <strong>{day.label}.</strong> Ese día atendemos {day.hours}.
             </p>
-            {describeMove(booking, day.date, today).map((line) => (
+            {(byAdmin
+              ? describeReschedule(booking, day.date)
+              : describeMove(booking, day.date, today)
+            ).map((line) => (
               <p key={line}>{line}</p>
             ))}
           </div>
@@ -63,7 +70,7 @@ export function MoveForm({ booking, today, days, dates, birthdayDates }: Props) 
       </div>
       <button className="wide" disabled={pending || !day}>
         <Icon name="check" />
-        {pending ? "Cambiando…" : "Cambiar el día"}
+        {pending ? "Cambiando…" : label}
       </button>
       {state.message && <p role="alert">{state.message}</p>}
     </form>

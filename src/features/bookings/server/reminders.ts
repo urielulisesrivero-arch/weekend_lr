@@ -5,6 +5,12 @@ import { describeShiftsInSentence } from "@/features/schedule/domain/opening-day
 import { getSchedule } from "@/features/schedule/server/schedule";
 import { sendEmails, type EmailConfig } from "@/shared/lib/email";
 import { writeReminderEmail, type Reminder } from "../domain/reminder-email";
+import {
+  NAMED_BOOKINGS,
+  writeUnansweredEmail,
+  type UnansweredBooking,
+} from "../domain/unanswered-email";
+import { listAlertedAdmins } from "./booking-alerts";
 
 const DAY_IN_MS = 86_400_000;
 /** Leaves time to finish the last batch before the 60 seconds that Vercel allows. */
@@ -54,4 +60,37 @@ export async function sendReminders(supabase: SupabaseClient, config: EmailConfi
     if (unclear ? !results.includes("sent") : refused.length > 0) return false;
   }
   return false;
+}
+
+/**
+ * Tells the admins who chose the alerts which bookings came to their day without an answer. The ones
+ * to pay at the shop have nothing to answer. Returns whether nobody was left without the email.
+ */
+export async function alertUnanswered(supabase: SupabaseClient, config: EmailConfig) {
+  const today = shopToday();
+  const admins = await listAlertedAdmins(supabase);
+  if (admins.length === 0) return true;
+  const { data, count, error } = await supabase
+    .from("bookings")
+    .select(
+      `booking_date, services(name), booking_companions(services(name)),
+       customer:profiles!bookings_customer_id_fkey!inner(full_name)`,
+      { count: "exact" },
+    )
+    .eq("status", "pending")
+    .eq("pay_at_shop", false)
+    .lte("booking_date", today)
+    .order("booking_date")
+    .order("created_at")
+    .order("position", { referencedTable: "booking_companions" })
+    .limit(NAMED_BOOKINGS)
+    .overrideTypes<UnansweredBooking[], { merge: false }>();
+  if (error) throw new Error("Could not load the bookings without an answer", { cause: error });
+  if (data.length === 0) return true;
+  const email = writeUnansweredEmail(data, count ?? data.length, config.siteUrl, today);
+  const results = await sendEmails(
+    config,
+    admins.map((to) => ({ to, ...email })),
+  );
+  return results.every((result) => result === "sent" || result === "invalid");
 }

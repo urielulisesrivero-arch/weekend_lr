@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { emailConfig, sendEmails } from "@/shared/lib/email";
 import { createClient } from "@/shared/lib/supabase/server";
 import { createServiceClient } from "@/shared/lib/supabase/service";
@@ -23,6 +24,19 @@ export async function getBookingAlerts(adminId: string) {
   return data.booking_alerts;
 }
 
+/** The addresses of the admins who chose the alerts. Only the secret key can read them all. */
+export async function listAlertedAdmins(supabase: SupabaseClient) {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("email")
+    .eq("role", "admin")
+    .eq("active", true)
+    .eq("booking_alerts", true)
+    .overrideTypes<{ email: string }[], { merge: false }>();
+  if (error) throw new Error("Could not load the admins with alerts", { cause: error });
+  return data.map(({ email }) => email);
+}
+
 /**
  * Tells the admins who chose it that a customer booked, changed the day, or cancelled. The change is
  * already saved, so this never throws. It skips row-level security, because customers cannot read
@@ -38,15 +52,8 @@ export async function alertAdmins(
   const supabase = createServiceClient();
   if (!config || !supabase) return;
   try {
-    const admins = await supabase
-      .from("profiles")
-      .select("email")
-      .eq("role", "admin")
-      .eq("active", true)
-      .eq("booking_alerts", true)
-      .overrideTypes<{ email: string }[], { merge: false }>();
-    if (admins.error) throw admins.error;
-    if (admins.data.length === 0) return;
+    const admins = await listAlertedAdmins(supabase);
+    if (admins.length === 0) return;
 
     const { data: booking, error } = await supabase
       .from("bookings")
@@ -89,7 +96,7 @@ export async function alertAdmins(
     }[change]();
     await sendEmails(
       config,
-      admins.data.map((admin) => ({ to: admin.email, ...email })),
+      admins.map((to) => ({ to, ...email })),
     );
   } catch (cause) {
     console.error("Could not tell the admins about a booking", cause);

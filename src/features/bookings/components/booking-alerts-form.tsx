@@ -9,6 +9,7 @@ export function BookingAlertsForm({ enabled }: { enabled: boolean }) {
   return (
     <form action={action} aria-labelledby="alerts-title">
       <h2 id="alerts-title">Avisos de turnos nuevos, cambiados y cancelados</h2>
+      <p>También te escribimos a la mañana si llegó el día de un turno y nadie lo confirmó.</p>
       <p role="status">{enabled ? "Los recibes por correo." : "No los recibes."}</p>
       <button disabled={pending}>
         {enabled ? "Dejar de recibir los avisos" : "Quiero recibir los avisos"}

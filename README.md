@@ -61,7 +61,7 @@ If a pull request has migrations, apply them to the test project right before yo
 | Task | When, in Argentina | What it does |
 |---|---|---|
 | `/api/cron/receipts` | Between 5:00 and 6:00 | Deletes the receipts that no booking uses, a day after they were uploaded, and the ones of cancelled and rejected bookings, after 7 days |
-| `/api/cron/reminders` | Between 9:00 and 10:00 | Reminds the customers of their bookings of the next day, confirmed or to pay at the shop |
+| `/api/cron/reminders` | Between 9:00 and 10:00 | Tells the admins which bookings came to their day and nobody confirmed, and reminds the customers of the ones of the next day, confirmed or to pay at the shop |
 | `/api/cron/birthday` | Between 10:00 and 11:00 | Sends the birthday emails |
 
 The receipt of a cancelled or rejected booking is deleted 7 days after that change, as the owner decided. The number is in `20261229000400_delete_unconfirmed_receipts.sql` and in `RECEIPT_DAYS`. The other receipts are only deleted with the [data of their customer](#personal-data). If a customer takes more than a day to book after uploading a receipt, the page asks for it again.
@@ -72,7 +72,9 @@ The receipts of the bookings that were cancelled, rejected, or never answered co
 
 "Turnos" warns the admins when a pending booking has the same file as another one, and says which. It compares the fingerprint that Supabase gives to each file. The booking keeps a copy in `receipt_etag`, so it still works after the file is deleted. But it does not notice another screenshot or photo of the same transfer. Admins still have to look for the payment in the account of the shop.
 
-A pending booking never changes by itself, not even when its day passes. "Turnos" puts those first and says what to do with each one.
+A pending booking never changes by itself, not even when its day passes. "Turnos" puts those first and says what to do with each one. From the day of the booking, the admins who turned on the [alerts](#booking-emails) also get one email each morning with the ones that still wait, except the ones to pay at the shop.
+
+The owner decided that the money of those bookings is not given back: the booking passes to another day. "Pasar a otro día", in "Turnos", confirms the payment and changes the day at once, so the points and the missions count for the new day. The price stays, also with the birthday discount on a day that does not have it, because the customer paid in time. It is not one of the 3 changes of the customer. `reschedule_booking` checks everything.
 
 ### Know when one fails
 
@@ -305,13 +307,13 @@ When a customer is deleted, the changes of their account are deleted too. What s
 
 ### Booking emails
 
-Customers get an email when an admin confirms, rejects, or cancels their booking, even if they do not accept news. Give it a sender that is not the one of the news, because whoever unsubscribes from a sender with the link of Brevo stops getting all its emails. The one of the account emails works.
+Customers get an email when an admin confirms, rejects, or cancels their booking, or passes it to another day, even if they do not accept news. Give it a sender that is not the one of the news, because whoever unsubscribes from a sender with the link of Brevo stops getting all its emails. The one of the account emails works.
 
 The booking changes even if the email fails. The email is not sent again, and the panel tells the admin to write on WhatsApp. These emails count for the daily limit of the Brevo plan too.
 
 Customers also get an email when an admin closes a day that they booked. The panel asks first, and then lists those customers until their bookings are cancelled or the day opens again. Closing a day does not cancel its bookings.
 
-The day before a confirmed booking, a [daily task](#daily-tasks) reminds its customer, unless the shop is closed that day. Whoever books or is confirmed later that day gets no reminder. If the task fails, for example because the daily limit is over, start it again by hand the same day: it only takes the ones that are missing.
+The day before a confirmed booking, a [daily task](#daily-tasks) reminds its customer, unless the shop is closed that day. Whoever books or is confirmed later that day gets no reminder. If the task fails, for example because the daily limit is over, start it again by hand the same day: it only takes the ones that are missing. The admins do get again the email about the bookings that nobody confirmed.
 
 Admins can turn on an email for each booking that a customer makes, moves to another day, or cancels, in their profile. It needs the `SUPABASE_SECRET_KEY` of the [emails](#emails). It is sent after the customer gets the answer, so a failure does not change the booking. Only the first 3 bookings of each customer in 24 hours send one, the first 3 changes of day, and the first 3 that they cancel, so nobody can use up the daily limit by booking many times.
 

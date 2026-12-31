@@ -9,11 +9,12 @@ import { createClient } from "@/shared/lib/supabase/server";
 import { bookingErrorMessage, bookingSchema } from "../domain/booking";
 import { cancelErrorMessage } from "../domain/cancel";
 import { moveErrorMessage } from "../domain/move";
+import { rescheduleErrorMessage } from "../domain/reschedule";
 import { parseRejectionReason } from "../domain/rejection";
 import { REVIEW_ACTIONS, reviewErrorMessage, type ReviewStatus } from "../domain/review";
 import { isNotified } from "../domain/status-email";
 import { alertAdmins } from "./booking-alerts";
-import { notifyCustomer } from "./notify";
+import { EMAIL_SENT, notifyCustomer } from "./notify";
 
 /** The database checks the person, the day, the service, the price, the discount, and the payment. */
 export async function createBooking(_previous: FormState, formData: FormData): Promise<FormState> {
@@ -119,6 +120,27 @@ export async function moveBooking(_previous: FormState, formData: FormData): Pro
   after(() => alertAdmins(id, "moved", from as string));
   revalidatePath("/bookings");
   redirect("/bookings?moved=true");
+}
+
+/** The database checks that the person is an admin, that the day of the booking came, and the new one. */
+export async function rescheduleBooking(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { id, date } = readFields(formData, ["id", "date"]);
+  const supabase = await createClient();
+  const { data: from, error } = await supabase.rpc("reschedule_booking", {
+    p_booking_id: id,
+    p_date: date || null,
+  });
+  if (error) {
+    // Reloads the days and the booking, because one of them may have just changed.
+    revalidatePath(`/admin/bookings/${id}/day`);
+    return { message: rescheduleErrorMessage(error) };
+  }
+  const sent = (await notifyCustomer(id, "confirmed", from as string)) === EMAIL_SENT;
+  revalidatePath("/admin/bookings");
+  redirect(`/admin/bookings?${sent ? "moved" : "moved_unsent"}=true`);
 }
 
 /** Records that the customer paid at the shop what their balance did not cover. */
