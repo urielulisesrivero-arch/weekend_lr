@@ -68,8 +68,8 @@ test("an admin presents the barbers, and everyone sees them on the home page", a
   await expect(card(page, ramiro)).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
-  // Someone without an account.
-  const visitor = await (await browser.newContext()).newPage();
+  // Someone without an account. The cards do not fade in while their contrast is checked.
+  const visitor = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
   // The other tests can have barbers too.
   const shown = async () => {
     await visitor.goto("/");
