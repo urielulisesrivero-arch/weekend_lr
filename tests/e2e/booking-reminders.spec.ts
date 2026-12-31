@@ -62,8 +62,10 @@ test("the daily task reminds the confirmed bookings of tomorrow once", async ({
   expect((await start("test")).status()).toBe(500);
   expect(await inbox(confirmed)).toEqual([]);
   await limitEmails(confirmed.email, false);
-  expect((await start("test")).status()).toBe(200);
-  expect((await start("test")).status()).toBe(200);
+  // The test of the alerts refuses the emails of its own admin for a moment, and this writes to them.
+  const finish = () => expect.poll(async () => (await start("test")).status()).toBe(200);
+  await finish();
+  await finish();
 
   const emails = await inbox(confirmed);
   expect(emails).toHaveLength(1);

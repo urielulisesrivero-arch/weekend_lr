@@ -8,7 +8,7 @@ import {
   serviceClient,
   type Person,
 } from "./accounts";
-import { openDays } from "./calendar";
+import { chooseDay } from "./calendar";
 import { inbox, limitEmails } from "./inbox";
 
 const DAY_IN_MS = 86_400_000;
@@ -554,9 +554,8 @@ test("an admin passes a paid booking that nobody confirmed in time to another da
   await expect(page.getByRole("main")).toContainText(`El turno de ${late.fullName} es del`);
   const accept = page.getByRole("button", { name: "Confirmar y pasar a ese día" });
   await expect(accept).toBeDisabled();
-  // The last one, because the test of the schedule may close the first ones.
-  const day = await openDays(page).last().inputValue();
-  await openDays(page).last().check();
+  // In the middle, because the tests of the schedule change the first days and the last ones.
+  const day = await chooseDay(page, 8);
   await expect(page.getByText("El turno queda confirmado y suma")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await accept.click();
