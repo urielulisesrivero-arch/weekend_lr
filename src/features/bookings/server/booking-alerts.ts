@@ -4,13 +4,14 @@ import { createServiceClient } from "@/shared/lib/supabase/service";
 import {
   ALERTS_PER_CUSTOMER,
   writeCancelledBookingEmail,
+  writeMovedBookingEmail,
   writeNewBookingEmail,
   type BookingToAlert,
 } from "../domain/booking-alert-email";
 
 const DAY_IN_MS = 86_400_000;
 
-/** Whether this admin gets an email when a customer books or cancels. */
+/** Whether this admin gets an email when a customer books, changes the day, or cancels. */
 export async function getBookingAlerts(adminId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -23,10 +24,16 @@ export async function getBookingAlerts(adminId: string) {
 }
 
 /**
- * Tells the admins who chose it that a customer booked or cancelled. The change is already saved, so
- * this never throws. It skips row-level security, because customers cannot read who the admins are.
+ * Tells the admins who chose it that a customer booked, changed the day, or cancelled. The change is
+ * already saved, so this never throws. It skips row-level security, because customers cannot read
+ * who the admins are.
  */
-export async function alertAdmins(bookingId: string, change: "booked" | "cancelled") {
+export async function alertAdmins(
+  bookingId: string,
+  change: "booked" | "moved" | "cancelled",
+  /** The day before the change. */
+  from = "",
+) {
   const config = emailConfig(process.env.EMAIL_FROM_BOOKINGS || process.env.EMAIL_FROM);
   const supabase = createServiceClient();
   if (!config || !supabase) return;
@@ -57,18 +64,25 @@ export async function alertAdmins(bookingId: string, change: "booked" | "cancell
       .from("bookings")
       .select("id", { count: "exact", head: true })
       .eq("customer_id", booking.customer_id);
-    const { count, error: failure } = await (change === "booked"
-      ? own.gte("created_at", yesterday)
-      : // The ones that an admin cancelled do not count.
+    const recent = {
+      booked: () => own.gte("created_at", yesterday),
+      moved: () => own.gte("moved_at", yesterday),
+      // The ones that an admin cancelled do not count.
+      cancelled: () =>
         own
           .eq("status", "cancelled")
           .eq("reviewed_by", booking.customer_id)
-          .gte("reviewed_at", yesterday));
+          .gte("reviewed_at", yesterday),
+    };
+    const { count, error: failure } = await recent[change]();
     if (failure) throw failure;
     if ((count ?? 0) > ALERTS_PER_CUSTOMER) return;
 
-    const write = change === "booked" ? writeNewBookingEmail : writeCancelledBookingEmail;
-    const email = write(booking, config.siteUrl);
+    const email = {
+      booked: () => writeNewBookingEmail(booking, config.siteUrl),
+      moved: () => writeMovedBookingEmail(booking, from, config.siteUrl),
+      cancelled: () => writeCancelledBookingEmail(booking, config.siteUrl),
+    }[change]();
     await sendEmails(
       config,
       admins.data.map((admin) => ({ to: admin.email, ...email })),

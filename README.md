@@ -2,7 +2,7 @@
 
 Barbershop booking web app (PWA) with bank transfer payments or payment at the shop, a points system, and an admin panel.
 
-Stack: Next.js and Supabase. Working today: registration, sign-in, roles, profile, user management, services with their prices and points, opening days and hours with special and closed dates, the payment and WhatsApp details of the shop, bookings with a payment receipt or to pay at the shop, points that customers redeem for discounts, missions that give extra points for paid bookings or for something that an admin approves, and a birthday discount. A cancelled or missed booking leaves its confirmed payment in favor of the customer, who books again with it, and admins write notes on that balance. Admins review bookings and their receipts, and see sales statistics, from the panel. Customers book a day, not a time or a barber, and can cancel until the day before.
+Stack: Next.js and Supabase. Working today: registration, sign-in, roles, profile, user management, services with their prices and points, opening days and hours with special and closed dates, the payment and WhatsApp details of the shop, bookings with a payment receipt or to pay at the shop, points that customers redeem for discounts, missions that give extra points for paid bookings or for something that an admin approves, and a birthday discount. A cancelled or missed booking leaves its confirmed payment in favor of the customer, who books again with it, and admins write notes on that balance. Admins review bookings and their receipts, and see sales statistics, from the panel. Customers book a day, not a time or a barber, and can change the day or cancel until the day before.
 
 Customers choose whether to receive news by email, when they register or from their profile. Admins write those emails from the panel, and a birthday email goes out on its own. Every email has a link to unsubscribe.
 
@@ -111,6 +111,8 @@ A customer can book without a transfer and pay at the shop. The page says that t
 The owner decided that a customer who misses a booking with the birthday discount loses the discount of that year, even without having paid. If the customer cancels it by the day before, or the shop cancels it, the discount can be used again.
 
 They have nothing to answer, so they are not in "Pendientes" until their day passes without a payment. A customer can have only one of them to come at a time, because not showing up costs nothing. The database checks it, in `20261231000100_pay_at_shop.sql`.
+
+Customers can move a booking to another open day in "Mis turnos", until the day before, without paying again. The owner decided up to 3 times for each booking: change the number in a new migration, in `move_booking` and the check of `moves`, and in `MAX_MOVES`. The price and the receipt stay the same. The points are calculated for the new day, because Thursdays give double, and so are the missions, which can take back points and annul codes that were not used, as when a booking is cancelled. A booking with the birthday discount can only move to another day of that discount, because its price has it.
 
 A customer with some money in favor can book something more expensive, and owes the difference. "Turnos" shows it as "Falta cobrar", and its button records the payment once, so nobody has to write a note with the amount. If a note already covered a part, it asks only for the rest. Only the last booking with the balance can have a difference: to book again that way, the customer needs money in favor, which covers the earlier one first. Cancelling the booking later leaves that payment in favor too.
 
@@ -311,9 +313,9 @@ Customers also get an email when an admin closes a day that they booked. The pan
 
 The day before a confirmed booking, a [daily task](#daily-tasks) reminds its customer, unless the shop is closed that day. Whoever books or is confirmed later that day gets no reminder. If the task fails, for example because the daily limit is over, start it again by hand the same day: it only takes the ones that are missing.
 
-Admins can turn on an email for each booking that a customer makes or cancels, in their profile. It needs the `SUPABASE_SECRET_KEY` of the [emails](#emails). It is sent after the customer gets the answer, so a failure does not change the booking. Only the first 3 bookings of each customer in 24 hours send one, and the first 3 that they cancel, so nobody can use up the daily limit by booking many times.
+Admins can turn on an email for each booking that a customer makes, moves to another day, or cancels, in their profile. It needs the `SUPABASE_SECRET_KEY` of the [emails](#emails). It is sent after the customer gets the answer, so a failure does not change the booking. Only the first 3 bookings of each customer in 24 hours send one, the first 3 that they move, and the first 3 that they cancel, so nobody can use up the daily limit by booking many times.
 
-These emails fit in the 300 per day of the free plan: with 40 bookings in a day and 2 admins with the alerts, they are 80 alerts, 40 answers, and 40 reminders, which leaves 140 for the codes of the accounts and the alerts of the cancelled bookings. A message of news to many customers can use up the rest, so send it when the shop is closing.
+These emails fit in the 300 per day of the free plan: with 40 bookings in a day and 2 admins with the alerts, they are 80 alerts, 40 answers, and 40 reminders, which leaves 140 for the codes of the accounts and the alerts of the bookings that are moved or cancelled. A message of news to many customers can use up the rest, so send it when the shop is closing.
 
 ### Account emails
 

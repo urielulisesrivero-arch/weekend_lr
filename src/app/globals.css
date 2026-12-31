@@ -1703,6 +1703,10 @@ main .past > li {
 .calendar {
   margin-top: 2rem;
 }
+.move-summary {
+  max-width: 28rem;
+  margin-bottom: 1rem;
+}
 .calendar label:has(small) {
   background: var(--sand-soft);
 }

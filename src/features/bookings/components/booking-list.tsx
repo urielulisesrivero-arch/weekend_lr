@@ -18,10 +18,11 @@ import {
   SHOP_PAYMENT_NOTICE,
 } from "../domain/booking";
 import { canCancel, cancelWarning } from "../domain/cancel";
+import { whyNotMovable } from "../domain/move";
 import { cancelBooking } from "../server/actions";
 import type { CustomerBooking } from "../server/list-bookings";
+import { BookingNotice } from "./booking-notice";
 import { DayLeaf } from "./day-leaf";
-import { ReservedNotice } from "./reserved-notice";
 
 /** `hours` is like "de 10:30 a 13:30", or empty when the shop closed that day after the booking. */
 type UpcomingBooking = CustomerBooking & {
@@ -37,7 +38,7 @@ export function BookingList({ upcoming, past, today }: Props) {
   const [state, action, pending] = useActionState(cancelBooking, {});
   return (
     <>
-      {state.message ? <ResultMessage state={state} /> : <ReservedNotice />}
+      {state.message ? <ResultMessage state={state} /> : <BookingNotice />}
       {upcoming.length > 0 ? (
         <>
           <h2>Próximos</h2>
@@ -65,7 +66,24 @@ export function BookingList({ upcoming, past, today }: Props) {
                   </div>
                 ) : (
                   <p>
-                    <strong>Ese día ahora está cerrado. Escríbenos antes de venir.</strong>
+                    <strong>
+                      Ese día ahora está cerrado.{" "}
+                      {whyNotMovable(booking, today)
+                        ? "Escríbenos antes de venir."
+                        : "Cambia el día de tu turno o escríbenos."}
+                    </strong>
+                  </p>
+                )}
+                {!whyNotMovable(booking, today) && (
+                  <p>
+                    <Link
+                      className="button quiet"
+                      href={`/bookings/${booking.id}/day`}
+                      aria-label={`Cambiar el día: ${describeBooked(booking)} del ${formatDay(booking.booking_date).toLowerCase()}`}
+                    >
+                      <Icon name="calendar" />
+                      Cambiar el día
+                    </Link>
                   </p>
                 )}
                 {canCancel(booking, today) && (
@@ -74,7 +92,7 @@ export function BookingList({ upcoming, past, today }: Props) {
                     icon="close"
                     tone="danger"
                     name={`Cancelar turno: ${describeBooked(booking)} del ${formatDay(booking.booking_date).toLowerCase()}`}
-                    warning={cancelWarning(booking)}
+                    warning={`${whyNotMovable(booking, today) ? "" : "Si solo necesitas otro día, puedes cambiarlo sin cancelar ni pagar de nuevo. "}${cancelWarning(booking)}`}
                     action={action}
                     disabled={pending}
                   >

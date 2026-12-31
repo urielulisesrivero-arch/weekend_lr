@@ -173,6 +173,11 @@ export function BookingForm(props: Props) {
           </p>
         </div>
         <DayCalendar
+          legend={
+            <>
+              <span className="step">2</span> Elige el día
+            </>
+          }
           days={days}
           dates={dates}
           birthdayDates={birthdayDates}
@@ -279,7 +284,8 @@ export function BookingForm(props: Props) {
         {paysAtShop && (
           <p className="card">
             {price !== undefined && <strong>Total: ${formatPesos(price)}. </strong>}
-            Los puntos se suman cuando pagas. Si no puedes venir, cancélalo hasta el día anterior.
+            Los puntos se suman cuando pagas. Si no puedes venir, cambia el día o cancélalo hasta el
+            día anterior.
           </p>
         )}
         {/* Hidden and not removed, so a receipt that is already uploaded is kept. */}

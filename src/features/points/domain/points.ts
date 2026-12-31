@@ -2,6 +2,7 @@ export type RedemptionStatus = "active" | "used" | "refunded";
 export type MovementKind =
   | "booking_earned"
   | "booking_reversed"
+  | "booking_moved"
   | "redeemed"
   | "redemption_refunded"
   | "mission_earned"
@@ -16,6 +17,7 @@ export const REDEMPTION_STATUS_LABELS: Record<RedemptionStatus, string> = {
 export const MOVEMENT_LABELS: Record<MovementKind, string> = {
   booking_earned: "Turno confirmado",
   booking_reversed: "Turno cancelado o al que no asististe",
+  booking_moved: "Cambio de día de un turno",
   redeemed: "Canje de un descuento",
   redemption_refunded: "Devolución de un canje",
   mission_earned: "Misión cumplida",
