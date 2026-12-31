@@ -380,6 +380,8 @@ The icons come from `src/app/icon.svg`. If the logo changes, export them again i
 
 The home page shows six haircuts and six beards to choose from. The head is big, with the chosen haircut and beard, and turns with a drag or the arrow keys. Only the images of the chosen ones are downloaded. The small pictures of the choices are all in one file. `public/cortes-360/` has the viewer, `haircut-360.js`, and 48 images of each haircut and beard in two sizes. The images of a beard are transparent, and go over the ones of the haircut. The names are in `src/features/services/components/haircuts.tsx`.
 
+The sections of the home page rise as they enter the screen, and the theme button opens the other mode in a circle. People who asked their device for less movement see neither. The pieces that rise are listed in `src/shared/components/rise-on-scroll.tsx`.
+
 Browsers keep the images for a year. After replacing any of them, change `VERSION` in that file.
 
 ## Photos of the home page
