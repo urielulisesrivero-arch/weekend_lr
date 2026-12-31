@@ -24,6 +24,8 @@ test("an admin who wants the alerts gets an email with each new and cancelled bo
   page,
   browser,
 }) => {
+  // It waits for many emails.
+  test.slow();
   const [admin, other] = [await createAccount("admin"), await createAccount("admin")];
   await loginAsAdmin(page, admin);
   await page.goto("/profile");

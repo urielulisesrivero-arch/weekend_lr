@@ -10,7 +10,7 @@ export async function listActiveBookings(dates: string[]) {
   const { data, error } = await supabase
     .from("bookings")
     .select(
-      `id, booking_date, status, paid_with_balance, pay_at_shop, services(name), booking_companions(services(name)),
+      `id, booking_date, status, paid_with_balance, pay_at_shop, moves, services(name), booking_companions(services(name)),
        customer:profiles!bookings_customer_id_fkey(full_name, phone, email)`,
     )
     .in("booking_date", dates)

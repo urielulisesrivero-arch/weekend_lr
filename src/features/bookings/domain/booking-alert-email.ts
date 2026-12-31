@@ -4,8 +4,8 @@ import { emailHtml, escapeHtml } from "@/shared/lib/email-html";
 import { describeBooked, type BookedServices } from "./booking";
 
 /**
- * After these bookings in one day, a customer sends no more alerts, and the same for the ones that
- * they move, and for the ones that they cancel. The emails share a daily limit with the codes of the
+ * After these bookings in one day, a customer sends no more alerts, and the same for the changes of
+ * day, and for the bookings that they cancel. The emails share a daily limit with the codes of the
  * accounts, so nobody can use it up by booking many times.
  */
 export const ALERTS_PER_CUSTOMER = 3;

@@ -313,7 +313,7 @@ Customers also get an email when an admin closes a day that they booked. The pan
 
 The day before a confirmed booking, a [daily task](#daily-tasks) reminds its customer, unless the shop is closed that day. Whoever books or is confirmed later that day gets no reminder. If the task fails, for example because the daily limit is over, start it again by hand the same day: it only takes the ones that are missing.
 
-Admins can turn on an email for each booking that a customer makes, moves to another day, or cancels, in their profile. It needs the `SUPABASE_SECRET_KEY` of the [emails](#emails). It is sent after the customer gets the answer, so a failure does not change the booking. Only the first 3 bookings of each customer in 24 hours send one, the first 3 that they move, and the first 3 that they cancel, so nobody can use up the daily limit by booking many times.
+Admins can turn on an email for each booking that a customer makes, moves to another day, or cancels, in their profile. It needs the `SUPABASE_SECRET_KEY` of the [emails](#emails). It is sent after the customer gets the answer, so a failure does not change the booking. Only the first 3 bookings of each customer in 24 hours send one, the first 3 changes of day, and the first 3 that they cancel, so nobody can use up the daily limit by booking many times.
 
 These emails fit in the 300 per day of the free plan: with 40 bookings in a day and 2 admins with the alerts, they are 80 alerts, 40 answers, and 40 reminders, which leaves 140 for the codes of the accounts and the alerts of the bookings that are moved or cancelled. A message of news to many customers can use up the rest, so send it when the shop is closing.
 

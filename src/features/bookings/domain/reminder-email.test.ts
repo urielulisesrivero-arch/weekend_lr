@@ -32,6 +32,10 @@ describe("the reminder of a booking", () => {
     expect(html).toContain('href="https://example.com/bookings"');
   });
 
+  it("says that the day can still be changed", () => {
+    expect(write().html).toContain("también puedes pasarlo a otro día");
+  });
+
   it("says how much to pay at the shop, and does not promise money in favor", () => {
     expect(write().html).toContain("El pago queda a tu favor");
     expect(write().html).not.toContain("en el local");

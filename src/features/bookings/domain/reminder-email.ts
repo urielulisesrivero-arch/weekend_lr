@@ -3,6 +3,7 @@ import { formatDay } from "@/features/schedule/domain/opening-day";
 import { SHOP_ADDRESS } from "@/features/settings/domain/place";
 import { emailHtml, escapeHtml } from "@/shared/lib/email-html";
 import { describeServices, SHOP_PAYMENT_NOTICE } from "./booking";
+import { MAX_MOVES } from "./move";
 
 export type Reminder = {
   full_name: string;
@@ -39,6 +40,7 @@ export function writeReminderEmail(
     `Si no puedes venir, hoy es el último día para cancelarlo en "Mis turnos".${
       pay_at_shop_cents === null ? " El pago queda a tu favor para reservar otro turno." : ""
     }`,
+    `Hoy también puedes pasarlo a otro día, sin cancelarlo, si todavía no lo cambiaste ${MAX_MOVES} veces.`,
   ];
   return {
     subject: `Tu turno es mañana, ${day}`,
