@@ -94,7 +94,7 @@ export function DayCalendar({
         {whyBlocked
           ? "Los días tachados están cerrados, o no puedes elegirlos para este turno."
           : "Los días tachados están cerrados."}
-        {hasDouble && ` ${DOUBLE}: sumas el doble de puntos.`}
+        {hasDouble && ` ${DOUBLE}: suma el doble de puntos.`}
         {birthdays.size > 0 && ` ${BIRTHDAY}: puedes usar tu descuento de cumpleaños.`}
       </p>
     </fieldset>

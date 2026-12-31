@@ -61,9 +61,29 @@ export function writeStatusEmail(
   ];
   return {
     subject: `Tu turno del ${day} fue ${subject}`,
-    html: emailHtml(
-      lines.join("\n\n"),
-      `<a href="${escapeHtml(`${siteUrl}/bookings`)}">Ver mis turnos</a><br>Te escribimos porque reservaste un turno en Weekend Clothing and Barber.`,
-    ),
+    html: statusHtml(lines, siteUrl),
   };
+}
+
+/** The email when an admin confirms a booking after its day came, and passes it to another one. */
+export function writeRescheduledEmail(booking: BookingToNotify, from: string, siteUrl: string) {
+  const day = formatDay(booking.booking_date).toLowerCase();
+  const [name = ""] = booking.customer.full_name.trim().split(/\s+/);
+  const lines = [
+    `Hola, ${name}:`,
+    `Confirmamos tu turno (${describeBooked(booking)}) y lo pasamos a otro día. Antes: ${formatDay(from).toLowerCase()}. Ahora: ${day}.`,
+    "No tienes que pagar de nuevo. Si ese día no te queda bien, escríbenos por WhatsApp desde nuestra página.",
+    `Te esperamos en ${SHOP_ADDRESS}. En "Mis turnos" puedes ver el horario de ese día.`,
+    ...(booking.birthday_year !== null
+      ? ["Tiene el descuento de cumpleaños: trae tu DNI físico."]
+      : []),
+  ];
+  return { subject: `Tu turno pasó al ${day}`, html: statusHtml(lines, siteUrl) };
+}
+
+function statusHtml(lines: string[], siteUrl: string) {
+  return emailHtml(
+    lines.join("\n\n"),
+    `<a href="${escapeHtml(`${siteUrl}/bookings`)}">Ver mis turnos</a><br>Te escribimos porque reservaste un turno en Weekend Clothing and Barber.`,
+  );
 }

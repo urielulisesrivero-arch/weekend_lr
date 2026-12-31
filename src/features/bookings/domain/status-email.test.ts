@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { writeStatusEmail, type BookingToNotify, type NotifiedStatus } from "./status-email";
+import {
+  writeRescheduledEmail,
+  writeStatusEmail,
+  type BookingToNotify,
+  type NotifiedStatus,
+} from "./status-email";
 
 const booking: BookingToNotify = {
   booking_date: "2026-12-24",
@@ -54,5 +59,13 @@ describe("the email about a booking", () => {
   it("reminds of the ID for the birthday discount", () => {
     expect(write("confirmed", { birthday_year: 2026 }).html).toContain("trae tu DNI físico");
     expect(write("rejected", { birthday_year: 2026 }).html).not.toContain("DNI");
+  });
+
+  it("says both days when an admin passes it to another one", () => {
+    const { subject, html } = writeRescheduledEmail(booking, "2026-12-22", "https://example.com");
+    expect(subject).toBe("Tu turno pasó al jueves 24/12/2026");
+    expect(html).toContain("Antes: martes 22/12/2026. Ahora: jueves 24/12/2026.");
+    expect(html).toContain("No tienes que pagar de nuevo");
+    expect(html).not.toContain("DNI");
   });
 });

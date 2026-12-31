@@ -8,6 +8,7 @@ import {
   serviceClient,
   type Person,
 } from "./accounts";
+import { openDays } from "./calendar";
 import { inbox, limitEmails } from "./inbox";
 
 const DAY_IN_MS = 86_400_000;
@@ -536,6 +537,49 @@ test("a pending booking whose day is close or passed is highlighted, and can be 
   // Not in the history, because other tests may have filled its first page.
   const booking = await serviceClient().from("bookings").select("status").eq("id", id).single();
   expect(booking.data).toEqual({ status: "confirmed" });
+});
+
+test("an admin passes a paid booking that nobody confirmed in time to another day", async ({
+  page,
+}) => {
+  const [late, tomorrow] = [await createAccount(), await createAccount()];
+  const { id, customer_id } = await createBooking(late, -2);
+  const other = await createBooking(tomorrow, 1);
+  await loginAsAdmin(page, await createAccount("admin"));
+  await page.goto("/admin/bookings");
+  // Until its day, the customer can change it.
+  await expect(item(page, tomorrow).getByRole("link", { name: "Pasar a otro día" })).toHaveCount(0);
+  await item(page, late).getByRole("link", { name: "Pasar a otro día" }).click();
+  await expect(page).toHaveTitle("Pasar a otro día - Weekend");
+  await expect(page.getByRole("main")).toContainText(`El turno de ${late.fullName} es del`);
+  const accept = page.getByRole("button", { name: "Confirmar y pasar a ese día" });
+  await expect(accept).toBeDisabled();
+  // The last one, because the test of the schedule may close the first ones.
+  const day = await openDays(page).last().inputValue();
+  await openDays(page).last().check();
+  await expect(page.getByText("El turno queda confirmado y suma")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await accept.click();
+  await expect(page.getByRole("status")).toContainText("Pasamos el turno a otro día");
+  await expect(page.getByRole("status")).toContainText("Le avisamos por correo.");
+  await expect(item(page, late)).toHaveCount(0);
+
+  const { data } = await serviceClient()
+    .from("bookings")
+    .select("status, booking_date, points")
+    .eq("id", id)
+    .single();
+  const expected = new Date(day).getUTCDay() === 4 ? 200 : 100;
+  expect(data).toEqual({ status: "confirmed", booking_date: day, points: expected });
+  expect(await points(customer_id)).toBe(expected);
+  const emails = await answers(late);
+  expect(emails).toHaveLength(1);
+  expect(emails[0]!.subject).toMatch(/^Tu turno pasó al /);
+
+  await page.goto(`/admin/bookings/${other.id}/day`);
+  await expect(page.getByText("todavía no llegó")).toBeVisible();
+  await page.goto(`/admin/bookings/${id}/day`);
+  await expect(page.getByText("ya no está pendiente")).toBeVisible();
 });
 
 test("the receipt of an old cancelled booking is deleted, but it is still recognized", async ({

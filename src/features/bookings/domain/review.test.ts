@@ -73,7 +73,7 @@ it("says what happens with the money of a pending booking whose day passed", () 
   const booking = { status: "pending", pay_at_shop: false, booking_date: "2026-12-23" } as const;
   const advice = (paid_with_balance: boolean) =>
     describeUrgency({ ...booking, paid_with_balance }, today)!.advice;
-  expect(advice(false)).toContain("el pago queda a su favor");
+  expect(advice(false)).toContain("Si pagó y no vino, acuerda otro día");
   expect(advice(true)).toContain("la plata vuelve a su saldo");
 });
 

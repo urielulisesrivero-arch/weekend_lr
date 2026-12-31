@@ -100,6 +100,7 @@ const ATTACKS: Record<string, (victim: Victim) => [sql: string, params: unknown[
   "public.move_home_photo": ({ photo }) => ["($1, false)", [photo]],
   "public.refund_redemption": () => ["('ABCDE')", []],
   "public.remove_visit": ({ booking }) => ["($1)", [booking]],
+  "public.reschedule_booking": ({ booking, tomorrow }) => ["($1, $2)", [booking, tomorrow]],
   "public.review_mission_request": ({ request }) => ["($1, true)", [request]],
   "public.save_customer": ({ id }) => ["($1, 'Otro Nombre', null, null)", [id]],
   "public.search_users": () => ["(array['Victoria'])", []],

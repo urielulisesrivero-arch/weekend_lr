@@ -14,6 +14,7 @@ import { ResultMessage } from "@/shared/components/result-message";
 import type { FormState } from "@/shared/lib/form-state";
 import { describeBooked, isActive, isPaymentInFavor, isUnpaid } from "../domain/booking";
 import { describeRepeatedReceipt } from "../domain/repeated-receipt";
+import { whyNotReschedulable } from "../domain/reschedule";
 import {
   bookingMessage,
   describeStatusToAdmin,
@@ -164,6 +165,16 @@ export function BookingsReview({
                       disabled={pending}
                     />
                   ))}
+                {!whyNotReschedulable(booking, today) && (
+                  <Link
+                    className="button quiet"
+                    href={`/admin/bookings/${booking.id}/day`}
+                    aria-label={`Pasar a otro día: ${title}`}
+                  >
+                    <Icon name="calendar" />
+                    Pasar a otro día
+                  </Link>
+                )}
                 {booking.to_collect > 0 && !isUnpaid(booking) && (
                   <ConfirmButton
                     label={`Cobré $${formatPesos(booking.to_collect)}`}

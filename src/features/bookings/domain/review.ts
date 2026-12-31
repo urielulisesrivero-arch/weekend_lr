@@ -124,12 +124,16 @@ export function describeUrgency(
       late: true,
       title: "Su día ya pasó.",
       advice: paid_with_balance
-        ? "Si vino, confírmalo. Si no vino, cancélalo: la plata vuelve a su saldo."
-        : 'Si recibiste el pago, confírmalo. Si además no vino, búscalo después en Historial y marca "No vino": el pago queda a su favor. Si no lo recibiste, recházalo.',
+        ? "Si vino, confírmalo. Si no vino, pásalo a otro día. También puedes cancelarlo: la plata vuelve a su saldo."
+        : "Si recibiste el pago y vino, confírmalo. Si pagó y no vino, acuerda otro día con el cliente y pásalo. Si no recibiste el pago, recházalo.",
     };
   }
   if (booking_date === today) {
-    return { late: false, title: "Es hoy.", advice: "Respóndele antes de que venga." };
+    return {
+      late: false,
+      title: "Es hoy.",
+      advice: "Respóndele antes de que venga. Si pagó y hoy ya no puede venir, pásalo a otro día.",
+    };
   }
   const tomorrow = new Date(Date.parse(today) + DAY_IN_MS).toISOString().slice(0, 10);
   return booking_date === tomorrow

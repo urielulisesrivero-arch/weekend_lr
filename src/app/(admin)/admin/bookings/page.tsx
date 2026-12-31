@@ -5,6 +5,7 @@ import { parseView, REVIEW_VIEWS } from "@/features/bookings/domain/review";
 import { listBookingsToReview } from "@/features/bookings/server/list-bookings-to-review";
 import { shopToday } from "@/features/schedule/domain/closed-date";
 import { Link } from "@/shared/components/link";
+import { OnceNotice } from "@/shared/components/once-notice";
 import { parsePage } from "@/shared/lib/page";
 
 export const metadata: Metadata = { title: "Turnos" };
@@ -31,6 +32,13 @@ export default async function AdminBookingsPage({ searchParams }: PageProps<"/ad
           </span>
         ))}
       </nav>
+      <OnceNotice name="moved">
+        Pasamos el turno a otro día y quedó confirmado. Le avisamos por correo.
+      </OnceNotice>
+      <OnceNotice name="moved_unsent">
+        Pasamos el turno a otro día y quedó confirmado. No pudimos comprobar que le llegó el correo:
+        avísale por WhatsApp.
+      </OnceNotice>
       {/* The key drops the last message when the admin opens another list. */}
       <BookingsReview key={`${view}-${page}`} bookings={bookings} today={today} />
       {page > 1 && (
