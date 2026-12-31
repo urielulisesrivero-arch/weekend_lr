@@ -30,6 +30,8 @@ let storage: ReturnType<typeof connectStorage>;
 let customer: string;
 let receipt: string;
 const photo = randomUUID();
+const BARBER_PHOTO = "a photo of a barber";
+const barberPhoto = randomUUID();
 
 const connectAuth = () =>
   createClient(env("SUPABASE_URL"), env("SUPABASE_SECRET_KEY"), {
@@ -112,11 +114,28 @@ beforeAll(async () => {
     .from("home")
     .upload(`${photo}.jpg`, PHOTO, { contentType: "image/jpeg" });
   if (home.error) throw home.error;
+  await database.query(
+    `insert into public.barbers (name, photo_id, position)
+     select 'Lucas', $1, coalesce(max(position), 0) + 1 from public.barbers`,
+    [barberPhoto],
+  );
+  const barbers = await storage
+    .from("barbers")
+    .upload(`${barberPhoto}.jpg`, BARBER_PHOTO, { contentType: "image/jpeg" });
+  if (barbers.error) throw barbers.error;
 });
 afterAll(async () => {
   await github.stop();
   await rm(folder, { recursive: true });
   await database.end();
+});
+
+it("every bucket is one that the backup copies", async () => {
+  const { rows } = await database.query<{ id: string }>(
+    "select id from storage.buckets order by id",
+  );
+  // A new one also goes in `backup.ts`, and in the test below.
+  expect(rows.map(({ id }) => id)).toEqual(["barbers", "home", "news", "receipts"]);
 });
 
 it("a backup is encrypted, and brings everything back without GitHub", async () => {
@@ -168,6 +187,7 @@ it("a backup is encrypted, and brings everything back without GitHub", async () 
   await deleteFiles("receipts");
   await deleteFiles("news");
   await deleteFiles("home");
+  await deleteFiles("barbers");
   await database.query("delete from auth.users");
   await database.query(
     "delete from public.services where not exists (select 1 from public.bookings)",
@@ -188,5 +208,7 @@ it("a backup is encrypted, and brings everything back without GitHub", async () 
   expect(data!.type).toBe("application/pdf");
   const home = await storage.from("home").download(`${photo}.jpg`);
   expect(await home.data!.text()).toBe(PHOTO);
+  const barbers = await storage.from("barbers").download(`${barberPhoto}.jpg`);
+  expect(await barbers.data!.text()).toBe(BARBER_PHOTO);
   expect((await connectAuth().signInWithPassword(PERSON)).error).toBeNull();
 });
