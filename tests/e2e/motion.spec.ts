@@ -61,7 +61,10 @@ test("the other mode opens from the button, also with two quick clicks", async (
     (button as HTMLElement).click();
   });
   await expect.poll(() => reveals(page)).toBe(3);
-  await page.waitForTimeout(800);
+  // The server saves one after another, and answers with each of them.
+  await page.waitForLoadState("networkidle");
+  await expect.poll(mode).toBe("dark");
+  await page.reload();
   expect(await mode()).toBe("dark");
   expect(errors).toEqual([]);
 });

@@ -188,7 +188,7 @@ test("a beard does not vanish while the head turns", async ({ page, isMobile }) 
   expect(largest).toBeGreaterThan(0.02);
   beard.forEach((size, step) => {
     const change = Math.abs(size - beard.at(step - 1)!);
-    expect(change / largest, `step ${step + 1}`).toBeLessThan(0.3);
+    expect(change / largest, `step ${step + 1}`).toBeLessThan(0.18);
   });
 });
 
