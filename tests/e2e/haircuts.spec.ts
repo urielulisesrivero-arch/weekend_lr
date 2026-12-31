@@ -155,6 +155,43 @@ test("a person tries a beard on, over the haircut", async ({ page, isMobile }) =
   await expect.poll(() => picture(viewer)).toBe(shaved);
 });
 
+test("a beard does not vanish while the head turns", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const viewer = page.locator("haircut-360");
+  await loaded(viewer, "low-mullet");
+  /** How many pixels of the head are dark in each step of a whole turn. */
+  const turn = async () => {
+    const dark: number[] = [];
+    for (let step = 0; step < 48; step++) {
+      await viewer.press("ArrowLeft");
+      dark.push(
+        await viewer.evaluate(async (element) => {
+          for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
+          const canvas = element.shadowRoot!.querySelector("canvas")!;
+          const { width, height } = canvas;
+          const { data } = canvas.getContext("2d")!.getImageData(0, 0, width, height);
+          let count = 0;
+          for (let i = 0; i < data.length; i += 4)
+            if (data[i + 3]! > 200 && data[i]! < 110) count++;
+          return count / (width * height);
+        }),
+      );
+    }
+    return dark;
+  };
+  const shaved = await turn();
+  if (isMobile) await page.getByRole("button", { name: "Barba Sin barba" }).click();
+  await page.getByText("Italiana", { exact: true }).click();
+  await loaded(viewer, "italian");
+  const beard = (await turn()).map((dark, step) => dark - shaved[step]!);
+  const largest = Math.max(...beard);
+  expect(largest).toBeGreaterThan(0.02);
+  beard.forEach((size, step) => {
+    const change = Math.abs(size - beard.at(step - 1)!);
+    expect(change / largest, `step ${step + 1}`).toBeLessThan(0.3);
+  });
+});
+
 test("choosing a beard from behind turns the head to the front", async ({ page, isMobile }) => {
   await page.goto("/");
   const viewer = page.locator("haircut-360");
