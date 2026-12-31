@@ -72,7 +72,7 @@ The receipts of the bookings that were cancelled, rejected, or never answered co
 
 "Turnos" warns the admins when a pending booking has the same file as another one, and says which. It compares the fingerprint that Supabase gives to each file. The booking keeps a copy in `receipt_etag`, so it still works after the file is deleted. But it does not notice another screenshot or photo of the same transfer. Admins still have to look for the payment in the account of the shop.
 
-A pending booking never changes by itself, not even when its day passes. "Turnos" puts those first and says what to do with each one. From the day of the booking, the admins who turned on the [alerts](#booking-emails) also get one email each morning with the ones that still wait, except the ones to pay at the shop.
+A pending booking never changes by itself, not even when its day passes. "Turnos" puts those first and says what to do with each one. From the day of the booking, the admins who turned on the [alerts](#booking-emails) also get one email each morning with the ones that still wait, except the ones to pay at the shop. It names 10, the ones of that day first, and says how many more there are.
 
 The owner decided that the money of those bookings is not given back: the booking passes to another day. "Pasar a otro día", in "Turnos", confirms the payment and changes the day at once, so the points and the missions count for the new day. The price stays, also with the birthday discount on a day that does not have it, because the customer paid in time. It is not one of the 3 changes of the customer. `reschedule_booking` checks everything.
 

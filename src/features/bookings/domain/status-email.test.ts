@@ -62,10 +62,37 @@ describe("the email about a booking", () => {
   });
 
   it("says both days when an admin passes it to another one", () => {
-    const { subject, html } = writeRescheduledEmail(booking, "2026-12-22", "https://example.com");
+    const { subject, html } = writeRescheduledEmail(
+      { ...booking, moves: 0 },
+      "2026-12-22",
+      "https://example.com",
+      "2026-12-23",
+    );
     expect(subject).toBe("Tu turno pasó al jueves 24/12/2026");
     expect(html).toContain("Antes: martes 22/12/2026. Ahora: jueves 24/12/2026.");
     expect(html).toContain("No tienes que pagar de nuevo");
     expect(html).not.toContain("DNI");
+  });
+
+  it("offers to change the new day only while the customer can do it", () => {
+    const write = (changes: object = {}, today = "2026-12-23") =>
+      writeRescheduledEmail(
+        { ...booking, moves: 0, ...changes },
+        "2026-12-22",
+        "https://example.com",
+        today,
+      ).html;
+    const offer = "puedes cambiarlo";
+    expect(write()).toContain(offer);
+    expect(write()).toContain("WhatsApp");
+    // On its day, after 3 changes, or with a discount that few days have.
+    for (const html of [
+      write({}, "2026-12-24"),
+      write({ moves: 3 }),
+      write({ birthday_year: 2026 }),
+    ]) {
+      expect(html).not.toContain(offer);
+      expect(html).toContain("escríbenos por WhatsApp");
+    }
   });
 });

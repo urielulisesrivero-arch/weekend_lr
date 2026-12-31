@@ -11,6 +11,7 @@ import { withPayment, type BookingRow, type CustomerBooking } from "./list-booki
 
 type Row = BookingRow<CustomerBooking> &
   Omit<BookingToNotify, "was_confirmed"> & {
+    moves: number;
     customer: { full_name: string; email: string | null };
   };
 
@@ -36,7 +37,7 @@ export async function notifyCustomer(
     const { data, error } = await supabase
       .from("bookings")
       .select(
-        `booking_date, status, birthday_year, paid_with_balance, pay_at_shop, rejection_reason, services(name), booking_companions(services(name)),
+        `booking_date, status, birthday_year, moves, paid_with_balance, pay_at_shop, rejection_reason, services(name), booking_companions(services(name)),
          point_movements(kind), customer:profiles!bookings_customer_id_fkey(full_name, email)`,
       )
       .eq("id", id)
@@ -49,7 +50,7 @@ export async function notifyCustomer(
     const to = data.customer.email;
     if (to === null) return " No tiene correo: avísale tú.";
     const email = from
-      ? writeRescheduledEmail(withPayment(data), from, config.siteUrl)
+      ? writeRescheduledEmail(withPayment(data), from, config.siteUrl, shopToday())
       : writeStatusEmail(withPayment(data), status, config.siteUrl, shopToday());
     const [result] = await sendEmails(config, [{ to, ...email }]);
     if (result === "sent") return EMAIL_SENT;

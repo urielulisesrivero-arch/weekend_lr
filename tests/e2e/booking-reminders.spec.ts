@@ -3,12 +3,16 @@ import { expect, test } from "@playwright/test";
 import { createAccount, serviceClient } from "./accounts";
 import { inbox, limitEmails } from "./inbox";
 
-const tomorrow = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "America/Argentina/Buenos_Aires",
-}).format(Date.now() + 86_400_000);
+const shopDate = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+const today = shopDate.format(Date.now());
+const tomorrow = shopDate.format(Date.now() + 86_400_000);
 
 /** A customer with a booking, for tomorrow unless it says another day, without the UI. */
-async function createBooking(status: "pending" | "confirmed", booking_date = tomorrow) {
+async function createBooking(
+  status: "pending" | "confirmed",
+  booking_date = tomorrow,
+  created_at = new Date().toISOString(),
+) {
   const supabase = serviceClient();
   const customer = await createAccount();
   const find = async (table: string, column: string, value: string) => {
@@ -21,6 +25,7 @@ async function createBooking(status: "pending" | "confirmed", booking_date = tom
     customer_id,
     service_id: await find("services", "name", "Corte"),
     booking_date,
+    created_at,
     status,
     price_cents: 1500000,
     points: 100,
@@ -43,8 +48,8 @@ test("the daily task reminds the confirmed bookings of tomorrow once", async ({
   }
   const confirmed = await createBooking("confirmed");
   const pending = await createBooking("pending");
-  // The oldest one, because the email only names the first ones.
-  const late = await createBooking("pending", "2020-01-02");
+  // Of today and the first one that was made, because the email only names the first ones.
+  const waiting = await createBooking("pending", today, "2020-01-02T12:00:00Z");
   const [alerted, other] = [await createAccount("admin"), await createAccount("admin")];
   const alerts = await serviceClient()
     .from("profiles")
@@ -79,10 +84,8 @@ test("the daily task reminds the confirmed bookings of tomorrow once", async ({
     subject.startsWith("Falta confirmar"),
   );
   expect(unanswered.length).toBeGreaterThan(0);
-  expect(unanswered[0]!.html).toContain(
-    `${late.fullName} (Corte): el jueves 02/01/2020, que ya pasó.`,
-  );
+  expect(unanswered[0]!.html).toContain(`${waiting.fullName} (Corte): hoy.`);
   expect(unanswered[0]!.html).not.toContain(pending.fullName);
   expect(await inbox(other)).toEqual([]);
-  expect(await inbox(late)).toEqual([]);
+  expect(await inbox(waiting)).toEqual([]);
 });

@@ -8,6 +8,7 @@ import {
   type BookedServices,
   type BookingPayment,
 } from "./booking";
+import { whyNotMovable } from "./move";
 import type { ReviewStatus } from "./review";
 
 /** The changes that the customer gets an email about. */
@@ -66,13 +67,25 @@ export function writeStatusEmail(
 }
 
 /** The email when an admin confirms a booking after its day came, and passes it to another one. */
-export function writeRescheduledEmail(booking: BookingToNotify, from: string, siteUrl: string) {
+export function writeRescheduledEmail(
+  booking: BookingToNotify & { moves: number },
+  from: string,
+  siteUrl: string,
+  today: string,
+) {
+  // Few days have the birthday discount, so with it the customer may have no other day to choose.
+  const movable =
+    booking.birthday_year === null && !whyNotMovable({ ...booking, status: "confirmed" }, today);
   const day = formatDay(booking.booking_date).toLowerCase();
   const [name = ""] = booking.customer.full_name.trim().split(/\s+/);
   const lines = [
     `Hola, ${name}:`,
     `Confirmamos tu turno (${describeBooked(booking)}) y lo pasamos a otro día. Antes: ${formatDay(from).toLowerCase()}. Ahora: ${day}.`,
-    "No tienes que pagar de nuevo. Si ese día no te queda bien, escríbenos por WhatsApp desde nuestra página.",
+    `No tienes que pagar de nuevo. Si ese día no te queda bien, ${
+      movable
+        ? 'puedes cambiarlo en "Mis turnos" hasta el día anterior, o escribirnos'
+        : "escríbenos"
+    } por WhatsApp desde nuestra página.`,
     `Te esperamos en ${SHOP_ADDRESS}. En "Mis turnos" puedes ver el horario de ese día.`,
     ...(booking.birthday_year !== null
       ? ["Tiene el descuento de cumpleaños: trae tu DNI físico."]
