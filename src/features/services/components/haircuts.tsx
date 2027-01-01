@@ -6,7 +6,7 @@ import { Link } from "@/shared/components/link";
 
 const FILES = "/cortes-360";
 /** Browsers keep the images for a year. Change it after replacing any of them. */
-const VERSION = "6";
+const VERSION = "7";
 const BACKDROP = `${FILES}/img/fondo.webp?v=${VERSION}`;
 /** One small picture of each choice, in a row and in this order. The first beard is none. */
 const STILLS = `${FILES}/img/muestras.webp?v=${VERSION}`;
