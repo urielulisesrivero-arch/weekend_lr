@@ -1,6 +1,6 @@
 /* <haircut-360>: a head that turns, made of pictures. No dependencies.
    Usage: <haircut-360 cut="taper" beard="italian" base="./img" backdrop="./img/fondo.webp"></haircut-360>
-   beard and backdrop are optional. The beard goes over the haircut, or behind it from the back.
+   beard and backdrop are optional. The beard goes over the haircut, and behind it at the nape.
    Mouse and touch: drag sideways (vertical swipes keep scrolling the page). Keys: left and right.
    Files: {base}/{cut or beard}/{lg|sm}/side/NN.webp, where NN * 7.5 is the angle in degrees
    (0 = front, 90 = character's left, 180 = nape). */
@@ -10,6 +10,7 @@
   var COUNT = 48;
   var LAYERS = ["cut", "beard"];
   var START = 37.5; /* the hair and the beard are both visible */
+  var NAPE = 21; /* from this frame, and to the same one on the other side, only the edges of the beard are visible */
   var PARALLEL = 6;
   var DRAG = 300; /* degrees for a drag as long as the head is wide */
   var REST = 100; /* ms without moving after which letting go does not spin the head */
@@ -137,7 +138,7 @@
     /* The nearest angle that all the layers have, so that the beard is never beside the face. */
     images() {
       if (!this.shown.cut) return []; /* a beard alone would float */
-      var self = this, n = this.index(), back = n > COUNT / 3 && n < (COUNT * 2) / 3;
+      var self = this, n = this.index(), back = n >= NAPE && n <= COUNT - NAPE;
       var sets = (back ? ["beard", "cut"] : LAYERS).map(function (layer) { return self.shown[layer]; }).filter(Boolean);
       for (var d = 0; d <= COUNT; d++) {
         var at = (n + (d % 2 ? -1 : 1) * Math.ceil(d / 2) + COUNT) % COUNT;

@@ -19,6 +19,7 @@ import { ShopLocation } from "@/features/settings/components/shop-location";
 import { Icon } from "@/shared/components/icon";
 import { Link } from "@/shared/components/link";
 import { Logo } from "@/shared/components/logo";
+import { RiseOnScroll } from "@/shared/components/rise-on-scroll";
 import shop from "./shop.jpg";
 
 export const metadata: Metadata = { robots: { index: true } };
@@ -72,29 +73,31 @@ export default async function HomePage() {
           />
         </ChangingPhotos>
       </div>
-      <ServicePrices services={services} />
-      <Haircuts />
-      <Barbers barbers={barbers} thisYear={Number(shopToday().slice(0, 4))} />
-      <div className="columns">
-        <OpeningHours days={days} closed={closed} special={special} />
-        <div>
-          <ShopLocation />
-          <p>
-            <a
-              className="instagram"
-              href="https://www.instagram.com/weekend_lr/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Icon name="instagram" />
-              <span>
-                <strong>@weekend_lr</strong>
-                <small>Mira nuestro trabajo en Instagram</small>
-              </span>
-            </a>
-          </p>
+      <RiseOnScroll>
+        <ServicePrices services={services} />
+        <Haircuts />
+        <Barbers barbers={barbers} thisYear={Number(shopToday().slice(0, 4))} />
+        <div className="columns">
+          <OpeningHours days={days} closed={closed} special={special} />
+          <div>
+            <ShopLocation />
+            <p>
+              <a
+                className="instagram"
+                href="https://www.instagram.com/weekend_lr/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Icon name="instagram" />
+                <span>
+                  <strong>@weekend_lr</strong>
+                  <small>Mira nuestro trabajo en Instagram</small>
+                </span>
+              </a>
+            </p>
+          </div>
         </div>
-      </div>
+      </RiseOnScroll>
     </>
   );
 }
