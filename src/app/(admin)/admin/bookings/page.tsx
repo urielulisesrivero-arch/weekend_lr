@@ -19,6 +19,12 @@ import { parsePage } from "@/shared/lib/page";
 
 export const metadata: Metadata = { title: "Turnos" };
 
+/** Without a number of the summary, the admin can still answer the bookings. */
+function skipNumber(error: unknown) {
+  console.error(error);
+  return null;
+}
+
 export default async function AdminBookingsPage({ searchParams }: PageProps<"/admin/bookings">) {
   await requireAdmin();
   const params = await searchParams;
@@ -29,9 +35,9 @@ export default async function AdminBookingsPage({ searchParams }: PageProps<"/ad
   const [{ bookings, hasMore }, pending, expected, missions, sales] = await Promise.all([
     listBookingsToReview(view, page, today),
     countPendingBookings(),
-    countBookingsOn(today),
+    countBookingsOn(today).catch(skipNumber),
     countMissionRequests(),
-    getStatistics(thisMonth),
+    getStatistics(thisMonth).catch(skipNumber),
   ]);
   return (
     <>
@@ -46,7 +52,7 @@ export default async function AdminBookingsPage({ searchParams }: PageProps<"/ad
             text: pending === 1 ? "turno por responder" : "turnos por responder",
             urgent: pending > 0,
           },
-          {
+          expected !== null && {
             href: "/admin/bookings?view=upcoming",
             icon: "users",
             value: expected,
@@ -59,7 +65,7 @@ export default async function AdminBookingsPage({ searchParams }: PageProps<"/ad
             text: missions === 1 ? "misión por aprobar" : "misiones por aprobar",
             urgent: missions > 0,
           },
-          {
+          sales && {
             href: "/admin/statistics",
             icon: "chart",
             value: `$${formatPesos(sales.total_cents)}`,
