@@ -57,6 +57,15 @@ export function BarberForm({ barber }: { barber?: Barber }) {
         errors={errors?.specialty}
       />
       <Field
+        label="Días y horarios"
+        name="hours"
+        maxLength={120}
+        autoComplete="off"
+        placeholder="Por ejemplo: martes a viernes, de 17:00 a 22:00"
+        defaultValue={values?.hours ?? barber?.hours ?? ""}
+        errors={errors?.hours}
+      />
+      <Field
         label="Barbero desde el año"
         name="since_year"
         inputMode="numeric"

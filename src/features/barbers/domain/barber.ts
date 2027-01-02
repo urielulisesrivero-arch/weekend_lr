@@ -5,6 +5,8 @@ export type Barber = {
   id: string;
   name: string;
   specialty: string | null;
+  /** The days and hours when they are at the shop, as the admin wrote them. */
+  hours: string | null;
   /** The year when they started. */
   since_year: number | null;
   bio: string | null;
@@ -52,6 +54,7 @@ export const barberSchema = (thisYear: number) =>
       .min(1, "Escribe el nombre del barbero.")
       .max(60, "El nombre es demasiado largo."),
     specialty: optional(80, "La especialidad es demasiado larga. Usa hasta 80 letras."),
+    hours: optional(120, "Los días y horarios son demasiado largos. Usa hasta 120 letras."),
     since_year: z
       .string()
       .trim()

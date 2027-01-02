@@ -39,6 +39,7 @@ test("an admin presents the barbers, and everyone sees them on the home page", a
   // What was wrong is explained, and nothing that was written is lost.
   await page.getByLabel("Nombre").fill(lucas);
   await page.getByLabel("Especialidad").fill("Degradados y barba");
+  await page.getByLabel("Días y horarios").fill("Martes a viernes, de 17:00 a 22:00");
   await page.getByLabel("Barbero desde el año").fill("3000");
   await page
     .getByLabel("Recorrido")
@@ -55,6 +56,7 @@ test("an admin presents the barbers, and everyone sees them on the home page", a
   await add.click();
   await expect(page.getByText("Escribe un año entre 1950 y")).toBeVisible();
   await expect(page.getByLabel("Recorrido")).toHaveValue(/^Aprendió en Córdoba/);
+  await expect(page.getByLabel("Días y horarios")).toHaveValue(/^Martes a viernes/);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByLabel("Barbero desde el año").fill("2015");
   await add.click();
@@ -79,6 +81,7 @@ test("an admin presents the barbers, and everyone sees them on the home page", a
   expect(await shown()).toEqual([lucas, ramiro]);
   const first = card(visitor, lucas);
   await expect(first).toContainText("Degradados y barba");
+  await expect(first).toContainText("Martes a viernes, de 17:00 a 22:00");
   await expect(first).toContainText(/\d+ años de experiencia/);
   await expect(first).toContainText("Trabaja aquí desde el primer día.");
   await expect(first.getByRole("link")).toHaveAttribute(
@@ -120,10 +123,12 @@ test("an admin presents the barbers, and everyone sees them on the home page", a
   await expect(page.getByLabel("Instagram", { exact: true })).toHaveValue("lucas.barber");
   await page.getByRole("button", { name: "Quitar la foto actual" }).click();
   await page.getByLabel("Especialidad").fill("");
+  await page.getByLabel("Días y horarios").fill("");
   await page.getByRole("button", { name: "Guardar cambios" }).click();
   await expect(page.getByRole("status")).toHaveText("Guardamos el barbero.");
   await expect(card(page, lucas).locator("img")).toHaveCount(0);
   await expect(card(page, lucas)).not.toContainText("Degradados");
+  await expect(card(page, lucas)).not.toContainText("Martes");
   await expect(card(page, lucas)).toContainText("Aprendió en Córdoba.");
   expect((await visitor.request.get(address)).ok()).toBe(false);
 

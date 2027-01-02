@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/shared/lib/supabase/server";
 import { barberPhotoPath, type Barber } from "../domain/barber";
 
-const COLUMNS = "id, name, specialty, since_year, bio, instagram, visible, photo_id";
+const COLUMNS = "id, name, specialty, hours, since_year, bio, instagram, visible, photo_id";
 type Row = Omit<Barber, "photo"> & { photo_id: string | null };
 
 function withPhoto(supabase: SupabaseClient, { photo_id, ...barber }: Row): Barber {
