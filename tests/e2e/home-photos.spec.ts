@@ -228,6 +228,34 @@ test.describe("the photos at the top", () => {
     await expect(forward(page)).toHaveCount(0);
   });
 
+  test("have their buttons out of the photo and of the text", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page);
+    const buttons = photos(page).getByRole("button");
+    const others = [
+      shownPhoto(page),
+      page.getByRole("heading", { level: 1 }).locator("svg"),
+      page.getByText("Distinguí tu estilo"),
+      page.getByRole("link", { name: "Crear cuenta" }),
+    ];
+    for (const width of [320, 360, 768, 960, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(buttons).toHaveCount(3);
+      for (const button of await buttons.all()) {
+        const a = (await button.boundingBox())!;
+        for (const other of others) {
+          const b = (await other.boundingBox())!;
+          const apart =
+            a.x >= b.x + b.width ||
+            b.x >= a.x + a.width ||
+            a.y >= b.y + b.height ||
+            b.y >= a.y + a.height;
+          expect(apart, `${width}: ${await button.getAttribute("aria-label")}`).toBe(true);
+        }
+      }
+    }
+  });
+
   test("change with a finger", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     const first = await open(page);
