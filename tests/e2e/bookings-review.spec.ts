@@ -543,7 +543,13 @@ test("an admin passes a paid booking that nobody confirmed in time to another da
   page,
 }) => {
   const [late, tomorrow] = [await createAccount(), await createAccount()];
-  const { id, customer_id } = await createBooking(late, -2);
+  // Not a Thursday, which would have double points, and lose half of them in another day.
+  const twoDaysAgo = new Date(Date.now() - 2 * DAY_IN_MS);
+  const weekday = new Intl.DateTimeFormat("en", {
+    weekday: "short",
+    timeZone: "America/Argentina/Buenos_Aires",
+  }).format(twoDaysAgo);
+  const { id, customer_id } = await createBooking(late, weekday === "Thu" ? -3 : -2);
   const other = await createBooking(tomorrow, 1);
   await loginAsAdmin(page, await createAccount("admin"));
   await page.goto("/admin/bookings");

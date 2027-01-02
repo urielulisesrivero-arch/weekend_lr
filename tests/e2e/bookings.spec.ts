@@ -29,9 +29,10 @@ test("a customer books a day after uploading the receipt, and sees it pending", 
   const days = calendar(page);
   await expect(days.getByRole("radio")).toHaveCount(30);
   await expect(days.getByRole("radio", { name: /^Domingo .*, cerrado$/ }).first()).toBeDisabled();
+  // Not the last one, because the tests of the schedule close the last days.
   const label = await days
     .getByRole("radio", { name: /^Sábado/, disabled: false })
-    .last()
+    .nth(1)
     .getAttribute("aria-label");
   const saturday = label!.split(",")[0]!;
   await days.getByRole("radio", { name: saturday }).check();
