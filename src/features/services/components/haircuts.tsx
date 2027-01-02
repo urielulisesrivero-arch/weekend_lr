@@ -1,7 +1,14 @@
 "use client";
 
 import Script from "next/script";
-import { useState, type DetailedHTMLProps, type HTMLAttributes } from "react";
+import {
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type DetailedHTMLProps,
+  type HTMLAttributes,
+} from "react";
+import { Icon, type IconName } from "@/shared/components/icon";
 import { Link } from "@/shared/components/link";
 
 const FILES = "/cortes-360";
@@ -46,16 +53,44 @@ declare module "react" {
   }
 }
 
+type Viewer = HTMLElement & { spin?: () => void };
+
+function watchFullscreen(onChange: () => void) {
+  document.addEventListener("fullscreenchange", onChange);
+  return () => document.removeEventListener("fullscreenchange", onChange);
+}
+
 /** The person chooses a haircut and a beard, and turns them with a drag or the arrow keys. */
 export function Haircuts() {
   const [haircut, setHaircut] = useState(HAIRCUTS[0]!);
   const [beard, setBeard] = useState(BEARDS[0]!);
   // A phone shows one of the two lists.
   const [open, setOpen] = useState("Corte");
+  const viewer = useRef<Viewer>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  // An iPhone cannot open it, so it does not get the button.
+  const canExpand = useSyncExternalStore(
+    watchFullscreen,
+    () => document.fullscreenEnabled,
+    () => false,
+  );
+  const expanded = useSyncExternalStore(
+    watchFullscreen,
+    () => document.fullscreenElement !== null,
+    () => false,
+  );
   const lists = [
-    { title: "Corte", looks: HAIRCUTS, chosen: haircut, choose: setHaircut, firstStill: 0 },
+    {
+      title: "Corte",
+      icon: "scissors" as const,
+      looks: HAIRCUTS,
+      chosen: haircut,
+      choose: setHaircut,
+      firstStill: 0,
+    },
     {
       title: "Barba",
+      icon: "beard" as const,
       looks: BEARDS,
       chosen: beard,
       choose: setBeard,
@@ -63,30 +98,62 @@ export function Haircuts() {
     },
   ];
   return (
-    <section aria-labelledby="haircuts-title">
-      <h2 id="haircuts-title">Encontrá tu próximo look</h2>
+    <section className="tile" aria-labelledby="haircuts-title">
+      <h2 id="haircuts-title">
+        <Icon name="face" />
+        Encontrá tu próximo look
+      </h2>
       <p>Elegí corte y barba, y arrastrá para girar.</p>
       <div className="haircuts">
-        <haircut-360
-          cut={haircut.id}
-          beard={beard.id}
-          base={`${FILES}/img`}
-          backdrop={BACKDROP}
-          version={VERSION}
-          role="img"
-          tabIndex={0}
-          aria-label={`${haircut.name}, ${beard.name}. Gíralo con las flechas.`}
-        />
+        <div ref={frame} className="look-viewer">
+          <haircut-360
+            ref={viewer}
+            cut={haircut.id}
+            beard={beard.id}
+            base={`${FILES}/img`}
+            backdrop={BACKDROP}
+            version={VERSION}
+            role="img"
+            tabIndex={0}
+            aria-label={`${haircut.name}, ${beard.name}. Giralo con las flechas.`}
+          />
+          <button
+            type="button"
+            aria-label="Dar una vuelta"
+            onClick={() => viewer.current?.spin?.()}
+          >
+            <Icon name="turn" />
+          </button>
+          {canExpand && (
+            <button
+              type="button"
+              aria-label={expanded ? "Salir de la pantalla completa" : "Ver en pantalla completa"}
+              onClick={() =>
+                expanded ? document.exitFullscreen() : frame.current!.requestFullscreen()
+              }
+            >
+              <Icon name={expanded ? "shrink" : "expand"} />
+            </button>
+          )}
+          {/* The text above already says it. */}
+          <span aria-hidden>
+            <Icon name="cube" />
+            Arrastrá para girar
+          </span>
+        </div>
         <div className="looks">
           <div className="look-tabs">
-            {lists.map(({ title, chosen }) => (
+            {lists.map(({ title, icon, chosen }) => (
               <button
                 key={title}
                 type="button"
                 aria-pressed={title === open}
                 onClick={() => setOpen(title)}
               >
-                {title} <small>{chosen.name}</small>
+                <Icon name={icon} />
+                <span>
+                  {title} <small>{chosen.name}</small>
+                </span>
               </button>
             ))}
           </div>
@@ -94,7 +161,9 @@ export function Haircuts() {
             <LookList key={list.title} {...list} open={list.title === open} />
           ))}
           <Link className="button" href="/bookings/new">
+            <Icon name="book" />
             Reservar un turno
+            <Icon name="arrow" />
           </Link>
         </div>
       </div>
@@ -105,6 +174,7 @@ export function Haircuts() {
 
 type LookListProps = {
   title: string;
+  icon: IconName;
   looks: Look[];
   chosen: Look;
   choose: (look: Look) => void;
@@ -112,10 +182,11 @@ type LookListProps = {
   open: boolean;
 };
 
-function LookList({ title, looks, chosen, choose, firstStill, open }: LookListProps) {
+function LookList({ title, icon, looks, chosen, choose, firstStill, open }: LookListProps) {
   return (
     <fieldset data-open={open}>
       <legend>
+        <Icon name={icon} />
         {title} <span>{chosen.name}</span>
       </legend>
       <div className="look-choices">

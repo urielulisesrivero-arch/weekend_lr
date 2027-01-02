@@ -2,9 +2,8 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-/** What comes up by itself: the titles, and each card of a list. */
-const PIECES =
-  "section > h2, section > h2 + p, .services > li, .barbers > li, .haircuts, .columns > *";
+/** What comes up by itself. */
+const PIECES = ".tile, .barbers > li";
 const STEP = 90;
 
 /**

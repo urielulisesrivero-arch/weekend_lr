@@ -7,24 +7,24 @@
   --ink: light-dark(#141414, #f3f1ec);
   --ink-hover: light-dark(#3a3937, #d5d1c8);
   --soft: light-dark(#5b5955, #b5b1a9);
-  --line: light-dark(#d9d6d0, #3d3b38);
+  --line: light-dark(#d9d6d0, #2e2d2b);
   --field: light-dark(#8a8780, #8a8780);
-  --paper: light-dark(#fff, #211f1e);
-  --ground: light-dark(#f5f4f2, #141414);
-  --beige: light-dark(#e5d8c3, #51473a);
+  --paper: light-dark(#fff, #161615);
+  --ground: light-dark(#f5f4f2, #0a0a0a);
+  --beige: light-dark(#e5d8c3, #343230);
   --error: light-dark(#a3201d, #ffa8a1);
   --whatsapp: #128c7e;
   --star: light-dark(#b57b00, #f2bd2f);
   --error-ground: light-dark(#fbeceb, #451b19);
   --gutter: max(1rem, 4vw);
-  --radius: 0.5rem;
+  --radius: 0.75rem;
   --width: 66rem;
   /* Lines up full-width bands with the content. */
   --side: max(var(--gutter), calc(50vw - var(--width) / 2));
-  --block: light-dark(#141414, #2c2927);
+  --block: #101010;
   --on-block: #f3f1ec;
   --sand: #e5d8c3;
-  --sand-soft: light-dark(#f3ecdf, #37322b);
+  --sand-soft: light-dark(#f3ecdf, #242321);
   --teeth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='18'%3E%3Cpath d='M0 0h14v6h-2.500v8.500a3 3 0 0 1-3 3h-3a3 3 0 0 1-3-3V6H0z'/%3E%3C/svg%3E");
 }
 
@@ -128,6 +128,39 @@ a {
 }
 .site-header svg {
   height: 1.5rem;
+}
+/* Below this, the menu does not fit next to the logo. */
+@media (min-width: 70rem) {
+  .site-header {
+    width: min(100% - 2 * var(--gutter), var(--width));
+    margin: 0.75rem auto 0;
+    padding-inline: 1.5rem;
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+  }
+  /* The menu comes after the header, and goes in the middle of it. */
+  nav.account.tabs {
+    position: absolute;
+    z-index: 1;
+    top: calc(0.75rem + 1px);
+    left: 50%;
+    flex-wrap: nowrap;
+    margin: 0;
+    border: 0;
+    translate: -50%;
+  }
+  main:has(.hero) {
+    padding-top: 1rem;
+  }
+  nav.account.tabs a {
+    min-height: 3.5rem;
+    margin: 0;
+    border-top: 3px solid transparent;
+    white-space: nowrap;
+  }
+  nav.account.tabs a:is(:hover, [aria-current="page"]) {
+    border-top-color: transparent;
+  }
 }
 /* The theme button opens the other mode in a circle. */
 ::view-transition-old(root) {
@@ -313,6 +346,11 @@ nav a:is(:hover, [aria-current="page"]) .count {
     color: var(--soft);
     font-size: 0.75rem;
     font-weight: 600;
+  }
+  nav.account.tabs a {
+    padding-inline: 0;
+    font-size: clamp(0.625rem, 3.2vw, 0.75rem);
+    white-space: nowrap;
   }
   .tabs a[aria-current="page"],
   .tabs > button[data-current] {
@@ -844,67 +882,162 @@ summary {
   display: none;
 }
 
-/* Home */
+/* Home. Each part is a tile. */
+.tile {
+  display: block;
+  margin-bottom: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: light-dark(#fff, linear-gradient(160deg, #191918, #0f0f0f 70%));
+}
+.tile > h2,
+.tile-head > h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  font-size: 1.375rem;
+}
+.tile h2 .icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  stroke-width: 1.5;
+}
+.tile > :last-child {
+  margin-bottom: 0 !important;
+}
+.tile-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.tile-head .button {
+  min-height: 2.75rem;
+  margin-top: -0.5rem;
+  border-radius: 1.5rem;
+}
+.tile-link {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: var(--ink);
+  line-height: 1.35;
+  text-decoration: none;
+}
+.tile-link:hover {
+  border-color: var(--ink);
+}
+.tile-link > .icon:first-child {
+  width: 2.25rem;
+  height: 2.25rem;
+  stroke-width: 1.5;
+}
+.tile-link > .icon:last-child {
+  margin-inline-start: auto;
+}
+.tile-link small {
+  display: block;
+}
+/* The photo is behind the text. It is dark in both modes. */
 .hero {
-  display: grid;
-  margin: calc(-1 * clamp(1.5rem, 4vw, 3rem)) calc(50% - 50vw) 0;
   position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  overflow: hidden;
+  min-height: 33rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
   background: var(--block);
   color: var(--on-block);
-  margin-bottom: 1.25rem;
 }
 .hero-text {
-  padding: clamp(2.5rem, 7vw, 5.5rem) var(--side);
+  position: relative;
+  z-index: 1;
+  padding: 1.25rem;
+  /* The fingers reach the photo. */
+  pointer-events: none;
+}
+.hero-text a {
+  pointer-events: auto;
 }
 .hero h1 {
-  margin-bottom: 2rem;
+  margin-bottom: 1rem;
 }
 .hero h1 svg {
   display: block;
   width: 100%;
-  max-width: 27rem;
+  max-width: 21rem;
 }
 .hero p {
-  max-width: 30ch;
-  font-size: 1.1875rem;
+  max-width: 36ch;
+  margin-bottom: 1.25rem;
+  font-size: 1.125rem;
+  font-style: oblique 10deg;
+  text-wrap: balance;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
 }
 .hero .button {
-  min-height: 3.375rem;
-  margin: 0.5rem 0.625rem 0 0;
-  border-color: var(--sand);
-  background: var(--sand);
+  flex: 1 0 auto;
+  min-height: 3.25rem;
+  border-color: #fff;
+  background: #fff;
   color: #141414;
 }
-.hero .button:not(:first-of-type) {
+.hero .button:hover {
+  background: #dcdad5;
+}
+.hero .button + .button {
   border-color: rgb(243 241 236 / 45%);
-  background: transparent;
+  background: rgb(16 16 16 / 55%);
   color: var(--on-block);
 }
-.hero .button:not(:first-of-type):hover {
-  border-color: var(--sand);
-  background: rgb(243 241 236 / 12%);
+.hero .button + .button:hover {
+  border-color: #fff;
+  background: rgb(243 241 236 / 16%);
+}
+/* The menu at the bottom of a phone already has it. */
+@media (max-width: 40rem) {
+  .hero .button[href="/profile"] {
+    display: none;
+  }
+}
+.hero .hero-register {
+  margin: 1rem 0 0;
+  font-size: 1rem;
+  font-style: normal;
 }
 @media (min-width: 60rem) {
   .hero {
-    grid-template-columns: 1fr 1fr;
     align-items: center;
+    min-height: 27rem;
   }
   .hero-text {
-    padding-inline-end: 3rem;
+    width: fit-content;
+    padding: 2.5rem 3.5rem;
+  }
+  .hero .button {
+    flex: none;
   }
 }
-/* It has its size before the photos load, so the page does not jump. */
 .changing-photos {
-  position: relative;
+  position: absolute;
+  z-index: 0;
+  inset: 0 0 36%;
   isolation: isolate;
-  overflow: hidden;
-  width: 100%;
-  aspect-ratio: 1024 / 628;
+  mask-image: linear-gradient(#000 30%, transparent 92%);
 }
 @media (min-width: 60rem) {
   .changing-photos {
-    max-height: 38rem;
-    min-height: 34rem;
+    inset: 0 0 0 32%;
+    mask-image: linear-gradient(to right, transparent, #000 45%);
   }
 }
 .changing-photos > [data-shown] {
@@ -942,7 +1075,7 @@ summary {
 .photo-buttons {
   position: absolute;
   z-index: 2;
-  inset: auto 0.75rem 0.75rem auto;
+  inset: 0.75rem 0.75rem auto auto;
   display: flex;
   gap: 0.375rem;
 }
@@ -957,37 +1090,115 @@ iframe {
   margin-bottom: 1rem;
   border-radius: var(--radius);
 }
-.columns {
+/* The hours on one side, and the place on the other. */
+.tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
-  gap: 0 3rem;
+  gap: 0 1rem;
 }
-/* The dark half ends like the comb of the logo. */
-.hero::after {
-  position: absolute;
-  inset: auto 0 -17px;
-  height: 18px;
-  background: var(--block);
-  mask: var(--teeth) repeat-x;
+.tiles .tile {
+  margin-bottom: 1rem;
+}
+.tiles > div {
+  display: grid;
+  align-content: start;
+  gap: 0 1rem;
+}
+main .tiles .week-days {
+  margin-bottom: 1rem;
+  padding-inline: 1rem;
+  background: none;
+}
+main .tiles .week-days li {
+  background: none;
+}
+main .tiles .week-days .today {
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  background: var(--beige);
+}
+/* A day and its two shifts fit in a line of a phone. */
+@media (max-width: 40rem) {
+  main .tiles .week-days {
+    padding: 0;
+    border: 0;
+  }
+  main .tiles .week-days li {
+    gap: 0.25rem;
+    font-size: 0.9375rem;
+    letter-spacing: -0.01em;
+  }
+  main .tiles .week-days .today {
+    margin-inline: -0.75rem;
+    padding-inline: 0.75rem;
+    border-radius: var(--radius);
+  }
+}
+.week-days strong::before {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 0.75rem;
+  border-radius: 50%;
+  background: currentcolor;
+  vertical-align: 0.0625rem;
   content: "";
 }
-.hero .button:hover {
-  background: #f3ecdf;
+.location iframe {
+  width: 100%;
+  height: 12rem;
+  margin: 0;
+  border: 0;
 }
-.hero .hero-register {
-  margin: 1.25rem 0 0;
-  font-size: 1rem;
+/* Google has no dark map for this. */
+:root[data-theme="dark"] .location iframe {
+  filter: invert(0.92) hue-rotate(180deg) grayscale(0.85);
 }
-@media (max-width: 40rem) {
-  .hero .button {
-    display: flex;
-    margin-inline-end: 0;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .location iframe {
+    filter: invert(0.92) hue-rotate(180deg) grayscale(0.85);
   }
-  .hero-text {
-    padding-block: 2rem 2.25rem;
+}
+.location > div {
+  padding-top: 1rem;
+}
+.location .button {
+  width: 100%;
+  padding-inline: 0.5rem;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+@media (min-width: 40rem) {
+  .location {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: center;
+    gap: 0 1.25rem;
   }
-  .hero h1 {
-    margin-bottom: 1.5rem;
+  .location h2 {
+    grid-column: 1 / -1;
+  }
+  .location iframe {
+    height: 100%;
+    min-height: 13rem;
+  }
+  .location > div {
+    padding: 0;
+  }
+  .tiles > div {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tiles .location {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 60rem) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tiles > div {
+    grid-template-rows: 1fr auto;
+    align-content: stretch;
   }
 }
 .rise-on-scroll {
@@ -1010,20 +1221,40 @@ section > h2 {
 }
 .services {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
-  gap: 0 2.5rem;
+  margin: 0;
 }
 main .services li {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.875rem;
   margin: 0;
-  padding: 1.125rem 0;
+  padding: 0.875rem 0;
   border: 0;
-  border-top: 2px solid var(--ink);
   border-radius: 0;
   background: none;
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
+}
+main .services li + li {
+  border-top: 1px solid var(--line);
+}
+/* Below this, three do not fit in a row. */
+@media (min-width: 72rem) {
+  .services {
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  }
+  main .services li {
+    padding: 0.25rem 1.25rem;
+  }
+  main .services li:first-child {
+    padding-inline-start: 0;
+  }
+  main .services li:last-child {
+    padding-inline-end: 0;
+  }
+  main .services li + li {
+    border-top: 0;
+    border-inline-start: 1px solid var(--line);
+  }
 }
 .services .service-icon {
   background: none;
@@ -1034,19 +1265,19 @@ main .services li {
   width: 1.75rem;
   height: 1.75rem;
 }
+@media (width > 22.5rem) {
+  .services small {
+    white-space: nowrap;
+  }
+}
 .services .price {
   margin-inline-start: auto;
-  font-size: 1.5rem;
+  font-size: 1.375rem;
 }
 .services small .icon {
   width: 1rem;
   height: 1rem;
   vertical-align: -0.125rem;
-}
-@media (max-width: 40rem) {
-  main .services li + li {
-    border-top: 1px solid var(--line);
-  }
 }
 main .rows .today {
   margin-inline: -1.25rem;
@@ -1058,25 +1289,11 @@ main .rows .today + li {
   border-color: transparent;
 }
 
-/* Asks for a review in Google. */
-.rating {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 1rem;
-  width: fit-content;
-  margin-bottom: 1rem;
-  font-weight: 700;
-  text-decoration: none;
-}
-.rating:hover {
-  background: var(--beige);
-}
 .stars {
   display: flex;
 }
 .stars svg {
-  width: 1.75rem;
+  width: 1.5rem;
   fill: var(--star);
   stroke: var(--star);
   stroke-linejoin: round;
@@ -1101,12 +1318,11 @@ main .rows .today + li {
 
 /* The haircut and the beard, big, and the ones to choose from. */
 #haircuts-title {
-  margin-bottom: 0.375rem;
-  font-size: clamp(1.3125rem, 1.1rem + 1vw, 2rem);
-  text-transform: none;
+  margin-bottom: 0.25rem;
 }
 #haircuts-title + p {
-  margin-bottom: 0.875rem;
+  margin: 0 0 1rem 2.5rem;
+  color: var(--soft);
 }
 .haircuts,
 .looks {
@@ -1117,9 +1333,45 @@ main .rows .today + li {
 /* Keeps its place while the script that draws it loads. On a phone, the choices fit below. */
 haircut-360 {
   display: block;
-  height: clamp(13.5rem, 100dvh - 24rem, 100vw - 2 * var(--gutter));
+  height: clamp(13.5rem, 100dvh - 26rem, 100vw - 2 * var(--gutter) - 2.5rem);
   aspect-ratio: auto;
-  border-radius: var(--radius);
+  border-radius: 1rem;
+}
+.look-viewer {
+  position: relative;
+}
+.look-viewer button[type="button"],
+.look-viewer > span {
+  position: absolute;
+  border: 1px solid rgb(255 255 255 / 25%);
+  border-radius: 1.5rem;
+  background: rgb(12 12 12 / 72%);
+  color: #fff;
+}
+.look-viewer button[type="button"] {
+  inset: 0.75rem auto auto 0.75rem;
+  width: 2.75rem;
+  padding: 0;
+}
+.look-viewer button + button[type="button"] {
+  inset-inline: auto 0.75rem;
+}
+.look-viewer button[type="button"]:hover {
+  background: #000;
+}
+/* The drag starts on it too. */
+.look-viewer > span {
+  inset: auto auto 0.75rem 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  pointer-events: none;
+}
+.look-viewer:fullscreen haircut-360 {
+  height: 100%;
+  border-radius: 0;
 }
 .look-tabs {
   display: grid;
@@ -1130,8 +1382,9 @@ haircut-360 {
   background: var(--line);
 }
 .look-tabs button[type="button"] {
-  display: block;
   padding: 0.25rem 0.5rem;
+  line-height: 1.3;
+  text-align: start;
   border: 0;
   background: none;
 }
@@ -1148,15 +1401,23 @@ haircut-360 {
   margin: 0;
 }
 .looks legend {
-  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 0.625rem;
   font-size: 1.125rem;
   font-stretch: 115%;
   font-weight: 800;
 }
+.looks legend .icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-inline-end: 0.625rem;
+}
 .looks legend span {
-  margin-left: 0.375rem;
+  margin-inline-start: auto;
   color: var(--soft);
-  font-size: 1rem;
+  font-size: 0.9375rem;
   font-stretch: 100%;
   font-weight: 500;
 }
@@ -1182,6 +1443,21 @@ haircut-360 {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
+.look-choices label:has(:checked)::after {
+  position: absolute;
+  inset: -0.375rem -0.375rem auto auto;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 800;
+  content: "✓";
+  /* The screen reader already says that it is chosen. */
+  content: "✓" / "";
+}
 /* The picture has 13 choices in a row. */
 .look-still {
   aspect-ratio: 1;
@@ -1203,8 +1479,8 @@ haircut-360 {
   .look-choices {
     display: flex;
     gap: 0.5rem;
-    margin-inline: calc(-1 * var(--gutter));
-    padding: 5px var(--gutter);
+    margin-inline: -1.25rem;
+    padding: 0.5rem 1.25rem 5px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -1218,11 +1494,14 @@ haircut-360 {
     gap: 1.5rem;
   }
   .haircuts haircut-360 {
-    height: auto;
+    height: 100%;
   }
   .looks {
     align-content: start;
-    gap: 1.125rem;
+    gap: 1rem;
+    padding: 1.125rem;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
   }
   .look-tabs {
     display: none;
@@ -1451,7 +1730,8 @@ html:has(.whatsapp) {
     z-index: 1;
     inset: auto 0 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
     margin: 0;
     padding: 0.375rem 0.25rem max(0.25rem, env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
@@ -2080,9 +2360,6 @@ dl dt .icon {
 main .tickets li > button.danger {
   margin-bottom: -0.375rem;
 }
-.hero + .rise-on-scroll > section:first-child {
-  margin-top: 3.5rem;
-}
 .mission-progress .comb {
   width: 100%;
   --teeth-off: var(--line);
@@ -2174,37 +2451,4 @@ main .tickets li > button.danger {
 }
 .site-header button .icon:last-child {
   stroke: light-dark(transparent, currentcolor);
-}
-
-/* The profile of the shop in Instagram. */
-.instagram {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  max-width: 28rem;
-  padding: 0.875rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--paper);
-  line-height: 1.35;
-  text-decoration: none;
-}
-.instagram:hover {
-  border-color: var(--ink);
-  background: var(--sand-soft);
-}
-.instagram > .icon {
-  box-sizing: content-box;
-  width: 1.5rem;
-  height: 1.5rem;
-  padding: 0.625rem;
-  border-radius: var(--radius);
-  background: var(--ink);
-  color: var(--paper);
-}
-.instagram strong {
-  font-size: 1.125rem;
-}
-.instagram small {
-  display: block;
 }

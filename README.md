@@ -378,7 +378,9 @@ The icons come from `src/app/icon.svg`. If the logo changes, export them again i
 
 ## Haircuts
 
-The home page shows six haircuts and six beards to choose from. The head is big, with the chosen haircut and beard, and turns with a drag or the arrow keys. Only the images of the chosen ones are downloaded. The small pictures of the choices are all in one file. `public/cortes-360/` has the viewer, `haircut-360.js`, and 48 images of each haircut and beard in two sizes. The images of a beard are transparent, and go over the ones of the haircut. The names are in `src/features/services/components/haircuts.tsx`.
+The home page shows six haircuts and six beards to choose from. The head is big, with the chosen haircut and beard, and turns with a drag or the arrow keys. A button gives it a whole turn, and another one shows it in the whole screen, on the devices that allow it. Only the images of the chosen ones are downloaded. The small pictures of the choices are all in one file. `public/cortes-360/` has the viewer, `haircut-360.js`, and 48 images of each haircut and beard in two sizes. The images of a beard are transparent, and go over the ones of the haircut. The names are in `src/features/services/components/haircuts.tsx`.
+
+Each section of the home page is a card, with the class `tile`. The menu is the same in the home page and in the account of the customer: in the header of a computer, and at the bottom of a phone. Its links are in `src/shared/components/account-menu.tsx`.
 
 The sections of the home page rise as they enter the screen, and the theme button opens the other mode in a circle. People who asked their device for less movement see neither. The pieces that rise are listed in `src/shared/components/rise-on-scroll.tsx`.
 

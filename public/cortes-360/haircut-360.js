@@ -13,6 +13,7 @@
   var NAPE = 21; /* from this frame, and to the same one on the other side, only the edges of the beard are visible */
   var PARALLEL = 6;
   var DRAG = 300; /* degrees for a drag as long as the head is wide */
+  var ROUND = 2800; /* ms of a whole turn by itself */
   var REST = 100; /* ms without moving after which letting go does not spin the head */
 
   /* The frame on screen first, and then coarse to fine: a full, rough turn works long before
@@ -40,6 +41,7 @@
       this.movedAt = 0; /* when the pointer last moved */
       this.touched = false;
       this.swing = null; /* when the first turn by itself started */
+      this.round = null; /* when a whole turn started, and from which angle */
       this.shown = {}; /* the frames on the screen, for each layer */
       this.latest = {}; /* the last ones asked for, which replace them when the first arrives */
       var root = this.attachShadow({ mode: "open" });
@@ -155,7 +157,12 @@
     }
 
     move(now) {
-      if (this.goal !== null) {
+      if (this.round) {
+        if (!this.round.at) this.round.at = now;
+        var done = Math.min((now - this.round.at) / ROUND, 1);
+        this.angle = this.round.from + (360 * (1 - Math.cos(Math.PI * done))) / 2;
+        if (done === 1) this.round = null;
+      } else if (this.goal !== null) {
         var left = this.goal - this.angle;
         if (this.calm.matches || Math.abs(left) < 0.5) { this.angle = this.goal; this.goal = null; }
         else this.angle += left * 0.14;
@@ -189,8 +196,16 @@
     }
 
     /* ----- input ----- */
+    /* A whole turn. Without movement, each time shows the next side. */
+    spin() {
+      this.touch();
+      if (this.calm.matches) this.angle += 45;
+      else this.round = { from: this.angle };
+    }
+
     touch() {
       this.touched = true;
+      this.round = null;
       this.goal = null;
       this.speed = 0;
     }

@@ -56,7 +56,7 @@ test("without a connection, a page explains it and comes back on its own", async
   await context.setOffline(true);
   await expect(page.getByText(NOTICE)).toBeVisible();
 
-  await page.getByRole("link", { name: "Iniciar sesión" }).click();
+  await page.locator(".hero").getByRole("link", { name: "Iniciar sesión" }).click();
   await expect(page.getByRole("heading", { name: "No tienes conexión" })).toBeVisible();
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });

@@ -32,7 +32,8 @@ test("the sections of the home page rise once, as they enter the screen", async 
   await page.goto("/");
   await page.waitForLoadState("networkidle");
   expect(await risen(page)).toBe(0);
-  await title(page).scrollIntoViewIfNeeded();
+  // The top of the haircuts can be on the screen from the start.
+  await page.getByRole("heading", { name: "Horarios" }).scrollIntoViewIfNeeded();
   await expect.poll(() => risen(page)).toBeGreaterThan(0);
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
   await expect

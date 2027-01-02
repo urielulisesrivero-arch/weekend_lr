@@ -34,10 +34,10 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.emulateMedia({ reducedMotion });
     await page.route("https://www.google.com/**", (route) => route.fulfill({ body: "" }));
     await page.goto("/");
-    const link = page.getByRole("link", { name: "Califícanos en Google" });
+    const link = page.getByRole("link", { name: "Calificanos en Google" });
     await expect(link).toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\/place\//);
     // Google does not allow to ask for a number of stars.
-    await expect(link).toHaveAccessibleName("¿Ya viniste? Califícanos en Google");
+    await expect(link).toHaveAccessibleName("¿Ya viniste? Calificanos en Google");
 
     const stars = link.locator(".stars");
     const animations = () =>
