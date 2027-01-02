@@ -70,6 +70,16 @@ test("an admin changes the payment and contact details, and customers see them",
   const whatsapp = visitor.getByRole("link", { name: "Escríbenos por WhatsApp" });
   await visitor.goto("/");
   await expect(whatsapp).toHaveAttribute("href", "https://wa.me/5491123456789");
+  // The title of the hours takes one line, also next to the button to ask by WhatsApp.
+  const hours = visitor.getByRole("region", { name: "Horarios" });
+  await expect(hours.getByRole("link", { name: "Consultar" })).toBeVisible();
+  const original = visitor.viewportSize()!;
+  for (const width of [320, 360, 375]) {
+    await visitor.setViewportSize({ width, height: 640 });
+    const title = (await hours.getByRole("heading").boundingBox())!;
+    expect(title.height, `${width}`).toBeLessThan(40);
+  }
+  await visitor.setViewportSize(original);
   // In view without scrolling, and still there at the end of the page.
   await expect(whatsapp).toBeInViewport({ ratio: 1 });
   await visitor.evaluate(() => scrollTo(0, document.body.scrollHeight));

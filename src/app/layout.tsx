@@ -36,7 +36,7 @@ const chosenTheme = async () => readTheme((await cookies()).get(THEME_COOKIE)?.v
 
 /** Gives the bar of the browser the color of the header. */
 export async function generateViewport(): Promise<Viewport> {
-  const colors = { light: "#ffffff", dark: "#211f1e" };
+  const colors = { light: "#ffffff", dark: "#161615" };
   const theme = await chosenTheme();
   if (theme) return { themeColor: colors[theme] };
   return {

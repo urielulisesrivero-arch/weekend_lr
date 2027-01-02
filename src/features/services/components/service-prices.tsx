@@ -8,8 +8,11 @@ export function ServicePrices({ services }: { services: Service[] }) {
   const available = services.filter((service) => service.active);
   if (available.length === 0) return null;
   return (
-    <section aria-labelledby="prices-title">
-      <h2 id="prices-title">Servicios y precios</h2>
+    <section className="tile" aria-labelledby="prices-title">
+      <h2 id="prices-title">
+        <Icon name="gem" />
+        Servicios y precios
+      </h2>
       <ul className="services">
         {available.map(({ id, name, price_cents, points }) => (
           <li key={id}>

@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 
 const choice = (page: Page, name: string) => page.getByRole("radio", { name });
 const chosen = (page: Page, haircut: string, beard = "Sin barba") =>
-  page.getByRole("img", { name: `${haircut}, ${beard}. Gíralo con las flechas.` });
+  page.getByRole("img", { name: `${haircut}, ${beard}. Giralo con las flechas.` });
 
 /** How many images to turn a haircut or a beard the page asked for. */
 const downloads = (page: Page, look: string) =>
@@ -97,7 +97,7 @@ test("the chosen haircut is big, and the page does not move when it changes", as
     .evaluate((title) => title.scrollIntoView({ block: "start" }));
   await expect(viewer).toBeInViewport({ ratio: 1 });
   const before = await place(viewer);
-  expect(before.width).toBeGreaterThanOrEqual(isMobile ? 360 - 2 * 16 : 550);
+  expect(before.width).toBeGreaterThanOrEqual(isMobile ? 360 - 2 * 16 - 2 * 21 : 550);
   // The choices and the way to book are on the same screen.
   await expect(page.locator(".looks").getByRole("link")).toBeInViewport({ ratio: 1 });
   await page.getByText("Taper", { exact: true }).click();
@@ -212,15 +212,40 @@ test("a haircut turns when the mouse drags it, and stays there", async ({ page, 
   await page.getByText("Taper", { exact: true }).click();
   const viewer = chosen(page, "Taper");
   const start = await loaded(viewer, "taper");
-  await viewer.hover({ position: { x: 20, y: 50 } });
+  await viewer.hover({ position: { x: 20, y: 120 } });
   expect(await picture(viewer)).toBe(start);
   await page.mouse.down();
-  await viewer.hover({ position: { x: 200, y: 50 } });
+  await viewer.hover({ position: { x: 200, y: 120 } });
   await page.mouse.up();
   await expect.poll(() => picture(viewer)).not.toBe(start);
   const turned = await picture(viewer);
   await page.mouse.move(0, 0);
   expect(await picture(viewer)).toBe(turned);
+});
+
+test("a person sees the haircut in the whole screen", async ({ page }) => {
+  await page.goto("/");
+  const viewer = page.locator("haircut-360");
+  await loaded(viewer, "low-mullet");
+  const before = (await viewer.boundingBox())!;
+  await page.getByRole("button", { name: "Ver en pantalla completa" }).click();
+  const close = page.getByRole("button", { name: "Salir de la pantalla completa" });
+  await expect(close).toBeVisible();
+  const { width, height } = page.viewportSize()!;
+  await expect.poll(() => viewer.boundingBox()).toMatchObject({ width, height });
+  await close.click();
+  await expect.poll(() => viewer.boundingBox()).toMatchObject({ width: before.width });
+});
+
+test("the button turns the head a bit each time, without movement", async ({ page }) => {
+  await page.goto("/");
+  const viewer = page.locator("haircut-360");
+  const start = await loaded(viewer, "low-mullet");
+  const button = page.getByRole("button", { name: "Dar una vuelta" });
+  await button.click();
+  await expect.poll(() => picture(viewer)).not.toBe(start);
+  for (let press = 1; press < 8; press++) await button.click();
+  await expect.poll(() => picture(viewer)).toBe(start);
 });
 
 test.describe("with movement", () => {
@@ -243,6 +268,26 @@ test.describe("with movement", () => {
       .toBe(true);
   });
 
+  test("the button gives the head a whole turn", async ({ page }) => {
+    await page.goto("/");
+    const viewer = page.locator("haircut-360");
+    await loaded(viewer, "low-mullet");
+    const angle = () =>
+      viewer.evaluate((element) => (element as unknown as { angle: number }).angle);
+    await page.getByRole("button", { name: "Dar una vuelta" }).click();
+    const start = await angle();
+    await expect.poll(async () => (await angle()) - start).toBeGreaterThan(120);
+    await expect
+      .poll(async () => {
+        const before = await angle();
+        await page.waitForTimeout(300);
+        return before === (await angle());
+      })
+      .toBe(true);
+    expect((await angle()) - start).toBeGreaterThan(300);
+    expect((await angle()) - start).toBeLessThanOrEqual(360);
+  });
+
   test("the head only keeps turning when it is let go while it moves", async ({
     page,
     isMobile,
@@ -254,9 +299,9 @@ test.describe("with movement", () => {
     const angle = () =>
       viewer.evaluate((element) => (element as unknown as { angle: number }).angle);
     const drag = async (rest: number) => {
-      await viewer.hover({ position: { x: 20, y: 50 } });
+      await viewer.hover({ position: { x: 20, y: 120 } });
       await page.mouse.down();
-      await viewer.hover({ position: { x: 220, y: 50 } });
+      await viewer.hover({ position: { x: 220, y: 120 } });
       await page.waitForTimeout(rest);
       const before = await angle();
       await page.mouse.up();

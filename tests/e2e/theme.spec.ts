@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 const BLACK = "rgb(20, 20, 20)";
 const WHITE = "rgb(243, 241, 236)";
 
-const HEADERS = { [BLACK]: "#ffffff", [WHITE]: "#211f1e" };
+const HEADERS = { [BLACK]: "#ffffff", [WHITE]: "#161615" };
 
 /** Presses the button, and waits until the server saves the choice. */
 async function changeTheme(page: Page, ink: typeof BLACK | typeof WHITE) {
@@ -45,7 +45,7 @@ for (const { device, first, second } of [
 
       await page.reload();
       await expectMode(page, second);
-      await page.getByRole("link", { name: "Iniciar sesión" }).click();
+      await page.locator(".hero").getByRole("link", { name: "Iniciar sesión" }).click();
       await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toHaveCSS(
         "color",
         second,

@@ -7,7 +7,7 @@ export function ServiceIcon({ name }: { name: string }) {
   return (
     <span className="service-icon">
       {cut && <Icon name="scissors" />}
-      {beard && <Icon name="razor" />}
+      {beard && <Icon name="beard" />}
     </span>
   );
 }

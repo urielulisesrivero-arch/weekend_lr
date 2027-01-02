@@ -1,4 +1,5 @@
 import type { Barber } from "../domain/barber";
+import { Icon } from "@/shared/components/icon";
 import { BarberCard } from "./barber-card";
 
 /** Presents who works at the shop. Without anyone, there is nothing to show. */
@@ -7,9 +8,12 @@ export function Barbers({ barbers, thisYear }: { barbers: Barber[]; thisYear: nu
   const visible = barbers.filter((barber) => barber.visible);
   if (visible.length === 0) return null;
   return (
-    <section aria-labelledby="barbers-title">
-      <h2 id="barbers-title">Nuestros barberos</h2>
-      <p>Al reservar eliges el día. Te atiende el barbero que esté libre.</p>
+    <section className="tile" aria-labelledby="barbers-title">
+      <h2 id="barbers-title">
+        <Icon name="users" />
+        Nuestros barberos
+      </h2>
+      <p>Al reservar elegís el día. Te atiende el barbero que esté libre.</p>
       <ul className="barbers">
         {visible.map((barber) => (
           <li key={barber.id}>
