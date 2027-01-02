@@ -891,8 +891,7 @@ summary {
   border-radius: 1.25rem;
   background: light-dark(#fff, linear-gradient(160deg, #191918, #0f0f0f 70%));
 }
-.tile > h2,
-.tile-head > h2 {
+.tile > h2 {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -906,19 +905,6 @@ summary {
 }
 .tile > :last-child {
   margin-bottom: 0 !important;
-}
-/* On a narrow phone, the button goes below the title. */
-.tile-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: start;
-  justify-content: space-between;
-  gap: 0 1rem;
-}
-.tile-head .button {
-  min-height: 2.75rem;
-  margin-block: -0.5rem 0.5rem;
-  border-radius: 1.5rem;
 }
 .tile-link {
   display: flex;
