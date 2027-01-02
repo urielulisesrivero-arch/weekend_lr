@@ -10,7 +10,7 @@ type Props = {
 
 /** What everyone reads about a barber. */
 export function BarberCard({ barber, thisYear, heading: Heading }: Props) {
-  const { name, specialty, since_year, bio, instagram, photo } = barber;
+  const { name, specialty, hours, since_year, bio, instagram, photo } = barber;
   const experience = describeExperience(since_year, thisYear);
   return (
     <>
@@ -26,6 +26,7 @@ export function BarberCard({ barber, thisYear, heading: Heading }: Props) {
       <div className="barber-facts">
         <Heading>{name}</Heading>
         {specialty && <p>{specialty}</p>}
+        {hours && <p>{hours}</p>}
         {experience && (
           <p>
             <small>{experience}</small>

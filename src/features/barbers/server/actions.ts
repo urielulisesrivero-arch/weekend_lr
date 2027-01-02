@@ -41,7 +41,14 @@ export async function saveBarber(
   formData: FormData,
 ): Promise<FormState> {
   await requireAdmin();
-  const values = readFields(formData, ["name", "specialty", "since_year", "bio", "instagram"]);
+  const values = readFields(formData, [
+    "name",
+    "specialty",
+    "hours",
+    "since_year",
+    "bio",
+    "instagram",
+  ]);
   const parsed = barberSchema(Number(shopToday().slice(0, 4))).safeParse(values);
   if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors, values };
 
@@ -61,12 +68,13 @@ export async function saveBarber(
     }
   }
 
-  const { name, specialty, since_year, bio, instagram } = parsed.data;
+  const { name, specialty, hours, since_year, bio, instagram } = parsed.data;
   const supabase = await createClient();
   const { data: unused, error } = await supabase.rpc("save_barber", {
     p_id: id,
     p_name: name,
     p_specialty: specialty,
+    p_hours: hours,
     p_since_year: since_year,
     p_bio: bio,
     p_instagram: instagram,

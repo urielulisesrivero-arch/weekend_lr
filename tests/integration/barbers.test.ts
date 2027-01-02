@@ -20,6 +20,7 @@ type Fields = {
   id?: string | null;
   name?: string;
   specialty?: string | null;
+  hours?: string | null;
   since?: number | null;
   bio?: string | null;
   instagram?: string | null;
@@ -30,10 +31,17 @@ type Fields = {
 /** Returns the photo that nobody uses now. */
 async function save(fields: Fields, user: string | null = admin, aal?: "aal1") {
   const values = { id: null, name: "Lucas", specialty: null, since: null, bio: null };
-  const all = { ...values, instagram: null, changePhoto: false, photo: null, ...fields };
+  const all = {
+    ...values,
+    hours: null,
+    instagram: null,
+    changePhoto: false,
+    photo: null,
+    ...fields,
+  };
   const [row] = await db.as<{ unused: string | null }>(
     user,
-    "select public.save_barber($1, $2, $3, $4, $5, $6, $7, $8) as unused",
+    "select public.save_barber($1, $2, $3, $4, $5, $6, $7, $8, $9) as unused",
     [
       all.id,
       all.name,
@@ -43,6 +51,7 @@ async function save(fields: Fields, user: string | null = admin, aal?: "aal1") {
       all.instagram,
       all.changePhoto,
       all.photo,
+      all.hours,
     ],
     aal,
   );
@@ -98,13 +107,19 @@ it("changes everything but the place, and says which photo is no longer used", a
   const [first, second] = [await uploadPhoto(), await uploadPhoto()];
   const id = await add("a", first);
   await add("b");
-  const facts = { specialty: "Barba", since: 2015, bio: "Uno\nDos", instagram: "a.b_1" };
+  const facts = {
+    specialty: "Barba",
+    hours: "Sábados",
+    since: 2015,
+    bio: "Uno\nDos",
+    instagram: "a.b_1",
+  };
   // Without a change of photo, the one that it has stays.
   expect(await save({ id, name: "z", ...facts })).toBeNull();
   const read = async () =>
     (
       await db.query(
-        "select name, specialty, since_year, bio, instagram, photo_id from public.barbers where id = $1",
+        "select name, specialty, hours, since_year, bio, instagram, photo_id from public.barbers where id = $1",
         [id],
       )
     )[0];
@@ -116,7 +131,7 @@ it("changes everything but the place, and says which photo is no longer used", a
   // Sent twice, the photo in use is not one to delete.
   expect(await save({ id, changePhoto: true, photo: second })).toBeNull();
   expect(await save({ id, changePhoto: true })).toBe(second);
-  expect(await read()).toMatchObject({ photo_id: null, specialty: null });
+  expect(await read()).toMatchObject({ photo_id: null, specialty: null, hours: null });
 
   await expect(save({ id: crypto.randomUUID() })).rejects.toThrow("barber_not_found");
   await expect(save({ changePhoto: true, photo: crypto.randomUUID() })).rejects.toThrow(
@@ -129,6 +144,8 @@ it("refuses what the page would not send", async () => {
     ["name", { name: " " }],
     ["name", { name: "a".repeat(61) }],
     ["specialty", { specialty: "a".repeat(81) }],
+    ["hours", { hours: " " }],
+    ["hours", { hours: "a".repeat(121) }],
     ["since_year", { since: 1949 }],
     ["bio", { bio: "a".repeat(601) }],
     ["instagram", { instagram: "a/b" }],
@@ -136,6 +153,19 @@ it("refuses what the page would not send", async () => {
   ] as const) {
     await expect(save(fields), JSON.stringify(fields)).rejects.toThrow(`barbers_${column}_check`);
   }
+});
+
+it("the page that does not know the hours yet can still save a barber", async () => {
+  await db.as(
+    admin,
+    `select public.save_barber(
+      p_id => null, p_name => 'a', p_specialty => null, p_since_year => 2015, p_bio => null,
+      p_instagram => null, p_change_photo => false, p_photo_id => null
+    )`,
+  );
+  expect(await db.query("select name, since_year, hours from public.barbers")).toEqual([
+    { name: "a", since_year: 2015, hours: null },
+  ]);
 });
 
 it("there is a limit of barbers, and of what each photo weighs", async () => {

@@ -400,7 +400,9 @@ The home page presents the barbers that the admins add in "Barberos", in the ord
 
 The data and the photos are public, so ask each barber first. The database does not give the hidden ones to anyone but the admins, but whoever has the address of a photo can still open it. To remove the photo too, delete the barber or the photo. As with the [photos of the home page](#photos-of-the-home-page), a browser can keep a copy for an hour, and the [backups](#backups) for up to 30 days.
 
-The panel asks for the year when the barber started, and the page counts the years of experience. There can be 12 barbers. The limit is in `MAX_BARBERS` and in `save_barber`, in `20270103000200_barbers.sql`, so change both places together. The photos are in the public `barbers` bucket of Supabase, which has the same limit of size as `BARBER_PHOTO`.
+The days and hours of each barber are a short text that the admin writes. Nothing checks them against the opening hours of the shop, so change them by hand when those change.
+
+The panel asks for the year when the barber started, and the page counts the years of experience. There can be 12 barbers. The limit is in `MAX_BARBERS` and in `save_barber`, in `20270103000300_barber_hours.sql`, so change both places together. The photos are in the public `barbers` bucket of Supabase, which has the same limit of size as `BARBER_PHOTO`.
 
 ## Folder structure
 
