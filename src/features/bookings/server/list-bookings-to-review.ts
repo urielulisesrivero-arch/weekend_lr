@@ -42,6 +42,9 @@ const PAGE_SIZE = 50;
 /** The ones to pay at the shop have nothing to answer until their day passes. */
 const needsAnswer = (today: string) => `pay_at_shop.is.false,booking_date.lt.${today}`;
 
+/** The ones that customers are coming for: an unanswered transfer is not one yet. */
+const IS_EXPECTED = "status.eq.confirmed,and(status.eq.pending,pay_at_shop.is.true)";
+
 /** How many bookings wait for an answer. Zero if it fails, because the menu works without it. */
 export async function countPendingBookings() {
   const supabase = await createClient();
@@ -50,6 +53,18 @@ export async function countPendingBookings() {
     .select("id", { count: "exact", head: true })
     .eq("status", "pending")
     .or(needsAnswer(shopToday()));
+  return count ?? 0;
+}
+
+/** How many bookings of a day are in the list of the ones to come. */
+export async function countBookingsOn(date: string) {
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("bookings")
+    .select("id", { count: "exact", head: true })
+    .eq("booking_date", date)
+    .or(IS_EXPECTED);
+  if (error) throw new Error("Could not count the bookings", { cause: error });
   return count ?? 0;
 }
 
@@ -84,10 +99,7 @@ export async function listBookingsToReview(view: ReviewView, page: number, today
   );
   const filtered = {
     pending: () => table.eq("status", "pending").or(needsAnswer(today)),
-    upcoming: () =>
-      table
-        .gte("booking_date", today)
-        .or("status.eq.confirmed,and(status.eq.pending,pay_at_shop.is.true)"),
+    upcoming: () => table.gte("booking_date", today).or(IS_EXPECTED),
     history: () =>
       table.or(
         `status.in.(rejected,cancelled,no_show),and(status.eq.confirmed,booking_date.lt.${today})`,

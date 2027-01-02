@@ -328,6 +328,7 @@ nav a:is(:hover, [aria-current="page"]) .count {
   }
   .panel > nav:not(.tabs) a {
     width: 100%;
+    min-height: 2.375rem;
   }
   .panel > nav .count {
     margin-inline-start: auto;
@@ -928,14 +929,12 @@ summary {
 .tile-link small {
   display: block;
 }
-/* The photo is behind the text. It is dark in both modes. */
+/* The photo goes above the text, or next to it, so nothing covers it. It is dark in both modes. */
 .hero {
   position: relative;
   isolation: isolate;
   display: grid;
-  align-items: end;
   overflow: hidden;
-  min-height: 33rem;
   margin-bottom: 1rem;
   border: 1px solid var(--line);
   border-radius: 1.25rem;
@@ -943,14 +942,7 @@ summary {
   color: var(--on-block);
 }
 .hero-text {
-  position: relative;
-  z-index: 1;
   padding: 1.25rem;
-  /* The fingers reach the photo. */
-  pointer-events: none;
-}
-.hero-text a {
-  pointer-events: auto;
 }
 .hero h1 {
   margin-bottom: 1rem;
@@ -958,12 +950,12 @@ summary {
 .hero h1 svg {
   display: block;
   width: 100%;
-  max-width: 21rem;
+  max-width: 12rem;
 }
 .hero p {
   max-width: 36ch;
   margin-bottom: 1.25rem;
-  font-size: 1.125rem;
+  font-size: clamp(1rem, 0.9rem + 0.4vw, 1.125rem);
   font-style: oblique 10deg;
   text-wrap: balance;
 }
@@ -1004,28 +996,31 @@ summary {
 }
 @media (min-width: 60rem) {
   .hero {
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     min-height: 27rem;
   }
+  .hero h1 svg {
+    max-width: 21rem;
+  }
   .hero-text {
-    width: fit-content;
-    padding: 2.5rem 3.5rem;
+    order: -1;
+    padding: 2.5rem 3rem;
   }
   .hero .button {
     flex: none;
   }
 }
 .changing-photos {
-  position: absolute;
-  z-index: 0;
-  inset: 0 0 36%;
+  position: relative;
   isolation: isolate;
-  mask-image: linear-gradient(#000 30%, transparent 92%);
+  /* The button to book stays in view below it. */
+  height: min(100vw, 40svh);
+  min-height: 15rem;
 }
 @media (min-width: 60rem) {
   .changing-photos {
-    inset: 0 0 0 32%;
-    mask-image: linear-gradient(to right, transparent, #000 45%);
+    height: 100%;
   }
 }
 .changing-photos > [data-shown] {
@@ -1063,7 +1058,7 @@ summary {
 .photo-buttons {
   position: absolute;
   z-index: 2;
-  inset: 0.75rem 0.75rem auto auto;
+  inset: auto 0.75rem 0.75rem auto;
   display: flex;
   gap: 0.375rem;
 }
@@ -1071,6 +1066,11 @@ summary {
   width: 2.75rem;
   padding: 0;
   border-color: transparent;
+  background: rgb(16 16 16 / 60%);
+  color: #fff;
+}
+.photo-buttons button[type="button"]:hover {
+  background: #101010;
 }
 
 iframe {
@@ -1632,6 +1632,236 @@ main .photos li {
   }
 }
 
+/* The top of the admin panel. The text goes above the page, and the rest in the header. */
+.panel-bar p {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.5rem;
+  max-width: none;
+  margin: -0.5rem 0 1rem;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.panel-bar strong {
+  color: var(--ink);
+}
+.panel-bar p > :last-child {
+  grid-column: 1 / -1;
+}
+.panel-bar form {
+  display: none;
+}
+.panel-bar > div {
+  position: absolute;
+  top: 0;
+  right: calc(var(--side) + 2.25rem);
+  display: flex;
+}
+.panel-bar a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 2.75rem;
+  min-height: 3.5rem;
+  border-radius: var(--radius);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.initial {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--beige);
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+@media (max-width: 40rem) {
+  /* Only for screen readers. */
+  .panel-bar a > span:not(.initial) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (width > 40rem) {
+  .panel-bar a {
+    padding-inline: 0.75rem;
+  }
+  .panel-bar a:hover {
+    text-decoration: underline;
+  }
+  /* A long name does not push the rest. */
+  .panel-bar a > span:not(.initial) {
+    overflow: hidden;
+    max-width: 9rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@media (min-width: 70rem) {
+  /* Between the logo and the button of the theme. */
+  .panel-bar {
+    position: absolute;
+    top: calc(0.75rem + 1px);
+    right: calc(var(--side) + 3.875rem);
+    left: calc(var(--side) + 12.5rem);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: 3.5rem;
+  }
+  .panel-bar p {
+    flex: none;
+    align-content: center;
+    height: 100%;
+    margin: 0 auto 0 0;
+    padding-inline-start: 1.25rem;
+    border-inline-start: 1px solid var(--line);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+  }
+  .panel-bar > div {
+    position: static;
+    flex: none;
+  }
+}
+/* The search fits next to the longest hours from here. */
+@media (min-width: 78rem) {
+  .panel-bar form {
+    position: relative;
+    display: block;
+    flex: 0 1 14rem;
+    min-width: 0;
+    margin: 0;
+  }
+  .panel-bar form .icon {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    color: var(--soft);
+  }
+  .panel-bar form input[type="search"] {
+    min-height: 2.75rem;
+    padding-inline-start: 2.5rem;
+    border-color: var(--line);
+    background: var(--ground);
+  }
+}
+
+/* The numbers of the day, above the list of the admin. */
+main .summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+main .summary li {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.summary a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  height: 100%;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  text-decoration: none;
+}
+.summary a:hover {
+  border-color: var(--ink);
+}
+.summary a.urgent {
+  border-color: transparent;
+  background: var(--beige);
+}
+.summary strong {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  font-size: clamp(1.125rem, 1rem + 1vw, 1.625rem);
+  font-stretch: 112%;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.summary a > span:last-of-type {
+  color: var(--soft);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+.summary a.urgent > span:last-of-type {
+  color: var(--ink);
+}
+@media (max-width: 40rem) {
+  .summary a {
+    gap: 0.25rem 0.375rem;
+    padding: 0.625rem;
+  }
+  .summary a > span:last-of-type {
+    font-size: 0.8125rem;
+  }
+}
+@media (min-width: 75rem) {
+  main .summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* A list with nothing in it. */
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  max-width: none;
+  padding: 2.5rem 1rem;
+  border: 1px dashed var(--field);
+  border-radius: var(--radius);
+  color: var(--soft);
+  text-align: center;
+}
+.empty .icon {
+  width: 2rem;
+  height: 2rem;
+}
+
+/* The titles of a menu with many links. Between a phone and a computer, its links fill the lines. */
+.menu-group {
+  display: contents;
+}
+.menu-group > span:first-child {
+  display: none;
+  color: var(--soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+@media (min-width: 60rem) {
+  .panel > nav a:focus-visible {
+    outline-offset: -3px;
+  }
+  main:has(.panel) {
+    padding-top: 1.5rem;
+  }
+  .panel > nav:not(.tabs) .menu-group > span:first-child {
+    display: block;
+    padding: 0.625rem 0.875rem 0.125rem;
+  }
+  .panel > nav:not(.tabs) .menu-group:first-child > span:first-child {
+    padding-top: 0;
+  }
+}
+
 /* The admin panel has its menu on the side when there is space, and uses a wider page. */
 html:has(.panel) {
   --width: 80rem;
@@ -1663,9 +1893,14 @@ html:has(.panel) {
     grid-template-columns: 13rem minmax(0, 1fr);
     gap: 2.5rem;
   }
+  /* On a low screen it scrolls by itself, so the last links do not wait for the end of the page. */
   .panel > nav {
     position: sticky;
-    top: 1.5rem;
+    top: 1rem;
+    flex-wrap: nowrap;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
     flex-direction: column;
     align-self: start;
     margin: 0;
@@ -1736,30 +1971,60 @@ html:has(.whatsapp) {
     padding: 0 0.25rem;
     font-size: 0.75rem;
   }
+  /* A finger leaves the button as if it was still over it. */
+  .tabs > button[type="button"]:hover {
+    background: none;
+  }
   /* The rest of the menu, above the links that are always in view. */
   .tabs [popover] {
     inset: auto 0 calc(3.75rem + 1px + env(safe-area-inset-bottom));
     width: auto;
     max-height: calc(100dvh - 5rem);
     margin: 0;
-    padding: 0.5rem;
+    padding: 1rem 0.75rem;
     border: 0;
     border-top: 1px solid var(--line);
+    border-radius: 1.25rem 1.25rem 0 0;
     background: var(--paper);
     color: var(--ink);
-    box-shadow: 0 -0.5rem 1.5rem rgb(0 0 0 / 25%);
+  }
+  .tabs [popover]::backdrop {
+    inset: 0 0 calc(3.75rem + 1px + env(safe-area-inset-bottom));
+    background: rgb(0 0 0 / 50%);
   }
   .tabs [popover]:popover-open {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+  .tabs .menu-group {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.25rem;
   }
+  .tabs .menu-group > span:first-child {
+    display: block;
+    grid-column: 1 / -1;
+    padding-inline: 0.5rem;
+  }
   .tabs [popover] a {
-    flex-direction: row;
-    justify-content: flex-start;
-    padding-inline: 1rem;
+    justify-content: start;
+    gap: 0.375rem;
+    min-height: 4.75rem;
+    padding: 0.375rem 0.25rem;
     color: var(--ink);
-    font-size: 1rem;
+    font-size: 0.8125rem;
+  }
+  .tabs [popover] a .icon {
+    box-sizing: border-box;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0.625rem;
+    border-radius: var(--radius);
+    background: var(--sand-soft);
+  }
+  .tabs [popover] a[aria-current="page"] .icon {
+    background: var(--ink);
+    color: var(--paper);
   }
   /* Each row of a table is a card, with the name of the column next to each fact. */
   .cards,

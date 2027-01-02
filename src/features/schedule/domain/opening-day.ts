@@ -21,6 +21,12 @@ export function formatDay(date: string) {
   return `${weekdayName(new Date(date).getUTCDay())} ${formatDate(date)}`;
 }
 
+/** Shows YYYY-MM-DD as people say it, for example Jueves 24 de diciembre. */
+export function formatLongDay(date: string) {
+  const day = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long", timeZone: "UTC" });
+  return `${weekdayName(new Date(date).getUTCDay())} ${day.format(new Date(date))}`;
+}
+
 /** Orders the week from Monday to Sunday. */
 export function fromMonday(days: OpeningDay[]) {
   const position = (day: OpeningDay) => (day.weekday + 6) % 7;

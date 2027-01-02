@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { createAccount, loginAsAdmin, loginAsCustomer, serviceClient } from "./accounts";
+import { openAdminSection } from "./admin-section";
 
 test("a customer completes a mission that an admin added", async ({ page, browser }) => {
   const name = `Siete turnos ${randomUUID().slice(0, 8)}`;
@@ -10,7 +11,7 @@ test("a customer completes a mission that an admin added", async ({ page, browse
   const points = randomInt(1000, 10_000);
   const person = await createAccount();
   await loginAsAdmin(page, await createAccount("admin"));
-  await page.getByRole("link", { name: "Misiones" }).click();
+  await openAdminSection(page, "Misiones");
 
   const add = page.getByRole("form", { name: "Agregar misión de turnos" });
   await add.getByLabel("Nombre").fill(name);

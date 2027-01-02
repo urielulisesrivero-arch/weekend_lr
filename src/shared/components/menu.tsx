@@ -1,11 +1,13 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Icon, type IconName } from "./icon";
 import { Link } from "./link";
 
 export type MenuLink = { href: string; label: string; count?: ReactNode; icon: IconName };
+
+export type MenuGroup = { title: string; links: MenuLink[] };
 
 type Props = { label: string; className?: string; links: MenuLink[] };
 
@@ -31,6 +33,26 @@ export function Menu({ label, className, links }: Props) {
   return (
     <nav aria-label={label} className={className}>
       <MenuLinks links={links} current={useCurrentLink(links)} />
+    </nav>
+  );
+}
+
+/** Links with a title above them, to find one among many. */
+export function MenuGroups({ groups, current }: { groups: MenuGroup[]; current?: MenuLink }) {
+  const id = useId();
+  return groups.map(({ title, links }, index) => (
+    <div key={title} role="group" aria-labelledby={`${id}-${index}`} className="menu-group">
+      <span id={`${id}-${index}`}>{title}</span>
+      <MenuLinks links={links} current={current} />
+    </div>
+  ));
+}
+
+/** The same as `Menu`, for a menu with many links. */
+export function GroupedMenu({ label, groups }: { label: string; groups: MenuGroup[] }) {
+  return (
+    <nav aria-label={label}>
+      <MenuGroups groups={groups} current={useCurrentLink(groups.flatMap(({ links }) => links))} />
     </nav>
   );
 }

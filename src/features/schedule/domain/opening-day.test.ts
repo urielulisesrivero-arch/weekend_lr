@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { describeHours, fromMonday, openingDaySchema, type OpeningDay } from "./opening-day";
+import {
+  describeHours,
+  formatLongDay,
+  fromMonday,
+  openingDaySchema,
+  type OpeningDay,
+} from "./opening-day";
 
 const split = {
   open: "on",
@@ -69,5 +75,12 @@ describe("showing the week", () => {
   it("starts on Monday and ends on Sunday", () => {
     const week = [0, 1, 2, 3, 4, 5, 6].map((weekday) => day(weekday));
     expect(fromMonday(week).map((item) => item.weekday)).toEqual([1, 2, 3, 4, 5, 6, 0]);
+  });
+});
+
+describe("formatLongDay", () => {
+  it("writes the day as people say it, without moving it between time zones", () => {
+    expect(formatLongDay("2026-12-24")).toBe("Jueves 24 de diciembre");
+    expect(formatLongDay("2027-01-01")).toBe("Viernes 1 de enero");
   });
 });
