@@ -907,15 +907,17 @@ summary {
 .tile > :last-child {
   margin-bottom: 0 !important;
 }
+/* On a narrow phone, the button goes below the title. */
 .tile-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: start;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0 1rem;
 }
 .tile-head .button {
   min-height: 2.75rem;
-  margin-top: -0.5rem;
+  margin-block: -0.5rem 0.5rem;
   border-radius: 1.5rem;
 }
 .tile-link {
@@ -1241,17 +1243,15 @@ main .services li + li {
 @media (min-width: 72rem) {
   .services {
     grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    overflow: hidden;
+    margin-inline: -1.25rem;
+    row-gap: 1rem;
   }
-  main .services li {
-    padding: 0.25rem 1.25rem;
-  }
-  main .services li:first-child {
-    padding-inline-start: 0;
-  }
-  main .services li:last-child {
-    padding-inline-end: 0;
-  }
+  /* The line of the first one of each row is out of the list, so it is not there. */
+  main .services li,
   main .services li + li {
+    margin-inline-start: -1px;
+    padding: 0.25rem 1.25rem;
     border-top: 0;
     border-inline-start: 1px solid var(--line);
   }
