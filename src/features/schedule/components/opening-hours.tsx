@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Icon } from "@/shared/components/icon";
 import { formatDate, shopToday } from "../domain/closed-date";
 import { hoursOn } from "../domain/open-dates";
@@ -12,14 +11,9 @@ import {
 import type { SpecialDate } from "../domain/special-date";
 import type { ClosedDate } from "../server/schedule";
 
-type Props = {
-  days: OpeningDay[];
-  closed: ClosedDate[];
-  special: SpecialDate[];
-  contact?: ReactNode;
-};
+type Props = { days: OpeningDay[]; closed: ClosedDate[]; special: SpecialDate[] };
 
-export function OpeningHours({ days, closed, special, contact }: Props) {
+export function OpeningHours({ days, closed, special }: Props) {
   // A closed date wins over a special one.
   const open = special.filter((date) => !closed.some((item) => item.closed_on === date.special_on));
   const today = shopToday();
@@ -33,13 +27,10 @@ export function OpeningHours({ days, closed, special, contact }: Props) {
   );
   return (
     <section className="tile" aria-labelledby="opening-hours-title">
-      <div className="tile-head">
-        <h2 id="opening-hours-title">
-          <Icon name="clock" />
-          Horarios
-        </h2>
-        {contact}
-      </div>
+      <h2 id="opening-hours-title">
+        <Icon name="clock" />
+        Horarios
+      </h2>
       <ul className="rows week-days">
         {days.map((day) => (
           <li key={day.weekday} className={day.weekday === weekday ? "today" : undefined}>
