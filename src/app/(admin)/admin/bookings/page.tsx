@@ -2,10 +2,19 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/features/auth/server/session";
 import { BookingsReview } from "@/features/bookings/components/bookings-review";
 import { parseView, REVIEW_VIEWS } from "@/features/bookings/domain/review";
-import { listBookingsToReview } from "@/features/bookings/server/list-bookings-to-review";
+import {
+  countBookingsOn,
+  countPendingBookings,
+  listBookingsToReview,
+} from "@/features/bookings/server/list-bookings-to-review";
+import { countMissionRequests } from "@/features/missions/server/list-missions";
 import { shopToday } from "@/features/schedule/domain/closed-date";
+import { formatPesos } from "@/features/services/domain/price";
+import { presetPeriods } from "@/features/statistics/domain/period";
+import { getStatistics } from "@/features/statistics/server/get-statistics";
 import { Link } from "@/shared/components/link";
 import { OnceNotice } from "@/shared/components/once-notice";
+import { Summary } from "@/shared/components/summary";
 import { parsePage } from "@/shared/lib/page";
 
 export const metadata: Metadata = { title: "Turnos" };
@@ -16,10 +25,48 @@ export default async function AdminBookingsPage({ searchParams }: PageProps<"/ad
   const view = parseView(params.view);
   const page = parsePage(params.page);
   const today = shopToday();
-  const { bookings, hasMore } = await listBookingsToReview(view, page, today);
+  const [thisMonth] = presetPeriods(today);
+  const [{ bookings, hasMore }, pending, expected, missions, sales] = await Promise.all([
+    listBookingsToReview(view, page, today),
+    countPendingBookings(),
+    countBookingsOn(today),
+    countMissionRequests(),
+    getStatistics(thisMonth),
+  ]);
   return (
     <>
       <h1>Turnos</h1>
+      <Summary
+        label="Resumen"
+        items={[
+          {
+            href: "/admin/bookings?view=pending",
+            icon: "calendar",
+            value: pending,
+            text: pending === 1 ? "turno por responder" : "turnos por responder",
+            urgent: pending > 0,
+          },
+          {
+            href: "/admin/bookings?view=upcoming",
+            icon: "users",
+            value: expected,
+            text: expected === 1 ? "turno para hoy" : "turnos para hoy",
+          },
+          {
+            href: "/admin/missions",
+            icon: "target",
+            value: missions,
+            text: missions === 1 ? "misión por aprobar" : "misiones por aprobar",
+            urgent: missions > 0,
+          },
+          {
+            href: "/admin/statistics",
+            icon: "chart",
+            value: `$${formatPesos(sales.total_cents)}`,
+            text: "vendido este mes",
+          },
+        ]}
+      />
       <nav aria-label="Qué turnos ver">
         {REVIEW_VIEWS.map((item) => (
           <span key={item.id}>

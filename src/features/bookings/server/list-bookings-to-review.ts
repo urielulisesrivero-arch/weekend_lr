@@ -53,6 +53,18 @@ export async function countPendingBookings() {
   return count ?? 0;
 }
 
+/** How many customers are expected on a day, also the ones who pay at the shop. */
+export async function countBookingsOn(date: string) {
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("bookings")
+    .select("id", { count: "exact", head: true })
+    .eq("booking_date", date)
+    .in("status", ["pending", "confirmed"]);
+  if (error) throw new Error("Could not count the bookings", { cause: error });
+  return count ?? 0;
+}
+
 /** The database compares the files, and answers only to admins. */
 async function listRepeatedReceipts(bookingIds: string[]) {
   const supabase = await createClient();

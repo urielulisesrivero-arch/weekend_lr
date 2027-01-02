@@ -42,7 +42,12 @@ export function BookingsReview({
   return (
     <>
       <ResultMessage state={state} />
-      {bookings.length === 0 && <p>No hay turnos en esta lista.</p>}
+      {bookings.length === 0 && (
+        <p className="empty">
+          <Icon name="calendar" />
+          No hay turnos en esta lista.
+        </p>
+      )}
       <ul className="tickets admin">
         {bookings.map((booking) => {
           const { customer } = booking;

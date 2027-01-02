@@ -8,6 +8,7 @@ import {
   serviceClient,
   type Person,
 } from "./accounts";
+import { openAdminSection } from "./admin-section";
 import { chooseDay } from "./calendar";
 import { inbox, limitEmails } from "./inbox";
 
@@ -89,7 +90,7 @@ test("an admin opens the receipt and confirms, and the customer gets the points"
   const content = "%PDF-1.4 test";
   const booking = await createBooking(customer, 0, content);
   await loginAsAdmin(page, await createAccount("admin"));
-  await page.getByRole("link", { name: "Turnos" }).click();
+  await openAdminSection(page, "Turnos");
   await expect(item(page, customer)).toContainText(`${customer.fullName} $15.000`);
 
   const link = item(page, customer).getByRole("link", { name: "Ver comprobante" });

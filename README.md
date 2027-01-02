@@ -382,6 +382,8 @@ The home page shows six haircuts and six beards to choose from. The head is big,
 
 Each section of the home page is a card, with the class `tile`. The menu is the same in the home page and in the account of the customer: in the header of a computer, and at the bottom of a phone. Its links are in `src/shared/components/account-menu.tsx`.
 
+The links of the admin panel are in `src/app/(admin)/admin/layout.tsx`, in groups. On a phone, the ones of every day are at the bottom, and "Más" opens the others. The `@bar` folder next to it is the top of the panel, with the day, its hours, and a search of customers. The numbers above the bookings are in the page of "Turnos", where admins start.
+
 The sections of the home page rise as they enter the screen, and the theme button opens the other mode in a circle. People who asked their device for less movement see neither. The pieces that rise are listed in `src/shared/components/rise-on-scroll.tsx`.
 
 Browsers keep the images for a year. After replacing any of them, change `VERSION` in that file.

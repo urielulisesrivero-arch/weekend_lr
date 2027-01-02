@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { shopToday } from "../../src/features/schedule/domain/closed-date";
 import { createAccount, loginAsAdmin, serviceClient } from "./accounts";
+import { openAdminSection } from "./admin-section";
 
 test("an admin starts in the pending bookings", async ({ page }) => {
   await loginAsAdmin(page, await createAccount("admin"));
@@ -205,4 +207,51 @@ test("on a phone that cannot open the rest of the menu, all of it is in view", a
   }
   await menu.getByRole("link", { name: "Usuarios" }).click();
   await expect(page.getByRole("heading", { name: "Usuarios registrados" })).toBeVisible();
+});
+
+test("the top of the panel finds a customer and opens the site", async ({ page }) => {
+  const customer = await createAccount();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await loginAsAdmin(page, await createAccount("admin"));
+  await expect(page.getByText("Panel de admin", { exact: true })).toBeVisible();
+  const search = page.getByLabel("Encontrar un cliente");
+  await search.fill(customer.email);
+  await search.press("Enter");
+  await expect(page).toHaveURL(/\/admin\/users\?search=/);
+  await expect(page.getByRole("cell", { name: customer.fullName, exact: true })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  // Leaving the results empties it.
+  await openAdminSection(page, "Servicios");
+  await expect(search).toHaveValue("");
+
+  // A phone only has space for the links.
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(search).toBeHidden();
+  const site = page.getByRole("link", { name: "Ver el sitio" });
+  await expect(page.getByRole("link", { name: "Hola, Ana" })).toBeInViewport({ ratio: 1 });
+  await site.click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("the summary counts the bookings of today and opens their list", async ({ page }) => {
+  const supabase = serviceClient();
+  const customer = await createAccount();
+  const { data } = await supabase.from("profiles").select("id").eq("email", customer.email);
+  const service = await supabase.from("services").select("id").eq("name", "Corte").single();
+  const booking = await supabase.from("bookings").insert({
+    customer_id: data![0]!.id,
+    service_id: service.data!.id,
+    booking_date: shopToday(),
+    status: "confirmed",
+    price_cents: 1500000,
+    points: 100,
+    receipt_path: `${data![0]!.id}/${randomUUID()}.pdf`,
+  });
+  expect(booking.error).toBeNull();
+  await loginAsAdmin(page, await createAccount("admin"));
+  const summary = page.getByRole("list", { name: "Resumen" });
+  await expect(summary.getByRole("link")).toHaveCount(4);
+  await expect(summary.getByRole("link", { name: "vendido este mes" })).not.toHaveText(/\$0 /);
+  await summary.getByRole("link", { name: /^[1-9]\d* turnos? para hoy$/ }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: customer.fullName })).toBeVisible();
 });
